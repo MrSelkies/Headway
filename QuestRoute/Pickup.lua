@@ -1,0 +1,143 @@
+-- Quest Route: quests to pick up. Uses Questie's own list of quests you can accept right now,
+-- keeps the ones at a sensible level near you or near your route, and hands them to the router.
+
+local _, ns = ...
+local QR = ns.QR
+
+QR.pickupRules = {
+  nearPlayer = 1500,  -- yards: quest givers this close to you are worth a look
+  nearRoute = 450,    -- yards: ...or this close to somewhere you're already going
+  valueFactor = 0.5,  -- a pick-up is worth this share of the quest's XP value now
+}
+
+local function AvailableSet()
+  local loader = rawget(_G, "QuestieLoader")
+  if not (loader and loader.ImportModule) then return nil end
+  local ok, mod = pcall(loader.ImportModule, loader, "AvailableQuests")
+  if ok and mod and type(mod.__availableQuests) == "table" then return mod.__availableQuests end
+  return nil
+end
+
+local starterCache = {}
+local function StarterPoints(qid)
+  if starterCache[qid] ~= nil then return starterCache[qid] or nil end
+  local sb = QR.dbGet("Quest", qid, "startedBy")
+  local raw = {}
+  local name
+  if type(sb) == "table" then
+    for _, npc in pairs(sb[1] or {}) do
+      local nm = QR.dbGet("Npc", npc, "name")
+      name = name or nm
+      QR.AddSpawnPoints(raw, QR.dbGet("Npc", npc, "spawns"), nm)
+    end
+    for _, ob in pairs(sb[2] or {}) do
+      local nm = QR.dbGet("Object", ob, "name")
+      name = name or nm
+      QR.AddSpawnPoints(raw, QR.dbGet("Object", ob, "spawns"), nm)
+    end
+  end
+  local pts = QR.Finalize(raw)
+  local usable = {}
+  for _, p in ipairs(pts) do if p.x then usable[#usable + 1] = p end end
+  if #usable == 0 then
+    starterCache[qid] = false
+    return nil
+  end
+  starterCache[qid] = { points = usable, name = name }
+  return starterCache[qid]
+end
+
+function QR.ClearPickupCache() starterCache = {} end
+
+-- items: route items already chosen ({ spot = ... }), used to judge "near the route".
+------------------------------------------------------------------------------------------
+-- PvP filter: Questie's PvP tag, the Battlegrounds quest category, battleground zones,
+-- the "flags you for PvP" quest flag, and a few telltale names as a last resort.
+------------------------------------------------------------------------------------------
+
+local BATTLEGROUND_SORT = -25
+local PVP_ZONES = { [2597] = true, [3277] = true, [3358] = true } -- Alterac Valley, Warsong Gulch, Arathi Basin
+local QUEST_FLAGS_PVP = 8192
+local PVP_WORDS = { "battleground", "warsong gulch", "arathi basin", "alterac valley", "call to arms", "honor the fallen" }
+
+local questieDB
+local function QuestieDBModule()
+  if questieDB == nil then
+    questieDB = false
+    local loader = QuestieLoader
+    if loader and loader.ImportModule then
+      local ok, mod = pcall(loader.ImportModule, loader, "QuestieDB")
+      if ok and mod then questieDB = mod end
+    end
+  end
+  return questieDB or nil
+end
+
+function QR.IsPvPQuest(qid)
+  local db = QuestieDBModule()
+  if db and db.IsPvPQuest then
+    local ok, yes = pcall(db.IsPvPQuest, qid)
+    if ok and yes then return true end
+  end
+  local zos = QR.dbGet("Quest", qid, "zoneOrSort")
+  if zos == BATTLEGROUND_SORT or PVP_ZONES[zos] then return true end
+  local flags = QR.dbGet("Quest", qid, "questFlags")
+  if type(flags) == "number" and flags % (2 * QUEST_FLAGS_PVP) >= QUEST_FLAGS_PVP then return true end
+  local name = (QR.dbGet("Quest", qid, "name") or ""):lower()
+  for _, w in ipairs(PVP_WORDS) do
+    if name:find(w, 1, true) then return true end
+  end
+  return false
+end
+
+function QR.PickupCandidates(st, items)
+  if not QR.Opt("showPickups") then return {} end
+  local set = AvailableSet()
+  if not set then return {} end
+  local inLog = {}
+  for _, q in ipairs(st.quests) do if q.id then inLog[q.id] = true end end
+  local rules = QR.pickupRules
+  local from = (st.player and st.player.x) and st.player or nil
+  local out = {}
+  local skipPvP = QR.Opt("skipPvP")
+  for qid in pairs(set) do
+    if not inLog[qid] and not (skipPvP and QR.IsPvPQuest(qid)) then
+      local req = QR.dbGet("Quest", qid, "requiredLevel") or 0
+      local qLevel = QR.dbGet("Quest", qid, "questLevel") or req
+      local zos = QR.dbGet("Quest", qid, "zoneOrSort")
+      local isDungeon = type(zos) == "number" and zos > 0 and QR.DungeonForArea and QR.DungeonForArea(zos)
+      if qLevel and qLevel > 0 and req <= st.level and not isDungeon then
+        local color = QR.Difficulty(qLevel, st.level)
+        if color ~= "gray" and color ~= "red" then
+          local s = StarterPoints(qid)
+          if s then
+            local best, bd
+            for _, p in ipairs(s.points) do
+              local d = from and QR.Dist(from, p)
+              if d and (not bd or d < bd) then best, bd = p, d end
+            end
+            best = best or s.points[1]
+            local near = bd and bd <= rules.nearPlayer
+            if not near then
+              for _, it in ipairs(items) do
+                local d = QR.Dist(it.spot, best)
+                if d and d <= rules.nearRoute then near = true break end
+              end
+            end
+            if near then
+              local q = {
+                id = qid, title = QR.dbGet("Quest", qid, "name") or ("Quest " .. qid), level = qLevel,
+                complete = false, objectives = {}, pickup = true, color = color, npc = s.name,
+              }
+              out[#out + 1] = {
+                q = q, spot = { cont = best.cont, x = best.x, y = best.y, uiMap = best.uiMap, zx = best.zx, zy = best.zy },
+                dist = bd or 0,
+              }
+            end
+          end
+        end
+      end
+    end
+  end
+  return out
+end

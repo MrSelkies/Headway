@@ -1,0 +1,169 @@
+-- Quest Route: a compass arrow at the top of the screen pointing at the next stop
+-- (or at your pin, if you set one). Read-only: it only reads your position and facing.
+
+local _, ns = ...
+local QR = ns.QR
+
+local atan2, sqrt, pi, floor = math.atan2, math.sqrt, math.pi, math.floor
+local frame, arrow, label, sub
+local basis = {} -- per map: unit vectors for map-north and map-east in world coordinates
+
+-- Directions are worked out in map terms (north and east as the map shows them), which
+-- doesn't depend on how the game orders its world coordinates.
+local function Basis(mapID)
+  if basis[mapID] ~= nil then return basis[mapID] or nil end
+  local c1, nx1, ny1 = QR.ToWorld(mapID, 0.5, 1)
+  local c2, nx2, ny2 = QR.ToWorld(mapID, 0.5, 0)
+  local c3, ex1, ey1 = QR.ToWorld(mapID, 0, 0.5)
+  local c4, ex2, ey2 = QR.ToWorld(mapID, 1, 0.5)
+  if not (c1 and c2 and c3 and c4) then basis[mapID] = false return nil end
+  local nx, ny = nx2 - nx1, ny2 - ny1
+  local ex, ey = ex2 - ex1, ey2 - ey1
+  local nl, el = sqrt(nx * nx + ny * ny), sqrt(ex * ex + ey * ey)
+  if nl == 0 or el == 0 then basis[mapID] = false return nil end
+  basis[mapID] = { nx = nx / nl, ny = ny / nl, ex = ex / el, ey = ey / el }
+  return basis[mapID]
+end
+
+-- What the arrow points at: your pin if you set one, else the first stop on the route.
+function QR.ArrowTarget()
+  local a = QR.activePin
+  if a and a.world then
+    return { cont = a.world.cont, x = a.world.x, y = a.world.y, label = a.label or "Pinned stop" }
+  end
+  local stops = QR.last and QR.last.route and QR.last.route.stops
+  local s = stops and stops[1]
+  if s and s.x then
+    local name = s.label
+    if not name and s.items and s.items[1] and s.items[1].q then name = s.items[1].q.title end
+    return { cont = s.cont, x = s.x, y = s.y, label = name or QR.MapName(s.uiMap) or "Next stop" }
+  end
+  return nil
+end
+
+function QR.ArrowWanted()
+  return QR.Opt and QR.Opt("showArrow") and true or false
+end
+
+local function Hex(key)
+  local p = QR.Palette and QR.Palette() or {}
+  return p[key]
+end
+
+local function SetColor(tex, hex)
+  if not hex then tex:SetVertexColor(1, 1, 1) return end
+  tex:SetVertexColor(tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255)
+end
+
+local elapsed = 0
+local function Update(_, dt)
+  elapsed = elapsed + (dt or 0)
+  if elapsed < 0.05 then return end
+  elapsed = 0
+
+  if UnitOnTaxi and UnitOnTaxi("player") then arrow:Hide() label:SetText("") sub:SetText("") return end
+  local t = QR.ArrowTarget()
+  if not t then
+    arrow:Hide(); label:SetText("No route yet"); sub:SetText("Open /qr once")
+    return
+  end
+  local p = QR.PlayerPosition()
+  local facing = GetPlayerFacing and GetPlayerFacing()
+  if not (p and p.x and p.mapID and facing) then
+    arrow:Hide(); label:SetText(t.label); sub:SetText("Direction unavailable here")
+    return
+  end
+  if p.cont ~= t.cont then
+    arrow:Hide(); label:SetText(t.label); sub:SetText("On another continent")
+    return
+  end
+  local b = Basis(p.mapID)
+  if not b then arrow:Hide(); label:SetText(t.label); sub:SetText("") return end
+
+  local dx, dy = t.x - p.x, t.y - p.y
+  local dist = sqrt(dx * dx + dy * dy)
+  if dist < 25 then
+    arrow:Hide()
+    label:SetText(t.label)
+    sub:SetText("|cff" .. (Hex("good") or "40ff40") .. "You're here|r")
+    return
+  end
+  local north = dx * b.nx + dy * b.ny
+  local east = dx * b.ex + dy * b.ey
+  local bearing = atan2(-east, north)   -- counterclockwise from north, like your facing
+  local turn = bearing - facing
+  arrow:SetRotation(turn)
+  arrow:Show()
+
+  -- Straight ahead: good color; behind you: warning color (shape tells it too).
+  local off = math.abs(((turn + pi) % (2 * pi)) - pi)
+  if off < pi / 6 then SetColor(arrow, Hex("good") or "40ff40")
+  elseif off > 5 * pi / 6 then SetColor(arrow, Hex("warn") or "ff8040")
+  else SetColor(arrow, Hex("mid") or "ffd200") end
+
+  label:SetText(t.label)
+  sub:SetText(string.format("%d yd", floor(dist + 0.5)))
+end
+
+local function Build()
+  if frame then return end
+  frame = CreateFrame("Frame", "QuestRouteArrow", UIParent)
+  frame:SetSize(180, 92)
+  frame:SetFrameStrata("MEDIUM")
+  frame:SetClampedToScreen(true)
+  local pos = QuestRouteDB and QuestRouteDB.arrowPos
+  if pos then frame:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4])
+  else frame:SetPoint("TOP", UIParent, "TOP", 0, -60) end
+
+  arrow = frame:CreateTexture(nil, "ARTWORK")
+  arrow:SetTexture("Interface\\Minimap\\MinimapArrow")
+  arrow:SetSize(52, 52)
+  arrow:SetPoint("TOP", 0, 0)
+
+  label = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  label:SetPoint("TOP", arrow, "BOTTOM", 0, -2)
+  label:SetWidth(240)
+  sub = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  sub:SetPoint("TOP", label, "BOTTOM", 0, -2)
+
+  -- Shift-drag to move it.
+  frame:SetMovable(true)
+  frame:EnableMouse(true)
+  frame:RegisterForDrag("LeftButton")
+  frame:SetScript("OnDragStart", function(self) if IsShiftKeyDown() then self:StartMoving() end end)
+  frame:SetScript("OnDragStop", function(self)
+    self:StopMovingOrSizing()
+    local a, _, b, x, y = self:GetPoint()
+    QuestRouteDB = QuestRouteDB or {}
+    QuestRouteDB.arrowPos = { a, b, x, y }
+  end)
+  frame:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+    GameTooltip:AddLine("Quest Route arrow")
+    GameTooltip:AddLine("Points to your pinned stop, or the next stop on your route.", 1, 1, 1, true)
+    GameTooltip:AddLine("Shift-drag to move. /qr arrow to hide.", 0.7, 0.7, 0.7, true)
+    GameTooltip:Show()
+  end)
+  frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  frame:SetScript("OnUpdate", Update)
+end
+
+function QR.UpdateArrowVisibility()
+  if QR.ArrowWanted() then
+    Build()
+    frame:Show()
+  elseif frame then
+    frame:Hide()
+  end
+end
+
+function QR.ArrowShown()
+  return frame and frame:IsShown() or false
+end
+
+function QR.ToggleArrow()
+  QR.SetOpt("showArrow", not QR.Opt("showArrow"))
+  QR.UpdateArrowVisibility()
+  print("|cff40ff40Quest Route:|r arrow " .. (QR.Opt("showArrow") and "shown" or "hidden") .. ".")
+  if QR.RequestRefresh then QR.RequestRefresh() end
+end

@@ -1,0 +1,334 @@
+-- Quest Route: dungeons. For each level-appropriate dungeon, weighs the quests you have and the
+-- quests you could pick up against level fit, quests about to go gray, gear and who's around to
+-- group with, and says whether to form a group, join one if it's there, wait, or skip.
+-- Read-only: it reads the guild roster and party size but never invites, whispers or queues.
+
+local _, ns = ...
+local QR = ns.QR
+local floor = math.floor
+
+-- Level bands. WoW Forever dungeons from RankedBoost's leveling guide; classic dungeons
+-- follow the usual community bands. Dungeons missing here fall back to their quest levels.
+QR.dungeonLevels = {
+  ["Ragefire Chasm"] = { 13, 18 }, ["The Hall of Thanes"] = { 13, 18 },
+  ["Ruins of Lordaeron"] = { 15, 20 }, ["Wailing Caverns"] = { 17, 24 },
+  ["The Deadmines"] = { 17, 24 }, ["Shadowfang Keep"] = { 18, 25 },
+  ["Blackfathom Deeps"] = { 22, 30 }, ["The Stockade"] = { 22, 30 },
+  ["Razorfen Kraul"] = { 24, 32 }, ["Gnomeregan"] = { 25, 33 },
+  ["Excavation Site: Wetlands"] = { 26, 31 }, ["City of Dalaran"] = { 28, 33 },
+  ["Scarlet Monastery"] = { 30, 44 }, ["Razorfen Downs"] = { 34, 42 },
+  ["Uldaman"] = { 35, 45 }, ["The Drowned City"] = { 35, 40 },
+  ["Krol'dok Stronghold"] = { 40, 45 }, ["Zul'Farrak"] = { 42, 48 },
+  ["Maraudon"] = { 42, 52 }, ["The Temple of Atal'Hakkar"] = { 45, 55 },
+  ["Alcaz Prison"] = { 48, 53 }, ["Blackrock Depths"] = { 48, 60 },
+  ["Blackrock Spire"] = { 53, 60 }, ["Dire Maul"] = { 54, 60 },
+  ["Stratholme"] = { 55, 60 }, ["Scholomance"] = { 57, 60 },
+  ["Blackmaw Hold"] = { 55, 60 }, ["Shaper's Terrace"] = { 58, 60 },
+}
+
+QR.dungeonRules = {
+  pickupFactor = 0.6,   -- quests you still have to fetch count for this much of their value
+  high = 4,             -- score for "worth forming a group now"
+  medium = 2,           -- score for "join one if it's going"
+  guildRange = 3,       -- guild members within this many levels of the dungeon band count
+  maxListed = 5,        -- quests listed per dungeon
+}
+
+------------------------------------------------------------------------------------------
+-- Dungeon list and quest index (built once, in small steps so the game never stutters)
+------------------------------------------------------------------------------------------
+
+local function ZoneDB()
+  local loader = rawget(_G, "QuestieLoader")
+  if not (loader and loader.ImportModule) then return nil end
+  local ok, mod = pcall(loader.ImportModule, loader, "ZoneDB")
+  return ok and mod or nil
+end
+
+local dungeonInfo, areaToDungeon -- [mainArea] = {name, area, entrance}, [anyArea] = mainArea
+local function LoadDungeons()
+  if dungeonInfo then return true end
+  local z = ZoneDB()
+  local list = z and z.private and z.private.dungeons
+  if type(list) ~= "table" then return false end
+  dungeonInfo, areaToDungeon = {}, {}
+  for area, d in pairs(list) do
+    local name = d[1]
+    if name and QR.dungeonLevels[name] then -- only 5-player leveling dungeons
+      local entrance
+      local loc = d[4] and d[4][1]
+      if loc then entrance = { area = loc[1], zx = loc[2], zy = loc[3] } end
+      dungeonInfo[area] = { name = name, area = area, entrance = entrance }
+      areaToDungeon[area] = area
+      for _, alt in pairs(d[2] or {}) do areaToDungeon[alt] = area end
+    end
+  end
+  return true
+end
+
+function QR.DungeonForArea(area)
+  if not LoadDungeons() then return nil end
+  return area and areaToDungeon[area]
+end
+
+local questIndex      -- [dungeonArea] = { questIds }
+local indexing = false
+function QR.DungeonIndexReady() return questIndex ~= nil end
+
+function QR.BuildDungeonIndex(onDone)
+  if questIndex or indexing then return end
+  local L = rawget(_G, "LibQuestieDB")
+  if not (L and L.Quest and L.Quest.GetAllIds and LoadDungeons()) then return end
+  local ok, ids = pcall(L.Quest.GetAllIds)
+  if not ok or type(ids) ~= "table" then return end
+  indexing = true
+  local idx, i, n = {}, 1, #ids
+  local function step()
+    local stop = math.min(i + 400, n)
+    for j = i, stop do
+      local qid = ids[j]
+      local zos = QR.dbGet("Quest", qid, "zoneOrSort")
+      local d = type(zos) == "number" and zos > 0 and areaToDungeon[zos]
+      if d then
+        idx[d] = idx[d] or {}
+        idx[d][#idx[d] + 1] = qid
+      end
+    end
+    i = stop + 1
+    if i <= n then
+      C_Timer.After(0, step)
+    else
+      questIndex, indexing = idx, false
+      if onDone then onDone() end
+    end
+  end
+  step()
+end
+
+------------------------------------------------------------------------------------------
+-- Who could you group with?
+------------------------------------------------------------------------------------------
+
+local lastRosterRequest = 0
+local function GuildmatesInRange(minL, maxL)
+  if not (IsInGuild and IsInGuild() and GetNumGuildMembers and GetGuildRosterInfo) then return 0, {} end
+  local now = GetTime and GetTime() or 0
+  if now - lastRosterRequest > 60 then
+    lastRosterRequest = now
+    if C_GuildInfo and C_GuildInfo.GuildRoster then pcall(C_GuildInfo.GuildRoster)
+    elseif GuildRoster then pcall(GuildRoster) end
+  end
+  -- Never count yourself: check the name (with or without realm) and your character ID.
+  local me = (UnitName and UnitName("player") or ""):lower()
+  local myGuid = UnitGUID and UnitGUID("player")
+  local names = {}
+  local total = GetNumGuildMembers() or 0
+  for i = 1, total do
+    local name, _, _, level, _, _, _, _, online, _, _, _, _, isMobile, _, _, guid = GetGuildRosterInfo(i)
+    local short = name and name:match("^[^-]+")
+    local isMe = (short and short:lower() == me) or (guid and myGuid and guid == myGuid)
+    if online and not isMobile and level and short and not isMe then
+      if level >= minL - QR.dungeonRules.guildRange and level <= maxL + QR.dungeonRules.guildRange then
+        names[#names + 1] = short .. " (" .. level .. ")"
+      end
+    end
+  end
+  table.sort(names)
+  return #names, names
+end
+
+------------------------------------------------------------------------------------------
+-- Available (not yet picked up) quests
+------------------------------------------------------------------------------------------
+
+local function IsDoable(qid)
+  local loader = rawget(_G, "QuestieLoader")
+  if not loader then return false end
+  local ok, qdb = pcall(loader.ImportModule, loader, "QuestieDB")
+  if not (ok and qdb and qdb.IsDoable) then return false end
+  local ok2, r = pcall(qdb.IsDoable, qid)
+  return ok2 and r and true or false
+end
+
+local function Starter(qid)
+  local sb = QR.dbGet("Quest", qid, "startedBy")
+  if type(sb) ~= "table" then return nil end
+  for _, npc in pairs(sb[1] or {}) do
+    local raw = {}
+    local name = QR.dbGet("Npc", npc, "name")
+    QR.AddSpawnPoints(raw, QR.dbGet("Npc", npc, "spawns"), name)
+    local pts = QR.Finalize(raw)
+    if pts[1] then
+      local p = pts[1]
+      return { name = name, uiMap = p.uiMap, zx = p.zx, zy = p.zy, cont = p.cont, x = p.x, y = p.y }
+    end
+    return { name = name }
+  end
+  for _, ob in pairs(sb[2] or {}) do
+    return { name = QR.dbGet("Object", ob, "name") }
+  end
+  for _, item in pairs(sb[3] or {}) do
+    return { name = (QR.dbGet("Item", item, "name") or "an item") .. " (drops inside)", item = true }
+  end
+  return nil
+end
+
+local function AvailableQuests(area, level, inLog)
+  local out = {}
+  if not questIndex then return out end
+  for _, qid in ipairs(questIndex[area] or {}) do
+    if not inLog[qid] then
+      local req = QR.dbGet("Quest", qid, "requiredLevel") or 0
+      local maxL = QR.dbGet("Quest", qid, "requiredMaxLevel") or 0
+      local qLevel = QR.dbGet("Quest", qid, "questLevel") or req
+      if req <= level + 1 and (maxL == 0 or level <= maxL) and qLevel > 0 then
+        local color = QR.Difficulty(qLevel, level)
+        if color ~= "gray" and IsDoable(qid) then
+          out[#out + 1] = {
+            id = qid, title = QR.dbGet("Quest", qid, "name") or ("Quest " .. qid), level = qLevel,
+            color = color, starter = Starter(qid), notYet = req > level,
+          }
+        end
+      end
+    end
+  end
+  table.sort(out, function(a, b) return a.level < b.level end)
+  return out
+end
+
+------------------------------------------------------------------------------------------
+-- The verdict
+------------------------------------------------------------------------------------------
+
+local ORDER = { high = 1, medium = 2, low = 3, wait = 4, outgrown = 5 }
+
+function QR.DungeonAnalysis(st, gearVerdict)
+  local level = st.level
+  local rules = QR.dungeonRules
+  local results = {}
+  if not LoadDungeons() then return results, true end -- no Questie dungeon data: nothing to wait for
+  if not questIndex then QR.BuildDungeonIndex(function() if QR.RequestRefresh then QR.RequestRefresh() end end) end
+
+  -- Quests in the log, grouped by dungeon.
+  local inLog, byDungeon = {}, {}
+  for _, q in ipairs(st.quests) do
+    if q.id then inLog[q.id] = true end
+    local zos = q.id and QR.dbGet("Quest", q.id, "zoneOrSort")
+    local d = type(zos) == "number" and areaToDungeon[zos]
+    if not d and q.dungeon then
+      for area, info in pairs(dungeonInfo) do
+        if info.name == q.header then d = area end
+      end
+    end
+    if d and not q.complete then
+      byDungeon[d] = byDungeon[d] or {}
+      table.insert(byDungeon[d], q)
+    end
+  end
+
+  local grouped = IsInGroup and IsInGroup() or false
+  local groupSize = GetNumGroupMembers and GetNumGroupMembers() or 0
+
+  for area, info in pairs(dungeonInfo) do
+    local band = QR.dungeonLevels[info.name]
+    local minL, maxL = band[1], band[2]
+    local logQuests = byDungeon[area] or {}
+    local fits = level >= minL - 1 and level <= maxL + 2
+    if #logQuests > 0 or fits then
+      local avail = fits and AvailableQuests(area, level, inLog) or {}
+      if #logQuests > 0 or #avail > 0 then
+        local r = { name = info.name, area = area, minL = minL, maxL = maxL, log = logQuests, avail = avail, reasons = {} }
+
+        local value, graySoon, grayNow = 0, 0, 0
+        for _, q in ipairs(logQuests) do
+          local color = (q.level and q.level > 0) and QR.Difficulty(q.level, level) or "yellow"
+          value = value + (QR.colorFactor[color] or 1)
+          if color == "gray" then
+            grayNow = grayNow + 1
+          elseif q.level and QR.Difficulty(q.level, level + 1) == "gray" then
+            graySoon = graySoon + 1
+          end
+        end
+        for _, a in ipairs(avail) do
+          if not a.notYet and a.color ~= "red" then value = value + rules.pickupFactor * (QR.colorFactor[a.color] or 1) end
+        end
+
+        local guildies, guildNames = GuildmatesInRange(minL, maxL)
+        local score = value
+        if graySoon > 0 then score = score + 1 end
+        if gearVerdict and gearVerdict.level == "high" then score = score + 0.5 end
+        r.score, r.guildies, r.graySoon, r.value = score, guildies, graySoon, value
+
+        if level < minL - 1 then
+          r.level = "wait"
+          r.advice = "Too low for now: come back at level " .. (minL - 1) .. "."
+        elseif level > maxL + 2 then
+          r.level = "outgrown"
+          r.advice = #logQuests > 0 and "You've outgrown it: abandon these, or do them only if friends are running it."
+            or "You've outgrown it."
+        else
+          if score >= rules.high then r.level = "high"
+          elseif score >= rules.medium then r.level = "medium"
+          else r.level = "low" end
+          -- Being grouped already, or having plenty of guildies around, makes it cheaper to do,
+          -- but only if there's something worth doing there.
+          if value >= 1 and ((grouped and groupSize >= 3) or guildies >= 4) then
+            if r.level == "low" then r.level = "medium" elseif r.level == "medium" then r.level = "high" end
+          end
+          if r.level == "high" then
+            r.advice = "Worth forming a group now."
+          elseif r.level == "medium" then
+            r.advice = "Join a group if one is going (guild or group finder), but don't spend long waiting."
+          elseif value < 0.5 and #logQuests == 0 then
+            r.advice = "Nothing worth doing there yet: its quests are too high for you."
+          else
+            r.advice = "Only if a group invites you; otherwise keep questing" ..
+              (#logQuests > 0 and " and consider abandoning these." or ".")
+          end
+        end
+
+        if #logQuests > 0 then
+          r.reasons[#r.reasons + 1] = #logQuests .. " quest" .. (#logQuests == 1 and "" or "s") .. " for it in your log"
+        end
+        local ready, later = 0, 0
+        for _, a in ipairs(avail) do
+          if a.notYet then later = later + 1 elseif a.color ~= "red" then ready = ready + 1 end
+        end
+        if ready > 0 then
+          r.reasons[#r.reasons + 1] = ready .. " more you can pick up first" .. (later > 0 and (" (" .. later .. " more at the next level)") or "")
+        end
+        if grayNow > 0 then
+          r.reasons[#r.reasons + 1] = grayNow .. " of your quests for it " .. (grayNow == 1 and "is" or "are") .. " already gray (little XP)"
+        end
+        if graySoon > 0 then
+          r.reasons[#r.reasons + 1] = graySoon .. " of your quests for it go gray at your next level, so sooner is better"
+        end
+        if grouped then
+          r.reasons[#r.reasons + 1] = "you're already in a group of " .. groupSize
+        end
+        if guildies > 0 then
+          local shown = {}
+          for k = 1, math.min(#guildNames, 4) do shown[k] = guildNames[k] end
+          local list = table.concat(shown, ", ") .. (#guildNames > 4 and (" +" .. (#guildNames - 4) .. " more") or "")
+          r.reasons[#r.reasons + 1] = guildies .. " guild member" .. (guildies == 1 and "" or "s") .. " online near its level: " .. list
+        end
+        if gearVerdict and gearVerdict.level == "high" and r.level ~= "wait" and r.level ~= "outgrown" then
+          r.reasons[#r.reasons + 1] = "your gear needs work, and dungeon drops would help"
+        end
+
+        if info.entrance then
+          local ui = QR.UiMapForArea and QR.UiMapForArea(info.entrance.area)
+          if ui then r.entrance = { uiMap = ui, zx = info.entrance.zx, zy = info.entrance.zy, label = info.name .. " entrance" } end
+        end
+        results[#results + 1] = r
+      end
+    end
+  end
+
+  table.sort(results, function(a, b)
+    local oa, ob = ORDER[a.level] or 9, ORDER[b.level] or 9
+    if oa ~= ob then return oa < ob end
+    return (a.score or 0) > (b.score or 0)
+  end)
+  return results, questIndex ~= nil
+end

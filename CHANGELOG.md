@@ -1,0 +1,20 @@
+# Changelog
+
+## 2.2.0
+- New: compass arrow at the top of the screen pointing to your next stop (or your pin), with distance. Shift-drag to move; `/qr arrow` or Options to toggle; keybinding available.
+
+## 2.1.0
+- New characters get a class trainer reminder at level 2.
+- Escape no longer closes the main window.
+- Quest clicks now make sure the quest's details actually show on the map-integrated quest log. New `/qr clickdebug`.
+- Pick-up suggestions skip PvP and battleground quests (option).
+- HIGH PRIORITY banner at the top of the window.
+- Walking distances go through capital-city gates and elevators, learned as you play.
+- The hearth is planned across the whole route and can be used more than once.
+- Dungeon guildmate counts name who they count and exclude you and mobile-app members.
+
+## 2.0.0
+- Pick-up quests, real XP and pace, alts window, quest reward upgrades, trainer/repair/vendor stops, party sync, auto-advancing pins, keybindings, options window with a color-blind palette.
+
+## 1.x
+- Route planning, travel advice (walk/fly/hearth), gear verdict, Copy for Claude, map pins, compact tracker, dungeon analysis, minimap button, resizable window, abandon suggestions.

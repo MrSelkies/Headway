@@ -1,0 +1,445 @@
+-- Quest Route: turns the route, travel advice and gear verdict into text rows.
+-- Rows are { text = "...", pin = { uiMap, zx, zy, label } } so the window can add Pin buttons.
+
+local _, ns = ...
+local QR = ns.QR
+local floor = math.floor
+
+local function C(hex, s) return "|cff" .. hex .. s .. "|r" end
+QR.Color = C
+
+local GOLD, GREY, ORANGE, GREEN, MID = "ffd100", "9d9d9d", "ff8040", "40ff40", MID
+local function UsePalette()
+  local p = QR.Palette and QR.Palette()
+  if p then GOLD, GREY, ORANGE, GREEN, MID = p.gold, p.dim, p.warn, p.good, p.mid end
+end
+QR.UsePalette = UsePalette
+
+local function QuestLabel(q, extras)
+  local word = q.bucket ~= "turnin" and (QR.colorWord[q.color or "yellow"] or "") or ""
+  local lvl = q.level and q.level > 0 and tostring(q.level) or "?"
+  local s = C(QR.colorHex[q.color or "yellow"] or "ffffff", "[" .. lvl .. "] " .. (q.title or "?"))
+  if word ~= "" then s = s .. " (" .. word .. ")" end
+  if extras then
+    if q.xp and q.xp > 0 then s = s .. C(GREY, "  +" .. QR.FormatNumber(q.xp) .. " xp") end
+    if q.shared and #q.shared > 0 then s = s .. C(GREEN, "  with " .. table.concat(q.shared, ", ")) end
+  end
+  return s
+end
+
+local function RewardLine(q)
+  local rw = q.reward
+  if not rw then return nil end
+  local what = rw.state == "empty" and "fills your empty " .. rw.slot .. " slot"
+    or ("replaces your " .. (rw.state == "poor" and "white/gray " or "outdated ") .. rw.slot)
+  return "      " .. C(GREEN, "Reward: ") .. rw.name .. C(GREY, "  (" .. what .. ")")
+end
+
+local function Remaining(q)
+  local parts = {}
+  for _, o in ipairs(q.objectives) do
+    if not o.finished and o.text ~= "" then parts[#parts + 1] = o.text end
+  end
+  return table.concat(parts, "; ")
+end
+
+local function Where(zoneName, zx, zy)
+  if zx and zy then return string.format("%s %.0f, %.0f", zoneName or "?", zx, zy) end
+  return zoneName or "?"
+end
+
+local function Short(name) return (name or "?"):match("^([^,]+)") or name end
+
+local function Yards(d) return string.format("%d yd", floor(d / 10 + 0.5) * 10) end
+
+local function Approx(sec)
+  if sec < 60 then return "<1 min" end
+  return "~" .. QR.FormatTime(sec)
+end
+
+local function TravelLine(s, bind)
+  local t = s.travel
+  if not t then return nil end
+  local walk = Approx(t.walkTime or t.time)
+  if t.mode == "fly" then
+    return C(GREEN, "FLY") .. " " .. Short(t.from) .. " > " .. Short(t.to) ..
+      (t.after and t.after > 50 and (", then " .. Yards(t.after)) or "") ..
+      C(GREY, "  (" .. Approx(t.time) .. " vs " .. walk .. " walking)")
+  elseif t.mode == "hearth" then
+    return C(GREEN, "HEARTH") .. (bind and (" to " .. bind) or "") .. (t.after and t.after > 50 and (", then " .. Yards(t.after)) or "") ..
+      C(GREY, "  (" .. Approx(t.time) .. " vs " .. walk .. " walking)")
+  elseif t.mode == "hearth+fly" then
+    return C(GREEN, "HEARTH") .. (bind and (" to " .. bind) or "") .. ", then " .. C(GREEN, "FLY") .. " " .. Short(t.from) .. " > " .. Short(t.to) ..
+      (t.after and t.after > 50 and (", then " .. Yards(t.after)) or "") ..
+      C(GREY, "  (" .. Approx(t.time) .. " vs " .. walk .. " walking)")
+  end
+  return C(GREY, "walk " .. walk)
+end
+
+local function StopRows(rows, s, prefix, withTravel, verdict, bind)
+  local zone = QR.MapName(s.uiMap)
+  local head = prefix .. Where(zone, s.zx, s.zy)
+  if s.leg then head = head .. "  - about " .. Yards(s.leg) end
+  local pin
+  if s.zx and s.uiMap then
+    local ids = {}
+    for _, it in ipairs(s.items or {}) do if it.q and it.q.id then ids[it.q.id] = true end end
+    pin = { uiMap = s.uiMap, zx = s.zx, zy = s.zy, label = s.label or zone, ids = ids, kind = s.kind }
+  end
+  rows[#rows + 1] = { text = head, pin = pin }
+  if withTravel then
+    local tl = TravelLine(s, bind)
+    if tl then rows[#rows + 1] = { text = "   " .. tl } end
+  end
+  if s.kind == "ah" then
+    local need = {}
+    for _, e in ipairs(verdict and verdict.gearSlots or {}) do need[#need + 1] = e end
+    rows[#rows + 1] = { text = "   " .. C(GOLD, "AUCTION HOUSE") .. (s.label and ("  > " .. s.label) or "") }
+    if #need > 0 then rows[#rows + 1] = { text = "   Buy greens for: " .. table.concat(need, ", ") } end
+    return
+  end
+  if s.kind == "trainer" or s.kind == "repair" or s.kind == "vendor" then
+    local word = s.kind == "trainer" and "CLASS TRAINER" or s.kind == "repair" and "REPAIR" or "SELL JUNK"
+    rows[#rows + 1] = { text = "   " .. C(GOLD, word) .. (s.label and ("  > " .. s.label) or "") .. C(GREY, "  - " .. (s.why or "")) }
+    return
+  end
+  local where = s.zx and s.uiMap and { uiMap = s.uiMap, zx = s.zx, zy = s.zy } or nil
+  for _, it in ipairs(s.items or {}) do
+    local q = it.q
+    local click = { id = q.id, title = q.title, where = where, notInLog = q.pickup }
+    if q.bucket == "turnin" then
+      rows[#rows + 1] = { text = "   " .. C(GREEN, "TURN IN") .. "  " .. QuestLabel(q, true) .. (q.npc and ("  > " .. q.npc) or ""), quest = click }
+    elseif q.bucket == "pickup" then
+      rows[#rows + 1] = { text = "   " .. C(GOLD, "PICK UP") .. "  " .. QuestLabel(q, true) .. (q.npc and ("  > " .. q.npc) or ""), quest = click }
+    else
+      local rem = Remaining(q)
+      rows[#rows + 1] = { text = "   " .. QuestLabel(q, true) .. (rem ~= "" and ("  > " .. rem) or ""), quest = click }
+    end
+    local rl = RewardLine(q)
+    if rl then rows[#rows + 1] = { text = rl } end
+  end
+end
+
+local function WeakSlotLabels(g)
+  local out = {}
+  for _, s in ipairs(g.slots or {}) do
+    if s.state ~= "ok" then out[#out + 1] = s.label end
+  end
+  return out
+end
+
+function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
+  UsePalette()
+  local rows = {}
+  local function add(text, pin, quest) rows[#rows + 1] = { text = text or "", pin = pin, quest = quest } end
+  verdict.gearSlots = WeakSlotLabels(st.gear)
+
+  -- Anything rated HIGH goes first, so it's the first thing you see.
+  local highDungeons = {}
+  for _, d in ipairs(dungeons or {}) do
+    if d.level == "high" then highDungeons[#highDungeons + 1] = d end
+  end
+  if verdict.level == "high" or #highDungeons > 0 then
+    add(C(ORANGE, "HIGH PRIORITY"))
+    if verdict.level == "high" then
+      add("   " .. C(GOLD, "Gear: ") .. (verdict.advice or "") .. C(GREY, "  (details in GEAR below)"))
+    end
+    for _, d in ipairs(highDungeons) do
+      add(string.format("   %s%s (%d-%d): %s", C(GOLD, "Dungeon: "), d.name, d.minL, d.maxL, d.advice or ""), d.entrance)
+    end
+    add("")
+  end
+
+  local pct = st.xpMax > 0 and floor(st.xp / st.xpMax * 100) or 0
+  local rested = st.xpMax > 0 and floor((st.rested or 0) / st.xpMax * 100) or 0
+  add(C(GOLD, "Level " .. st.level .. "  (" .. pct .. "%)") ..
+    (rested > 0 and ("  -  rested " .. rested .. "% of a level") or ""))
+
+  -- XP: this route, and your pace
+  local routeXP = 0
+  for _, s in ipairs(r.stops) do
+    for _, it in ipairs(s.items or {}) do
+      if it.q.bucket ~= "pickup" and it.q.xp then routeXP = routeXP + it.q.xp end
+    end
+  end
+  local paceText = ""
+  local pace = QR.Pace and QR.Pace()
+  if pace then
+    paceText = "  -  pace " .. QR.FormatNumber(pace.perHour) .. " xp/hour, next level in ~" .. QR.FormatTime(pace.toLevel)
+  end
+  local timeText = (tinfo.routeTime and tinfo.routeTime > 0) and (", about " .. QR.FormatTime(tinfo.routeTime)) or ""
+  if routeXP > 0 and st.xpMax > 0 then
+    add("Route XP: ~" .. QR.FormatNumber(routeXP) .. string.format(" (%.1f levels)", routeXP / st.xpMax) .. timeText .. C(GREY, paceText))
+  elseif paceText ~= "" then
+    add(C(GREY, paceText:sub(6)))
+  end
+  local party = QR.PartySummary and QR.PartySummary(st) or {}
+  if #party > 0 then add("Party with Quest Route: " .. table.concat(party, ", ")) end
+
+  -- Travel status
+  if st.bind then
+    local hs, h = tinfo.hearthStatus, tinfo.hearth
+    local status
+    if not hs.have then status = "no hearthstone in bags"
+    elseif hs.ready then status = "ready"
+    else status = "cooldown " .. QR.FormatTime(hs.remaining) end
+    local where = h and (h.approx and "location guessed from flight path" or "location known")
+      or "location not learned yet: walk through that town once"
+    local uses = (tinfo.hearthUses or 0) > 1 and ("; used " .. tinfo.hearthUses .. " times on this route") or ""
+    add("Hearth: " .. st.bind .. "  " .. C(GREY, "(" .. status .. "; " .. where .. uses .. ")"))
+  end
+  if abandon then
+    local full = abandon.nearlyFull and C(ORANGE, "  (nearly full: see ABANDON)") or ""
+    add("Quest log: " .. abandon.count .. " of " .. abandon.capacity .. full)
+  end
+  add("Flight paths known: " .. tinfo.taxiCount ..
+    C(GREY, tinfo.taxiCount < 2 and "  (open any flight master's map to teach me yours)" or ""))
+  if not st.hasDB then
+    add(C(ORANGE, "Questie's database isn't loaded, so locations are unknown. Quests are grouped but not routed."))
+  elseif st.player and not st.player.x then
+    add(C(ORANGE, "Can't read your position here (instances hide it), so the order ignores distance."))
+  end
+  if verdict.level == "high" then
+    add(C(ORANGE, "Gear is holding you back: see GEAR at the bottom."))
+  end
+  add("")
+
+  add(C(GOLD, "SUGGESTED ORDER"))
+  if #r.stops == 0 then add("  Nothing routable right now.") end
+  for i, s in ipairs(r.stops) do StopRows(rows, s, i .. ". ", true, verdict, st.bind) end
+
+  local function stopSection(title, note, list)
+    if #list == 0 then return end
+    add("")
+    add(C(GOLD, title) .. "  " .. C(GREY, note))
+    for _, s in ipairs(list) do StopRows(rows, s, "- ", false, verdict) end
+  end
+  stopSection("OUT OF THE WAY", "small reward for a long trip; fit in when passing", r.outOfWay or {})
+  stopSection("OTHER CONTINENT", "when you next travel there", r.elsewhere or {})
+
+  local function section(title, list, note, showRemaining)
+    if #list == 0 then return end
+    add("")
+    add(C(GOLD, title) .. "  " .. C(GREY, note))
+    for _, q in ipairs(list) do
+      local extra = ""
+      if showRemaining then
+        local rem = Remaining(q)
+        if rem ~= "" then extra = extra .. "  > " .. rem end
+      end
+      local pin
+      if q.spot and q.spot.uiMap and q.spot.zx then
+        extra = extra .. "  (" .. Where(QR.MapName(q.spot.uiMap), q.spot.zx, q.spot.zy) .. ")"
+        pin = { uiMap = q.spot.uiMap, zx = q.spot.zx, zy = q.spot.zy, label = q.title }
+      end
+      if q.header then extra = extra .. "  [" .. q.header .. "]" end
+      add("   " .. QuestLabel(q) .. extra, pin, { id = q.id, title = q.title, where = pin })
+    end
+  end
+  QR.RenderDungeons(rows, st, r, dungeons, indexReady)
+  section("GROUP / ELITE", r.buckets.group, "bring friends", true)
+  section("LATER", r.buckets.later, "too high for now", false)
+  section("NO LOCATION DATA", r.buckets.nodata, "check Questie's map", true)
+  QR.RenderAbandon(rows, abandon)
+
+  -- Gear
+  local g = st.gear
+  add("")
+  local word = verdict.level == "high" and C(ORANGE, "HIGH") or verdict.level == "medium" and C(MID, "MEDIUM") or C(GREEN, "LOW")
+  add(C(GOLD, "GEAR") .. "  priority: " .. word)
+  add("   " .. verdict.advice)
+  for _, reason in ipairs(verdict.reasons) do add("   - " .. reason) end
+  if #g.empty > 0 then add("   Empty: " .. table.concat(g.empty, ", ")) end
+  if #g.poor > 0 then add("   White/gray: " .. table.concat(g.poor, ", ")) end
+  if #g.outdated > 0 then add("   Outdated: " .. table.concat(g.outdated, ", ")) end
+  if verdict.level ~= "low" then
+    add("   " .. C(GREY, "Gold on hand: " .. QR.FormatMoney(st.money) .. ". Cheap greens are enough; the weapon matters most."))
+  end
+  return rows
+end
+
+
+local DUNGEON_WORD = {
+  high = "HIGH", medium = "MEDIUM", low = "LOW", wait = "TOO LOW", outgrown = "OUTGROWN",
+}
+local function DUNGEON_COLOR(level)
+  return ({ high = GREEN, medium = MID, low = GREY, wait = GREY, outgrown = GREY })[level] or GREY
+end
+
+function QR.RenderDungeons(rows, st, r, dungeons, indexReady)
+  local function add(text, pin, quest) rows[#rows + 1] = { text = text or "", pin = pin, quest = quest } end
+  dungeons = dungeons or {}
+  local covered = {}
+  if #dungeons > 0 or not indexReady then
+    add("")
+    add(C(GOLD, "DUNGEONS") .. "  " .. C(GREY, "is it worth a group? (Forever dungeons give most of their XP through quests)"))
+  end
+  if not indexReady then
+    add("   " .. C(GREY, "Still checking which dungeon quests you could pick up..."))
+  end
+  for _, d in ipairs(dungeons) do
+    local word = C(DUNGEON_COLOR(d.level), DUNGEON_WORD[d.level] or "?")
+    add(string.format("%s (%d-%d)  priority: %s", d.name, d.minL, d.maxL, word), d.entrance)
+    add("   " .. (d.advice or ""))
+    for _, reason in ipairs(d.reasons) do add("   - " .. reason) end
+    for _, q in ipairs(d.log) do
+      covered[q] = true
+      local rem = Remaining(q)
+      add("   " .. QuestLabel(q) .. (rem ~= "" and ("  > " .. rem) or ""), nil, { id = q.id, title = q.title, where = d.entrance })
+    end
+    if d.level ~= "wait" and d.level ~= "outgrown" then
+      local shown = 0
+      for _, a in ipairs(d.avail) do
+        if shown >= QR.dungeonRules.maxListed then
+          add("   " .. C(GREY, "...and " .. (#d.avail - shown) .. " more"))
+          break
+        end
+        shown = shown + 1
+        local label = C(QR.colorHex[a.color] or "ffffff", "[" .. a.level .. "] " .. a.title)
+        local word = QR.colorWord[a.color] or ""
+        if word ~= "" then label = label .. " (" .. word .. ")" end
+        local from = a.starter and a.starter.name or "unknown"
+        local pin = a.starter and a.starter.uiMap and a.starter.zx and
+          { uiMap = a.starter.uiMap, zx = a.starter.zx, zy = a.starter.zy, label = a.starter.name } or nil
+        if pin then from = from .. " (" .. Where(QR.MapName(pin.uiMap), pin.zx, pin.zy) .. ")" end
+        add("   " .. C(GREY, a.notYet and "Next level: " or "Pick up: ") .. label .. "  > " .. from, pin,
+          { id = a.id, title = a.title, where = pin, notInLog = true })
+      end
+    end
+  end
+  -- Dungeon/raid quests the analysis doesn't cover (raids, or dungeons outside its list).
+  local rest = {}
+  for _, q in ipairs(r.buckets.dungeon or {}) do
+    if not covered[q] then rest[#rest + 1] = q end
+  end
+  if #rest > 0 then
+    add("")
+    add(C(GOLD, "OTHER DUNGEON / RAID QUESTS") .. "  " .. C(GREY, "need a group"))
+    for _, q in ipairs(rest) do
+      local rem = Remaining(q)
+      add("   " .. QuestLabel(q) .. (rem ~= "" and ("  > " .. rem) or "") .. (q.header and ("  [" .. q.header .. "]") or ""),
+        nil, { id = q.id, title = q.title })
+    end
+  end
+end
+
+function QR.RenderAbandon(rows, ab)
+  if not ab or #ab.entries == 0 then return end
+  local function add(text, quest) rows[#rows + 1] = { text = text or "", quest = quest } end
+  add("")
+  add(C(GOLD, "ABANDON") .. "  " .. C(GREY, "frees quest log space (" .. ab.count .. " of " .. ab.capacity .. " used)"))
+  local lastTier
+  for _, e in ipairs(ab.entries) do
+    if e.tier ~= lastTier then
+      lastTier = e.tier
+      if e.tier == "abandon" then
+        add("   " .. C(ORANGE, "Abandon these:"))
+      else
+        add("   " .. C(MID, "Consider abandoning:") .. "  " ..
+          C(GREY, ab.nearlyFull and "your log is nearly full, so these help too" or "optional while you have room"))
+      end
+    end
+    local q = e.q
+    add("   " .. QuestLabel(q) .. C(GREY, "  - " .. table.concat(e.reasons, "; ")),
+      { id = q.id, title = q.title, where = q.spot })
+  end
+  add("   " .. C(GREY, "Click a quest to open it in your quest log, where you can abandon it."))
+end
+
+-- The compact tracker: the next two stops and the gear priority if it matters.
+function QR.RenderCompact(st, r, tinfo, verdict, dungeons)
+  UsePalette()
+  local rows = {}
+  for i = 1, math.min(2, #r.stops) do StopRows(rows, r.stops[i], i .. ". ", true, verdict, st.bind) end
+  if #r.stops == 0 then rows[#rows + 1] = { text = "Nothing routable right now." } end
+  if verdict.level ~= "low" then
+    rows[#rows + 1] = { text = C(GOLD, "Gear: ") .. (verdict.level == "high" and C(ORANGE, "HIGH") or C(MID, "MEDIUM")) }
+  end
+  local top = dungeons and dungeons[1]
+  if top and top.level == "high" then
+    rows[#rows + 1] = { text = C(GOLD, "Dungeon: ") .. top.name .. " - " .. C(GREEN, "worth forming a group"), pin = top.entrance }
+  end
+  return rows
+end
+
+function QR.StripColors(s)
+  return (s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+end
+
+-- Plain text for pasting to Claude: raw facts first, then the addon's own plan.
+function QR.ExportText(st, r, tinfo, verdict, rows)
+  local L = {}
+  local function add(s) L[#L + 1] = s or "" end
+  add("== Quest Route export (WoW Forever) ==")
+  add(string.format("%s - level %d %s (%s)", st.name or "?", st.level, st.class or "?", st.faction or "?"))
+  if st.xpMax > 0 then
+    add(string.format("XP: %d / %d (%.0f%%), rested: %d", st.xp, st.xpMax, st.xp / st.xpMax * 100, st.rested or 0))
+  end
+  local p = st.player
+  add("Location: " .. (st.zone or "?") .. ((st.subzone and st.subzone ~= "") and (" / " .. st.subzone) or "") ..
+    ((p and p.zx) and string.format(" @ %.1f, %.1f", p.zx, p.zy) or ""))
+  local hs = tinfo.hearthStatus
+  add("Hearth: " .. (st.bind or "?") .. " (" .. (not hs.have and "no hearthstone" or hs.ready and "ready" or ("cooldown " .. QR.FormatTime(hs.remaining))) .. ")")
+  local names = {}
+  for _, n in ipairs(QR.KnownTaxi()) do names[#names + 1] = n.name end
+  add("Flight paths known: " .. (#names > 0 and table.concat(names, "; ") or "none recorded yet"))
+  add("Gold: " .. QR.FormatMoney(st.money))
+  add("Deaths in the last hour: " .. (verdict.deaths or 0))
+  add("")
+
+  add("== Quest log ==")
+  local header
+  for _, q in ipairs(st.quests) do
+    if q.header ~= header then
+      header = q.header
+      add("# " .. (header or "?"))
+    end
+    local tags = {}
+    if q.complete then tags[#tags + 1] = "COMPLETE" end
+    if q.elite then tags[#tags + 1] = "elite" end
+    if q.dungeon then tags[#tags + 1] = "dungeon" end
+    tags[#tags + 1] = q.color or "?"
+    add(string.format("[%s] %s (%s) id=%s", tostring(q.level or "?"), q.title or "?", table.concat(tags, ", "), tostring(q.id)))
+    for _, o in ipairs(q.objectives) do add("   " .. (o.finished and "[x] " or "[ ] ") .. o.text) end
+  end
+  add("")
+
+  add("== Equipped gear ==")
+  for _, s in ipairs(st.gear.slots) do
+    local line = s.label .. ": " .. (s.name or "(empty)")
+    if s.state ~= "ok" then line = line .. "  <- " .. s.state end
+    add(line)
+  end
+  add("")
+
+  add("== Quest Route's plan ==")
+  for _, row in ipairs(rows) do add(QR.StripColors(row.text)) end
+  return table.concat(L, "\n")
+end
+
+-- One call that does everything; returns all the pieces the window needs.
+function QR.Compute()
+  local st = QR.Gather()
+  local r = QR.BuildRoute(st)
+  local verdict = QR.GearVerdict(st, r)
+  if verdict.ah and verdict.ah.x then
+    local ah = verdict.ah
+    table.insert(r.stops, 1, {
+      kind = "ah", cont = ah.cont, x = ah.x, y = ah.y, uiMap = ah.uiMap, zx = ah.zx, zy = ah.zy,
+      label = ah.label, items = {}, value = 0,
+    })
+  end
+  local tinfo = QR.AdviseLegs(r.stops, st)
+  local dungeons, indexReady = {}, true
+  if QR.DungeonAnalysis then
+    local ok, d, ready = pcall(QR.DungeonAnalysis, st, verdict)
+    if ok then dungeons, indexReady = d or {}, ready end
+  end
+  local abandon
+  if QR.AbandonAnalysis then
+    local ok, a = pcall(QR.AbandonAnalysis, st, r, dungeons)
+    if ok then abandon = a end
+  end
+  local rows = QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
+  return { st = st, route = r, travel = tinfo, verdict = verdict, rows = rows, dungeons = dungeons, abandon = abandon }
+end

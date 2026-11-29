@@ -1,0 +1,63 @@
+# Publishes QuestRoute-<version>.zip to this repo's Releases page whenever the version in
+# QuestRoute/QuestRoute.toc changes on main. Addon managers such as WowUp install and update
+# from these releases. Versions that already have a release are skipped. Release notes come
+# from CHANGELOG.md. It can also be run by hand from the Actions tab ("Run workflow").
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: ["QuestRoute/QuestRoute.toc", ".github/workflows/release.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read the version from the TOC
+        id: v
+        run: |
+          VERSION=$(grep -m1 '^## Version:' QuestRoute/QuestRoute.toc | sed 's/## Version: *//' | tr -d '\r ')
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Version: $VERSION"
+
+      - name: Skip if this version is already released
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "v${{ steps.v.outputs.version }}" >/dev/null 2>&1; then
+            echo "v${{ steps.v.outputs.version }} already released; nothing to do."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build the zip and notes
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          V="${{ steps.v.outputs.version }}"
+          zip -r "QuestRoute-$V.zip" QuestRoute
+          awk -v v="## $V" '$0==v{f=1;next} /^## /{f=0} f' CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "Quest Route $V" > notes.md
+          cat notes.md
+
+      - name: Publish the release
+        if: steps.check.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${{ steps.v.outputs.version }}"
+          {
+            cat notes.md
+            echo
+            echo "---"
+            echo "Download **QuestRoute-$V.zip** below and unzip it into \`World of Warcraft\\_forever_\\Interface\\AddOns\`, so you end up with \`AddOns\\QuestRoute\\QuestRoute.toc\`. Restart WoW. Or install with WowUp: see the README."
+          } > release-notes.md
+          gh release create "v$V" "QuestRoute-$V.zip" \
+            --target "$GITHUB_SHA" \
+            --title "Quest Route $V" \
+            --notes-file release-notes.md
