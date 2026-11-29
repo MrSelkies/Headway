@@ -375,6 +375,15 @@ end
 
 function QR.UIScale() return ((QR.Opt and QR.Opt("uiScale")) or 100) / 100 end
 
+-- Map lines: the route on the world map and the trail on the minimap, switched together.
+function QR.MapLinesOn() return (QR.Opt("showMapRoute") or QR.Opt("showMinimapTrail")) and true or false end
+function QR.ToggleMapLines()
+  local on = not QR.MapLinesOn()
+  QR.SetOpt("showMapRoute", on)
+  QR.SetOpt("showMinimapTrail", on)
+  print("|cff40ff40Quest Route:|r map lines " .. (on and "on." or "off."))
+end
+
 function QR.OnOptionsChanged()
   if QR.ApplyAccent then pcall(QR.ApplyAccent) end
   if QR.styleButton and QR.styleButton.Update then QR.styleButton.Update() end
@@ -746,6 +755,8 @@ SlashCmdList.QUESTROUTE = function(msg)
     Refresh()
   elseif msg == "mark" or msg == "mark turnin" then
     QR.MarkCommand(msg == "mark turnin" and "turnin" or nil)
+  elseif msg == "lines" then
+    QR.ToggleMapLines()
   elseif msg == "maproute" or msg == "map" then
     QR.SetOpt("showMapRoute", not QR.Opt("showMapRoute"))
     Say("Route on the world map " .. (QR.Opt("showMapRoute") and "on." or "off."))
@@ -768,7 +779,7 @@ SlashCmdList.QUESTROUTE = function(msg)
   elseif msg == "minimap" then
     if QR.ToggleMinimapButton then QR.ToggleMinimapButton() end
   elseif msg == "help" then
-    Say("/qr (toggle)  /qr compact  /qr full  /qr copy  /qr alts  /qr options  /qr budget 45  /qr mark  /qr arrow  /qr maproute  /qr trail  /qr minimap  /qr refresh  /qr reset")
+    Say("/qr (toggle)  /qr compact  /qr full  /qr copy  /qr alts  /qr options  /qr budget 45  /qr mark  /qr arrow  /qr lines  /qr maproute  /qr trail  /qr minimap  /qr refresh  /qr reset")
   else
     if AnyShown() then HideAll() else QR.ShowMain() end
   end

@@ -15,7 +15,9 @@ local function Settings()
 end
 
 local function OnClick(button)
-  if button == "RightButton" then
+  if button == "MiddleButton" then
+    QR.ToggleMapLines()
+  elseif button == "RightButton" then
     QR.ToggleCompact()
   elseif IsShiftKeyDown and IsShiftKeyDown() then
     QR.ShowCopy()
@@ -42,6 +44,7 @@ local function FillTooltip(tt)
   tt:AddLine("Click: full window", 0.8, 0.8, 0.8)
   tt:AddLine("Right-click: compact tracker", 0.8, 0.8, 0.8)
   tt:AddLine("Shift-click: copy for Claude", 0.8, 0.8, 0.8)
+  tt:AddLine("Middle-click: map lines " .. (QR.MapLinesOn and QR.MapLinesOn() and "off" or "on"), 0.8, 0.8, 0.8)
   tt:AddLine("Drag: move this button", 0.8, 0.8, 0.8)
 end
 
@@ -71,7 +74,7 @@ local function CreateOwnButton()
   b:SetSize(31, 31)
   b:SetFrameStrata("MEDIUM")
   b:SetFrameLevel(8)
-  b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  b:RegisterForClicks("LeftButtonUp", "RightButtonUp", "MiddleButtonUp")
   b:RegisterForDrag("LeftButton")
   b:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
 
