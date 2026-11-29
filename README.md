@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.png" width="180" alt="Quest Route logo"></p>
+
 # Quest Route
 
 A World of Warcraft: Forever addon that turns your quest log into a leveling route. Type `/qr`.
