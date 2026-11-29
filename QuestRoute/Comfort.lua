@@ -243,6 +243,20 @@ function QR.CheckInLines(result)
   local stops = r.stops or {}
   local lines = {}
 
+  -- High priority first: the same things the High priority card lists
+  local pri = {}
+  local v = result.verdict
+  if v and v.level == "high" then pri[#pri + 1] = "Gear: " .. (v.advice or "upgrade your gear") end
+  for _, d in ipairs(result.dungeons or {}) do
+    if d.level == "high" then
+      pri[#pri + 1] = d.name .. " (" .. d.minL .. "-" .. d.maxL .. "): " .. (d.advice or "worth forming a group")
+    end
+  end
+  for _, b in ipairs(QR.GSBagUpgrades and QR.GSBagUpgrades() or {}) do
+    pri[#pri + 1] = "Equip " .. b.name .. " from your bags (" .. (QR.GSDescribe and QR.GSDescribe(b.pct, b.slot) or b.slot) .. ")"
+  end
+  for _, p in ipairs(pri) do lines[#lines + 1] = "|cffff9b30Priority|r  " .. p end
+
   -- XP and time
   local routeXP = 0
   for _, s in ipairs(stops) do
@@ -340,10 +354,6 @@ function QR.CheckInLines(result)
   local fps = 0
   for _, s in ipairs(stops) do if s.fpTip then fps = fps + 1 end end
   if fps > 0 then notes[#notes + 1] = fps .. " new flight path" .. (fps == 1 and "" or "s") .. " on the way" end
-  local v = result.verdict
-  if v and v.level == "high" then notes[#notes + 1] = GREENC .. "gear first|r: " .. (v.advice or "") end
-  local d = result.dungeons and result.dungeons[1]
-  if d and d.level == "high" then notes[#notes + 1] = d.name .. " is worth a group" end
   if #notes > 0 then lines[#lines + 1] = Line("Also", table.concat(notes, "; ")) end
   return lines
 end
