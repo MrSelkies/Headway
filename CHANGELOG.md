@@ -1,5 +1,27 @@
 # Changelog
 
+## 2.6.0
+**A full plan, start to finish**
+- Turn-ins are planned ahead: each unfinished quest's turn-in goes on the route after its objectives, so the route, times and XP cover the whole trip.
+- Hearth advice: when setting your hearth at an inn you pass would save real time, the route says where and how much.
+- New flight paths within a short walk of a stop are flagged.
+- "Use: [item]" on quests whose usable item is in your bags.
+- The route time now includes the time hearthing saves.
+
+**Feels better to play**
+- Login check-in: a 60-second panel with the route, your next level, where you'll finish, rested XP, training, what's coming up (dungeons, gear), where the time goes, and tips. `/qr checkin` shows it again.
+- The XP bar shows what the route will earn, and the Route card counts stops done this session.
+- Toasts when you finish a stop or level up, a note of errands when you enter a town, and a session recap when you rest after a while. Toasts stay up 10-60 s, pause on hover, and have an X.
+- Focus view: the next stop in full, later stops one line each (click to open).
+- "You're here" checklist on the arrow and compact tracker when you reach a stop.
+- Hints on NPC tooltips: "Quest Route: turn in 2 here (+3,150 xp) - stop 3".
+- Windows fade back in combat. Gentle motion for rows, windows and the arrow.
+- Route styles: Efficient, Chill (no long grinds or hard quests) and Group (elites on the route, dungeons favored).
+- Accent colors: gold, class, blue, green, purple, teal.
+- A "This session" card with XP, XP/hour, stops, turn-ins, time and your best stop.
+- Middle-click the minimap button (or `/qr lines`) to switch the map lines on or off.
+- Options are laid out in two columns.
+
 ## 2.5.1
 - The arrow follows the first leg of the trip. When the plan flies, it points to the flight master ("then fly to Ratchet") and says "Talk to the flight master" when you're there. When the plan hearths, it says "Use your Hearthstone". After you land or hearth, it points to the stop.
 
