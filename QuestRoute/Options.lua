@@ -8,6 +8,8 @@ QR.defaults = {
   palette = "standard",    -- standard / colorblind
   refresh = 5,             -- seconds between automatic refreshes while a window is open
   showArrow = true,        -- compass arrow at the top of the screen
+  showMapRoute = true,     -- draw the route on the world map
+  showMinimapTrail = true, -- dotted trail on the minimap toward the next stops
   autoAdvance = true,      -- move the pin to the next stop when you reach the pinned one
   partySync = true,        -- share quest progress with party members who also run Quest Route
   showPickups = true,      -- add nearby quests you can pick up to the route
@@ -128,7 +130,7 @@ end
 
 local function Build()
   frame = CreateFrame("Frame", "QuestRouteOptions", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  frame:SetSize(400, 522)
+  frame:SetSize(400, 574)
   frame:SetPoint("CENTER")
   frame:SetFrameStrata("DIALOG")
   frame:SetMovable(true); frame:EnableMouse(true); frame:RegisterForDrag("LeftButton")
@@ -159,6 +161,10 @@ local function Build()
     "Pick-up suggestions leave out quests Questie marks as PvP, battleground quests, and quests that would flag you for PvP."); y = y - 26
   Stepper(frame, "maxPickups", "Most pick-ups to add", 24, y, 0, 15, 1); y = y - 28
   Check(frame, "serviceStops", "Add trainer, repair and vendor stops", 20, y); y = y - 26
+  Check(frame, "showMapRoute", "Draw the route on the world map", 20, y,
+    "Numbered stops joined in order: walking legs solid, flights dashed, H where your hearth lands."); y = y - 26
+  Check(frame, "showMinimapTrail", "Dotted trail on the minimap", 20, y,
+    "Breadcrumbs toward your next stops."); y = y - 26
   Check(frame, "showArrow", "Show the arrow to the next stop", 20, y,
     "A compass arrow at the top of the screen. Shift-drag it to move it."); y = y - 26
   Check(frame, "autoAdvance", "Move my pin to the next stop on arrival", 20, y); y = y - 26
