@@ -909,6 +909,13 @@ function QR.BuildRoute(st)
     end
   end
 
+  -- Stops you skipped this session stay off the plan.
+  if QR.IsSkippedQuest then
+    for i = #items, 1, -1 do
+      if QR.IsSkippedQuest(items[i].q) then tremove(items, i) end
+    end
+  end
+
   tsort(items, function(a, b) return a.value > b.value end)
 
   local R = QR.config.clusterRadius
@@ -938,7 +945,11 @@ function QR.BuildRoute(st)
   -- Trainer, repair and vendor stops are routed like any other stop.
   if QR.ServiceStops then
     local ok, extra = pcall(QR.ServiceStops, st)
-    if ok and extra then for _, s in ipairs(extra) do stops[#stops + 1] = s end end
+    if ok and extra then
+      for _, s in ipairs(extra) do
+        if not (QR.IsSkippedKind and QR.IsSkippedKind(s.kind)) then stops[#stops + 1] = s end
+      end
+    end
   end
 
   -- Stops on another continent go to their own list instead of dragging the route across an ocean.

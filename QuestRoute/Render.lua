@@ -101,8 +101,13 @@ local function StopRows(rows, s, prefix, withTravel, verdict, bind)
   end
   local num = tonumber(prefix:match("^(%d+)"))
   local right = s.leg and ("about " .. Yards(s.leg)) or nil
+  if s.ding then head = head .. "  [LEVEL " .. s.ding .. " HERE]" end
   rows[#rows + 1] = { text = head, pin = pin, kind = "stop", num = num, title = Where(zone, s.zx, s.zy), right = right,
-    highlight = num == 1 }
+    highlight = num == 1, stop = s }
+  if s.ding then
+    rows[#rows + 1] = { kind = "note", icon = "trend", text = "   " .. C(GREEN, "Level " .. s.ding .. " here") ..
+      (s.dingTrainFar and C(GREY, "  - new spells: visit your trainer next time you're in town") or "") }
+  end
   if withTravel then
     local tl = TravelLine(s, bind)
     local mode = s.travel and s.travel.mode or "walk"
@@ -269,6 +274,11 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     nStops == 0 and "nothing routable" or (nStops .. (nStops == 1 and " stop" or " stops")))
   if #r.stops == 0 then add("  Nothing routable right now.") end
   for i, s in ipairs(r.stops) do StopRows(rows, s, i .. ". ", true, verdict, st.bind) end
+  local nskip = QR.skipped and QR.skipped.count or 0
+  if nskip > 0 then
+    rows[#rows + 1] = { kind = "meta", icon = "next", onClick = function() QR.UnskipAll() end,
+      text = nskip .. " skipped this session  " .. C(GOLD, "- click to bring them back") }
+  end
 
   local function stopSection(key, cardTitle, title, note, list)
     if #list == 0 then return end
@@ -530,7 +540,7 @@ function QR.Compute()
   local st = QR.Gather()
   local r = QR.BuildRoute(st)
   local verdict = QR.GearVerdict(st, r)
-  if verdict.ah and verdict.ah.x then
+  if verdict.ah and verdict.ah.x and not (QR.IsSkippedKind and QR.IsSkippedKind("ah")) then
     local ah = verdict.ah
     table.insert(r.stops, 1, {
       kind = "ah", cont = ah.cont, x = ah.x, y = ah.y, uiMap = ah.uiMap, zx = ah.zx, zy = ah.zy,
@@ -542,10 +552,15 @@ function QR.Compute()
     local ok, moved = pcall(QR.FoldHearthStops, r, tinfo)
     if ok and moved then tinfo = QR.AdviseLegs(r.stops, st) end
   end
+  if QR.MarkLevelUps then
+    local ok, added = pcall(QR.MarkLevelUps, r, st)
+    if ok and added then tinfo = QR.AdviseLegs(r.stops, st) end
+  end
   if QR.ApplyBudget then
     local ok, t2 = pcall(QR.ApplyBudget, r, st, tinfo, QR.Opt and QR.Opt("budget") or 0)
     if ok and t2 then tinfo = t2 end
   end
+  if r.cut and #r.cut > 0 and QR.MarkLevelUps then pcall(QR.MarkLevelUps, r, st, true) end
   local dungeons, indexReady = {}, true
   if QR.DungeonAnalysis then
     local ok, d, ready = pcall(QR.DungeonAnalysis, st, verdict)

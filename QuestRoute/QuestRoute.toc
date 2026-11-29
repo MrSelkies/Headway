@@ -22,6 +22,7 @@ Dungeon.lua
 Abandon.lua
 Zones.lua
 Budget.lua
+Plan.lua
 Party.lua
 Alts.lua
 Skin.lua

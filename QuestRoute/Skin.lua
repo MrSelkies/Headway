@@ -172,12 +172,29 @@ local function NewRow(parent)
     GameTooltip:Show()
   end)
   row.pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  row:RegisterForClicks("LeftButtonUp")
-  row:SetScript("OnClick", function(self)
+  row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  row:SetScript("OnClick", function(self, button)
+    if button == "RightButton" then
+      if self.stop and QR.SkipStop then GameTooltip:Hide(); QR.SkipStop(self.stop) end
+      return
+    end
     if self.onClick then self.onClick(self)
     elseif self.quest then QR.OpenQuest(self.quest, IsShiftKeyDown and IsShiftKeyDown()) end
   end)
   row:SetScript("OnEnter", function(self)
+    if self.stop then
+      self.hl:Show()
+      GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+      GameTooltip:AddLine(self.stopTitle or "Stop", T.gold[1], T.gold[2], T.gold[3])
+      for _, l in ipairs(QR.StopDetails and QR.StopDetails(self.stop) or {}) do
+        if l.left then GameTooltip:AddDoubleLine(l.left, l.right, 0.7, 0.7, 0.7, 1, 1, 1)
+        else GameTooltip:AddLine(l[1], l[2], l[3], l[4], true) end
+      end
+      GameTooltip:AddLine(" ")
+      GameTooltip:AddLine("Right-click: skip this stop for this session", 0.6, 0.6, 0.6)
+      GameTooltip:Show()
+      return
+    end
     if not (self.quest or self.onClick) then return end
     self.hl:Show()
     if self.quest then
@@ -204,7 +221,7 @@ local function ResetRow(row)
   row.text:ClearAllPoints()
   row.right:ClearAllPoints()
   row.icon:ClearAllPoints()
-  row.quest, row.onClick = nil, nil
+  row.quest, row.onClick, row.stop, row.stopTitle = nil, nil, nil, nil
 end
 
 local function SetPin(row, pin, x)
@@ -284,7 +301,7 @@ function QR.LayoutRows(view, rows, width, opts)
   local function Place(row, x, w, h)
     row:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -y)
     row:SetSize(w, h)
-    row:EnableMouse(row.quest ~= nil or row.onClick ~= nil or false)
+    row:EnableMouse(row.quest ~= nil or row.onClick ~= nil or row.stop ~= nil or false)
     y = y + h
   end
 
@@ -435,6 +452,7 @@ function QR.LayoutRows(view, rows, width, opts)
         row.text:SetPoint("TOPLEFT", tx, -5)
         row.text:SetWidth(math.max(40, cw - tx - rightW - pinW - 8))
         row.text:SetText(r.title or Strip(r.text))
+        row.stop, row.stopTitle = r.stop, (r.num and (r.num .. ". ") or "") .. (r.title or "")
         local h = math.max(24, TextHeight(row.text, 13) + 10)
         Place(row, cx, cw, h)
       end
@@ -483,6 +501,7 @@ function QR.LayoutRows(view, rows, width, opts)
       local pinW = SetPin(row, r.pin, -4)
       row.text:SetWidth(math.max(40, cw - tx - pinW - 4))
       row.text:SetText(Strip(r.text))
+      row.onClick = r.onClick
       Place(row, cx, cw, TextHeight(row.text, 11) + 5)
 
     elseif kind == "xp" then
