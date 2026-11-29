@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.7.0
+- Login check-in: opens with a greeting (209 of them, by time of day, faction, class and how your character is doing; none of your last 15 repeat). High-priority items come first, and a Dungeons line lists the dungeons worth considering at your level. It's 30% larger and waits for Questie's dungeon data and GearScout's first scan (up to 30 s) so nothing's missing.
+- Dropdown menus for Style and Time in the title bar, and for the choices in Options.
+- Cards fold and unfold smoothly.
+- Toasts follow the Window size setting.
+- The clock is gone from the title bar.
+
 ## 2.6.0
 **A full plan, start to finish**
 - Turn-ins are planned ahead: each unfinished quest's turn-in goes on the route after its objectives, so the route, times and XP cover the whole trip.
