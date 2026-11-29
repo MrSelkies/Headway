@@ -241,16 +241,18 @@ local function Strip(s) return (s or ""):gsub("^%s+", "") end
 
 QR.cardOpenByDefault = { priority = true, route = true }
 
-function QR.CardCollapsed(key)
+-- A card with a warning starts open until you fold it yourself.
+function QR.CardCollapsed(key, accent)
   local db = QuestRouteDB and QuestRouteDB.cards
   if db and db[key] ~= nil then return db[key] end
+  if accent == "warn" then return false end
   return not QR.cardOpenByDefault[key]
 end
 
-function QR.ToggleCard(key)
+function QR.ToggleCard(key, accent)
   QuestRouteDB = QuestRouteDB or {}
   QuestRouteDB.cards = QuestRouteDB.cards or {}
-  QuestRouteDB.cards[key] = not QR.CardCollapsed(key)
+  QuestRouteDB.cards[key] = not QR.CardCollapsed(key, accent)
   if QR.Relayout then QR.Relayout() end
 end
 
@@ -316,7 +318,7 @@ function QR.LayoutRows(view, rows, width, opts)
       QR.SkinFlat(card, T.cardBg, border)
       card:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -y)
       card:SetWidth(width)
-      local collapsed = QR.CardCollapsed(r.key)
+      local collapsed = QR.CardCollapsed(r.key, r.accent)
       local row = Row()
       row.text:SetFontObject(_G[F.title] or GameFontNormal)
       local tx = 8
@@ -340,8 +342,8 @@ function QR.LayoutRows(view, rows, width, opts)
         row.right:SetText(r.summary)
         row.right:Show()
       end
-      local key = r.key
-      row.onClick = function() QR.ToggleCard(key) end
+      local key, accent = r.key, r.accent
+      row.onClick = function() QR.ToggleCard(key, accent) end
       Place(row, 0, width, 24)
       if collapsed then
         while i <= #rows and rows[i].kind ~= "cardend" do i = i + 1 end

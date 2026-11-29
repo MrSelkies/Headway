@@ -124,9 +124,30 @@ function QR.AbandonAnalysis(st, route, dungeons)
     end
   end
 
+  -- Will the route's pick-ups fit? Walk the route: each stop's turn-ins free a slot first,
+  -- then its pick-ups take one.
+  local used, peak, peakStop, pickups = count, count, nil, 0
+  for i, s in ipairs(route.stops or {}) do
+    for _, it in ipairs(s.items or {}) do
+      if it.q and it.q.bucket == "turnin" then used = used - 1 end
+    end
+    for _, it in ipairs(s.items or {}) do
+      if it.q and it.q.bucket == "pickup" then
+        used = used + 1
+        pickups = pickups + 1
+        if used > capacity and used > peak then peak, peakStop = used, i end
+      end
+    end
+  end
+  local overflow
+  if peakStop then
+    overflow = { need = peak - capacity, stop = peakStop, pickups = pickups }
+  end
+
   table.sort(entries, function(a, b)
     if a.tier ~= b.tier then return a.tier == "abandon" end
     return (a.q.level or 0) < (b.q.level or 0)
   end)
-  return { entries = entries, count = count, capacity = capacity, nearlyFull = nearlyFull }
+  return { entries = entries, count = count, capacity = capacity, nearlyFull = nearlyFull or overflow ~= nil,
+    overflow = overflow }
 end

@@ -192,12 +192,193 @@ local function ViaExits(a, b, ca, cb)
   return (best or Straight(a, b)) + extra
 end
 
-local function Dist(a, b)
-  if not (a and b and a.x and b.x) then return nil end
-  if a.cont ~= b.cont then return QR.config.continentPenalty end
+-- Distance on foot within one zone (cities through their exits).
+local function LocalDist(a, b)
   local ca, cb = CityOf(a), CityOf(b)
   if ca == cb then return Straight(a, b) end
   return ViaExits(a, b, ca, cb)
+end
+
+------------------------------------------------------------------------------------------
+-- Zone connections: walking from one zone to another goes through the passes, bridges,
+-- lifts and tunnels between them, never straight over mountains (Thousand Needles to
+-- Dustwallow goes through the Barrens; Thunder Bluff to Desolace through the Barrens and
+-- Stonetalon). The seeds are approximate; crossings you walk through are learned and
+-- replace them (see QR.TrackCityExits).
+------------------------------------------------------------------------------------------
+
+-- Each seed: two zones, then where the crossing is, in percent on map m.
+QR.zoneLinkSeeds = {
+  -- Kalimdor
+  { 1411, 1413, m = 1411, 34.5, 42.5 }, -- Durotar - Barrens (Southfury bridge)
+  { 1412, 1413, m = 1413, 38.5, 59.5 }, -- Mulgore - Barrens (road to Camp Taurajo)
+  { 1413, 1442, m = 1413, 34.0, 27.5 }, -- Barrens - Stonetalon
+  { 1413, 1440, m = 1413, 48.0, 5.5 },  -- Barrens - Ashenvale (Mor'shan)
+  { 1413, 1441, m = 1441, 32.0, 21.5 }, -- Barrens - Thousand Needles (the Great Lift)
+  { 1413, 1445, m = 1445, 28.5, 47.0 }, -- Barrens - Dustwallow
+  { 1442, 1443, m = 1443, 54.0, 6.5 },  -- Stonetalon - Desolace
+  { 1442, 1440, m = 1440, 9.5, 66.0 },  -- Stonetalon - Ashenvale
+  { 1443, 1444, m = 1443, 44.5, 96.5 }, -- Desolace - Feralas
+  { 1444, 1441, m = 1441, 9.0, 37.0 },  -- Feralas - Thousand Needles
+  { 1441, 1446, m = 1441, 76.0, 97.0 }, -- Thousand Needles - Tanaris
+  { 1446, 1449, m = 1446, 27.0, 56.5 }, -- Tanaris - Un'Goro
+  { 1449, 1451, m = 1449, 29.0, 23.0 }, -- Un'Goro - Silithus
+  { 1440, 1439, m = 1440, 28.0, 13.0 }, -- Ashenvale - Darkshore
+  { 1440, 1448, m = 1448, 53.0, 89.0 }, -- Ashenvale - Felwood
+  { 1440, 1447, m = 1440, 94.5, 48.0 }, -- Ashenvale - Azshara
+  { 1448, 1452, m = 1448, 65.0, 6.0 },  -- Felwood - Winterspring (Timbermaw Hold)
+  { 1448, 1450, m = 1448, 65.0, 3.0 },  -- Felwood - Moonglade
+  -- Eastern Kingdoms
+  { 1420, 1421, m = 1421, 67.0, 12.0 }, -- Tirisfal - Silverpine
+  { 1420, 1422, m = 1420, 84.0, 69.0 }, -- Tirisfal - Western Plaguelands (the Bulwark)
+  { 1421, 1424, m = 1421, 66.0, 79.0 }, -- Silverpine - Hillsbrad
+  { 1424, 1416, m = 1424, 55.0, 26.0 }, -- Hillsbrad - Alterac
+  { 1424, 1417, m = 1417, 19.5, 60.0 }, -- Hillsbrad - Arathi (Thoradin's Wall)
+  { 1424, 1425, m = 1425, 9.0, 46.0 },  -- Hillsbrad - Hinterlands
+  { 1416, 1422, m = 1422, 44.0, 88.0 }, -- Alterac - Western Plaguelands
+  { 1422, 1423, m = 1422, 69.5, 49.0 }, -- Western - Eastern Plaguelands
+  { 1417, 1437, m = 1417, 44.0, 91.0 }, -- Arathi - Wetlands (Thandol Span)
+  { 1437, 1432, m = 1437, 51.0, 74.0 }, -- Wetlands - Loch Modan (Dun Algaz)
+  { 1426, 1432, m = 1432, 21.5, 68.0 }, -- Dun Morogh - Loch Modan
+  { 1432, 1418, m = 1432, 46.0, 93.0 }, -- Loch Modan - Badlands
+  { 1427, 1428, m = 1427, 34.0, 84.0 }, -- Searing Gorge - Burning Steppes (Blackrock Mountain)
+  { 1428, 1433, m = 1428, 83.0, 68.0 }, -- Burning Steppes - Redridge
+  { 1429, 1436, m = 1429, 20.5, 80.0 }, -- Elwynn - Westfall
+  { 1429, 1433, m = 1433, 15.5, 71.0 }, -- Elwynn - Redridge
+  { 1429, 1431, m = 1429, 32.0, 87.0 }, -- Elwynn - Duskwood
+  { 1436, 1431, m = 1436, 68.5, 75.0 }, -- Westfall - Duskwood
+  { 1431, 1434, m = 1434, 38.5, 4.0 },  -- Duskwood - Stranglethorn
+  { 1431, 1430, m = 1430, 31.0, 36.0 }, -- Duskwood - Deadwind Pass
+  { 1430, 1435, m = 1435, 3.0, 60.0 },  -- Deadwind Pass - Swamp of Sorrows
+  { 1435, 1419, m = 1419, 52.0, 5.0 },  -- Swamp of Sorrows - Blasted Lands
+}
+-- A capital counts as the zone around it (you walk out of Orgrimmar into Durotar).
+QR.cityZone = { [1454] = 1411, [1456] = 1412, [1458] = 1420, [1453] = 1429, [1455] = 1426, [1457] = 1438 }
+
+local zoneOfMap = {}
+local function ZoneOfMap(m)
+  if not m then return nil end
+  local z = zoneOfMap[m]
+  if z ~= nil then return z or nil end
+  z = false
+  local id, guard = m, 0
+  while id and guard < 6 do
+    guard = guard + 1
+    if QR.cityZone[id] then z = QR.cityZone[id] break end
+    local t = MapKind(id)
+    if t == nil then z = id break end   -- no map info (tests, early load): take it as is
+    if t == 3 then z = id break end     -- a zone
+    if t < 3 then break end             -- continent or bigger: unknown
+    local ok, info = pcall(C_Map.GetMapInfo, id)
+    id = ok and info and info.parentMapID or nil
+  end
+  zoneOfMap[m] = z
+  return z or nil
+end
+
+-- For a point with only world coordinates (an old saved flight master, for example).
+local continentMap = { [1] = 1414, [0] = 1415 }
+local function ZoneAtWorld(p)
+  local cm = continentMap[p.cont]
+  if not (cm and C_Map and C_Map.GetMapPosFromWorldPos and C_Map.GetMapInfoAtPosition and CreateVector2D) then return nil end
+  local ok, _, pos = pcall(C_Map.GetMapPosFromWorldPos, p.cont, CreateVector2D(p.x, p.y), cm)
+  if not (ok and pos and pos.x) then return nil end
+  local ok2, info = pcall(C_Map.GetMapInfoAtPosition, cm, pos.x, pos.y)
+  return ok2 and info and info.mapID and ZoneOfMap(info.mapID) or nil
+end
+
+local function ZoneOf(p)
+  if p.qrZone ~= nil then return p.qrZone or nil end
+  local z = ZoneOfMap(p.uiMap or p.mapID) or (p.x and ZoneAtWorld(p))
+  p.qrZone = z or false
+  return z
+end
+QR.ZoneOf = ZoneOf
+
+-- The crossing graph: nodes are crossings, shortest walking distance between every pair.
+local graph
+function QR.ClearZoneGraph() graph = nil end
+
+local function BuildGraph()
+  local nodes = {}
+  local learned = QuestRouteDB and QuestRouteDB.zoneLinks or {}
+  for key, list in pairs(learned) do
+    local z1, z2 = key:match("^(%d+)-(%d+)$")
+    z1, z2 = tonumber(z1), tonumber(z2)
+    if z1 then
+      for _, c in ipairs(list) do
+        nodes[#nodes + 1] = { cont = c.cont, x = c.x, y = c.y, z1 = z1, z2 = z2, learned = true }
+      end
+    end
+  end
+  for _, sd in ipairs(QR.zoneLinkSeeds) do
+    local cont, x, y = ToWorld(sd.m, sd[3] / 100, sd[4] / 100)
+    if cont then
+      local n = { cont = cont, x = x, y = y, z1 = sd[1], z2 = sd[2] }
+      -- a crossing you've walked through near this one replaces the guess
+      local replaced = false
+      for _, o in ipairs(nodes) do
+        if o.learned and o.cont == cont and ((o.z1 == n.z1 and o.z2 == n.z2) or (o.z1 == n.z2 and o.z2 == n.z1))
+          and Straight(o, n) < 500 then replaced = true break end
+      end
+      if not replaced then nodes[#nodes + 1] = n end
+    end
+  end
+  local N, D, byZone = #nodes, {}, {}
+  for i = 1, N do
+    local a = nodes[i]
+    for _, z in ipairs({ a.z1, a.z2 }) do
+      byZone[z] = byZone[z] or {}
+      byZone[z][#byZone[z] + 1] = i
+    end
+    D[i] = {}
+    for j = 1, N do
+      local b = nodes[j]
+      if i == j then D[i][j] = 0
+      elseif a.cont == b.cont and (a.z1 == b.z1 or a.z1 == b.z2 or a.z2 == b.z1 or a.z2 == b.z2) then
+        D[i][j] = Straight(a, b)
+      else D[i][j] = math.huge end
+    end
+  end
+  for k = 1, N do
+    local Dk = D[k]
+    for i = 1, N do
+      local Di, dik = D[i], D[i][k]
+      if dik < math.huge then
+        for j = 1, N do
+          local v = dik + Dk[j]
+          if v < Di[j] then Di[j] = v end
+        end
+      end
+    end
+  end
+  graph = { nodes = nodes, D = D, byZone = byZone }
+  return graph
+end
+
+local function Dist(a, b)
+  if not (a and b and a.x and b.x) then return nil end
+  if a.cont ~= b.cont then return QR.config.continentPenalty end
+  local za, zb = ZoneOf(a), ZoneOf(b)
+  if not (za and zb) or za == zb then return LocalDist(a, b) end
+  local g = graph or BuildGraph()
+  local ia, ib = g.byZone[za], g.byZone[zb]
+  if not (ia and ib) then return LocalDist(a, b) end -- a zone we have no connections for
+  local best
+  for _, i in ipairs(ia) do
+    local ni = g.nodes[i]
+    if ni.cont == a.cont then
+      local d1 = LocalDist(a, ni)
+      for _, j in ipairs(ib) do
+        local dij = g.D[i][j]
+        if dij < math.huge then
+          local d = d1 + dij + LocalDist(g.nodes[j], b)
+          if not best or d < best then best = d end
+        end
+      end
+    end
+  end
+  return best or LocalDist(a, b)
 end
 QR.Dist = Dist
 QR.StraightDist = function(a, b)
@@ -214,10 +395,15 @@ function QR.TrackCityExits()
   local p = QR.PlayerPosition and QR.PlayerPosition()
   if not (p and p.x and p.mapID) then return end
   local city = QR.cities[p.mapID] and p.mapID or false
+  local zone = ZoneOfMap(p.mapID)
   local prev = lastSample
-  lastSample = { cont = p.cont, x = p.x, y = p.y, city = city }
-  if not prev or prev.city == city or prev.cont ~= p.cont then return end
+  lastSample = { cont = p.cont, x = p.x, y = p.y, city = city, zone = zone }
+  if not prev or prev.cont ~= p.cont then return end
   if Straight(prev, p) > 120 then return end -- a teleport, hearth or portal: not an exit
+  if prev.zone and zone and prev.zone ~= zone and not (city or prev.city) then
+    QR.LearnZoneLink(prev.zone, zone, { cont = p.cont, x = (prev.x + p.x) / 2, y = (prev.y + p.y) / 2 })
+  end
+  if prev.city == city then return end
   local which = city or prev.city
   local spot = { cont = p.cont, x = (prev.x + p.x) / 2, y = (prev.y + p.y) / 2 }
   QuestRouteDB = QuestRouteDB or {}
@@ -237,6 +423,28 @@ function QR.TrackCityExits()
     if QR.ClearRouteCache then QR.ClearRouteCache() end
   end
 end
+function QR.LearnZoneLink(z1, z2, spot)
+  if z1 > z2 then z1, z2 = z2, z1 end
+  QuestRouteDB = QuestRouteDB or {}
+  QuestRouteDB.zoneLinks = QuestRouteDB.zoneLinks or {}
+  local key = z1 .. "-" .. z2
+  local list = QuestRouteDB.zoneLinks[key] or {}
+  QuestRouteDB.zoneLinks[key] = list
+  for _, e in ipairs(list) do
+    if e.cont == spot.cont and Straight(e, spot) < 200 then
+      local n = math.min(e.n or 1, 9)
+      e.x, e.y, e.n = (e.x * n + spot.x) / (n + 1), (e.y * n + spot.y) / (n + 1), n + 1
+      return
+    end
+  end
+  if #list < 4 then
+    spot.n = 1
+    list[#list + 1] = spot
+    graph = nil
+    if QR.ClearRouteCache then QR.ClearRouteCache() end
+  end
+end
+
 QR.UiMapForArea = function(a) return UiMapForArea(a) end
 QR.dbGet = dbGet
 QR.ToWorld = ToWorld

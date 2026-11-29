@@ -241,6 +241,9 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   end
   if abandon then
     local full = abandon.nearlyFull and C(ORANGE, "  (nearly full: see ABANDON)") or ""
+    if abandon.overflow then
+      full = C(ORANGE, "  (no room for the route's pick-ups: see ABANDON)")
+    end
     rows[#rows + 1] = { kind = "meta", icon = "log", text = "Quest log: " .. abandon.count .. " of " .. abandon.capacity .. full }
   end
   rows[#rows + 1] = { kind = "meta", icon = "fly", text = "Flight paths known: " .. tinfo.taxiCount ..
@@ -413,12 +416,20 @@ function QR.RenderDungeons(rows, st, r, dungeons, indexReady)
 end
 
 function QR.RenderAbandon(rows, ab)
-  if not ab or #ab.entries == 0 then return end
+  if not ab or (#ab.entries == 0 and not ab.overflow) then return end
   local function add(text, quest) rows[#rows + 1] = { text = text or "", quest = quest, kind = quest and "item" or nil, icon = quest and "abandon" or nil } end
   local nA = 0
   for _, e in ipairs(ab.entries) do if e.tier == "abandon" then nA = nA + 1 end end
   CardOpen(rows, "abandon", "Abandon", C(GOLD, "ABANDON") .. "  " .. C(GREY, "frees quest log space (" .. ab.count .. " of " .. ab.capacity .. " used)"),
-    (nA > 0 and (nA .. " to drop, ") or "") .. (#ab.entries - nA) .. " to consider - log " .. ab.count .. "/" .. ab.capacity)
+    (nA > 0 and (nA .. " to drop, ") or "") .. (#ab.entries - nA) .. " to consider - log " .. ab.count .. "/" .. ab.capacity,
+    ab.overflow and "warn" or nil)
+  local o = ab.overflow
+  if o then
+    rows[#rows + 1] = { kind = "note", icon = "alert", text = C(ORANGE, "The route's " .. o.pickups .. " pick-up" ..
+      (o.pickups == 1 and "" or "s") .. " won't fit: ") .. "your log runs out of room at stop " .. o.stop ..
+      ". Free " .. o.need .. " slot" .. (o.need == 1 and "" or "s") .. " before then" ..
+      (#ab.entries > 0 and " (the quests below are the best to drop)" or ", or skip " .. (o.need == 1 and "a pick-up" or "some pick-ups")) .. "." }
+  end
   local lastTier
   for _, e in ipairs(ab.entries) do
     if e.tier ~= lastTier then
@@ -527,6 +538,10 @@ function QR.Compute()
     })
   end
   local tinfo = QR.AdviseLegs(r.stops, st)
+  if QR.FoldHearthStops then
+    local ok, moved = pcall(QR.FoldHearthStops, r, tinfo)
+    if ok and moved then tinfo = QR.AdviseLegs(r.stops, st) end
+  end
   if QR.ApplyBudget then
     local ok, t2 = pcall(QR.ApplyBudget, r, st, tinfo, QR.Opt and QR.Opt("budget") or 0)
     if ok and t2 then tinfo = t2 end

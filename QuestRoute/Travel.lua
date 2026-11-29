@@ -207,18 +207,38 @@ end
 -- Advice per leg
 ------------------------------------------------------------------------------------------
 
-local function Nearest(list, p)
-  local best, bd
+-- The few flight masters closest to a point (on foot), nearest first.
+local function Closest(list, p, k)
+  local c = {}
   for _, n in ipairs(list) do
     if n.cont == p.cont then
       local d = Dist(n, p)
-      if d and (not bd or d < bd) then best, bd = n, d end
+      if d then c[#c + 1] = { n = n, d = d } end
     end
   end
-  return best, bd
+  table.sort(c, function(x, y) return x.d < y.d end)
+  for i = #c, (k or 3) + 1, -1 do c[i] = nil end
+  return c
 end
 
-local function FlightTime(a, b)
+local FlightTime
+-- Best walk + fly + walk between two points: tries the closest few flight masters at each end,
+-- so a slightly farther one with a much shorter walk at the other end can win.
+local function BestFlight(taxi, a, b, speed)
+  local best
+  local A, B = Closest(taxi, a), Closest(taxi, b)
+  for _, fa in ipairs(A) do
+    for _, fb in ipairs(B) do
+      if fa.n ~= fb.n then
+        local t = fa.d / speed + FlightTime(fa.n, fb.n) + fb.d / speed
+        if not best or t < best.t then best = { t = t, from = fa.n, to = fb.n, da = fa.d, db = fb.d } end
+      end
+    end
+  end
+  return best
+end
+
+function FlightTime(a, b)
   local d = QR.StraightDist(a, b) or 0 -- flights go over city walls
   return d * QR.travel.flightDetour / QR.travel.flightSpeed + QR.travel.flightOverhead
 end
@@ -293,13 +313,9 @@ function QR.AdviseLegs(stops, st)
       local best = { mode = "walk", time = walk }
 
       if cur.cont == s.cont and #taxi >= 2 then
-        local fa, da = Nearest(taxi, cur)
-        local fb, db = Nearest(taxi, s)
-        if fa and fb and fa ~= fb then
-          local t = da / speed + FlightTime(fa, fb) + db / speed
-          if t < best.time and WorthIt(walk, t) then
-            best = { mode = "fly", time = t, from = fa.name, to = fb.name, after = db }
-          end
+        local f = BestFlight(taxi, cur, s, speed)
+        if f and f.t < best.time and WorthIt(walk, f.t) then
+          best = { mode = "fly", time = f.t, from = f.from.name, to = f.to.name, after = f.db }
         end
       end
       best.walkTime = walk
@@ -309,13 +325,9 @@ function QR.AdviseLegs(stops, st)
         local dh = Dist(hearth, s)
         local opt = { mode = "hearth", time = QR.travel.hearthCast + dh / speed, after = dh, walkTime = walk }
         if #taxi >= 2 then
-          local fa, da = Nearest(taxi, hearth)
-          local fb, db = Nearest(taxi, s)
-          if fa and fb and fa ~= fb then
-            local t2 = QR.travel.hearthCast + da / speed + FlightTime(fa, fb) + db / speed
-            if t2 < opt.time then
-              opt = { mode = "hearth+fly", time = t2, from = fa.name, to = fb.name, after = db, walkTime = walk }
-            end
+          local f = BestFlight(taxi, hearth, s, speed)
+          if f and QR.travel.hearthCast + f.t < opt.time then
+            opt = { mode = "hearth+fly", time = QR.travel.hearthCast + f.t, from = f.from.name, to = f.to.name, after = f.db, walkTime = walk }
           end
         end
         if opt.time < best.time and WorthIt(best.time, opt.time) then
@@ -359,4 +371,35 @@ function QR.AdviseLegs(stops, st)
 
   return { hearth = hearth, hearthStatus = hs, taxiCount = #taxi, speed = speed, bind = st.bind,
     hearthUses = uses, routeTime = clock }
+end
+
+-- When the route hearths, stops in your hearth city cost almost nothing: you land right there.
+-- Moves "out of the way" stops near your hearth into the route, just before the leg that
+-- hearths, so you hearth to the city, do them, then carry on. Returns true if anything moved.
+QR.hearthFoldRadius = 450 -- yards from where your hearth lands you
+function QR.FoldHearthStops(r, tinfo)
+  local hearth = tinfo and tinfo.hearth
+  if not (hearth and hearth.x and r.outOfWay and #r.outOfWay > 0) then return false end
+  local at
+  for i, s in ipairs(r.stops) do
+    local m = s.travel and s.travel.mode
+    if m == "hearth" or m == "hearth+fly" then at = i break end
+  end
+  if not at then return false end
+  local hcity = QR.CityOf and QR.CityOf(hearth)
+  local moved = {}
+  for i = #r.outOfWay, 1, -1 do
+    local s = r.outOfWay[i]
+    local near = s.cont == hearth.cont and ((hcity and QR.CityOf(s) == hcity) or (Dist(hearth, s) or 1e9) <= QR.hearthFoldRadius)
+    if near then
+      table.remove(r.outOfWay, i)
+      s.byHearth = true
+      moved[#moved + 1] = s
+    end
+  end
+  if #moved == 0 then return false end
+  -- nearest to the hearth spot first
+  table.sort(moved, function(x, y) return (Dist(hearth, x) or 0) < (Dist(hearth, y) or 0) end)
+  for k, s in ipairs(moved) do table.insert(r.stops, at + k - 1, s) end
+  return true
 end
