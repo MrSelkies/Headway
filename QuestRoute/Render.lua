@@ -113,8 +113,23 @@ local function StopRows(rows, s, prefix, withTravel, verdict, bind)
   local num = tonumber(prefix:match("^(%d+)"))
   local right = how
   if s.ding then head = head .. "  [LEVEL " .. s.ding .. " AROUND HERE]" end
+  local names = {}
+  if s.kind then
+    names[1] = (s.kind == "trainer" and "Class trainer") or (s.kind == "repair" and "Repair") or (s.kind == "vendor" and "Sell junk")
+      or (s.kind == "ah" and "Auction house") or s.kind
+  else
+    for _, it in ipairs(s.items or {}) do
+      local q = it.q
+      local word = q.bucket == "turnin" and "turn in " or q.bucket == "pickup" and "pick up " or ""
+      names[#names + 1] = word .. (q.title or "?")
+    end
+  end
+  local brief = names[1] or ""
+  if #names == 2 then brief = brief .. ", " .. names[2]
+  elseif #names > 2 then brief = brief .. string.format(" +%d more", #names - 1) end
+  if s.ding then brief = brief .. "  " .. C(GREEN, "- level " .. s.ding) end
   rows[#rows + 1] = { text = head, pin = pin, kind = "stop", num = num, title = Where(zone, s.zx, s.zy), right = right,
-    highlight = num == 1, stop = s }
+    highlight = num == 1, stop = s, brief = brief }
   if s.ding then
     rows[#rows + 1] = { kind = "note", icon = "trend", text = "   " .. C(GREEN, "Level " .. s.ding .. " around here") ..
       (s.dingTrainFar and C(GREY, "  - new spells: visit your trainer next time you're in town") or "") }
@@ -240,10 +255,17 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
 
   local pct = st.xpMax > 0 and floor(st.xp / st.xpMax * 100) or 0
   local rested = st.xpMax > 0 and floor((st.rested or 0) / st.xpMax * 100) or 0
+  local projXP = 0
+  for _, s in ipairs(r.stops) do
+    for _, it in ipairs(s.items or {}) do
+      if it.q.bucket ~= "pickup" and not it.q.projected and it.q.xp then projXP = projXP + it.q.xp end
+    end
+  end
   rows[#rows + 1] = { text = C(GOLD, "Level " .. st.level .. "  (" .. pct .. "%)") ..
     (rested > 0 and ("  -  rested " .. rested .. "% of a level") or ""),
     kind = "xp", level = st.level, class = st.class, pct = st.xpMax > 0 and st.xp / st.xpMax or 0,
-    rested = st.xpMax > 0 and (st.rested or 0) / st.xpMax or 0, restedPct = rested, xpPct = pct }
+    rested = st.xpMax > 0 and (st.rested or 0) / st.xpMax or 0, restedPct = rested, xpPct = pct,
+    proj = st.xpMax > 0 and projXP / st.xpMax or 0 }
 
   -- XP: this route, and your pace
   local routeXP = 0
@@ -313,10 +335,18 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   rows[#rows + 1] = { kind = "gap", text = "" }
 
   local nStops = #r.stops
+  local done = QR.session and QR.session.stopsDone or 0
   CardOpen(rows, "route", "Route", C(GOLD, "SUGGESTED ORDER"),
-    nStops == 0 and "nothing routable" or (nStops .. (nStops == 1 and " stop" or " stops")))
+    (done > 0 and (done .. " done  -  ") or "") ..
+    (nStops == 0 and "nothing routable" or (nStops .. (nStops == 1 and " stop" or " stops") .. (done > 0 and " to go" or ""))))
+  if done > 0 and nStops > 0 then rows[#rows].progress = done / (done + nStops) end
   if #r.stops == 0 then add("  Nothing routable right now.") end
-  for i, s in ipairs(r.stops) do StopRows(rows, s, i .. ". ", true, verdict, st.bind) end
+  for i, s in ipairs(r.stops) do
+    local n0 = #rows
+    StopRows(rows, s, i .. ". ", true, verdict, st.bind)
+    rows[n0 + 1].stopIndex = i
+    for j = n0 + 2, #rows do rows[j].detailOf = i; rows[j].detailSig = s.sig end
+  end
   local nskip = QR.skipped and QR.skipped.count or 0
   if nskip > 0 then
     rows[#rows + 1] = { kind = "meta", icon = "next", onClick = function() QR.UnskipAll() end,

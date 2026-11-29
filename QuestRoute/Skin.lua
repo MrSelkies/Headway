@@ -158,6 +158,8 @@ local function NewRow(parent)
   row.barBg = row:CreateTexture(nil, "ARTWORK")
   row.barFill = row:CreateTexture(nil, "ARTWORK", nil, 1)
   row.barRest = row:CreateTexture(nil, "ARTWORK", nil, 2)
+  row.barProj = row:CreateTexture(nil, "ARTWORK", nil, 3)
+  row.tick = row:CreateTexture(nil, "ARTWORK", nil, 4)
   row.pin = CreateFrame("Button", nil, row)
   row.pin:SetSize(16, 16)
   row.pin.tex = row.pin:CreateTexture(nil, "ARTWORK")
@@ -179,7 +181,11 @@ local function NewRow(parent)
       return
     end
     if self.onClick then self.onClick(self)
-    elseif self.quest then QR.OpenQuest(self.quest, IsShiftKeyDown and IsShiftKeyDown()) end
+    elseif self.quest then QR.OpenQuest(self.quest, IsShiftKeyDown and IsShiftKeyDown())
+    elseif self.stop and self.focusSig then
+      QR.focusOpen[self.focusSig] = not QR.focusOpen[self.focusSig] or nil
+      if QR.Relayout then QR.Relayout() end
+    end
   end)
   row:SetScript("OnEnter", function(self)
     if self.stop then
@@ -191,6 +197,7 @@ local function NewRow(parent)
         else GameTooltip:AddLine(l[1], l[2], l[3], l[4], true) end
       end
       GameTooltip:AddLine(" ")
+      if self.focusSig then GameTooltip:AddLine("Click: " .. (QR.focusOpen[self.focusSig] and "close" or "open") .. " this stop", 0.6, 0.6, 0.6) end
       GameTooltip:AddLine("Right-click: skip this stop for this session", 0.6, 0.6, 0.6)
       GameTooltip:Show()
       return
@@ -215,13 +222,13 @@ end
 
 local function ResetRow(row)
   row.bg:SetColorTexture(0, 0, 0, 0)
-  for _, k in ipairs({ "icon", "badge", "badgeText", "right", "chev", "barBg", "barFill", "barRest" }) do row[k]:Hide() end
+  for _, k in ipairs({ "icon", "badge", "badgeText", "right", "chev", "barBg", "barFill", "barRest", "barProj", "tick" }) do row[k]:Hide() end
   row.pin:Hide()
   row.pin.data = nil
   row.text:ClearAllPoints()
   row.right:ClearAllPoints()
   row.icon:ClearAllPoints()
-  row.quest, row.onClick, row.stop, row.stopTitle = nil, nil, nil, nil
+  row.quest, row.onClick, row.stop, row.stopTitle, row.focusSig = nil, nil, nil, nil, nil
 end
 
 local function SetPin(row, pin, x)
@@ -279,8 +286,18 @@ local ROUTE_LIMIT = 3
 -- Layout: view = { rows = pool, cards = pool, parent = frame }
 ------------------------------------------------------------------------------------------
 
+QR.focusOpen = {}
+
 function QR.LayoutRows(view, rows, width, opts)
   opts = opts or {}
+  local focus = opts.routeLimit and QR.Opt and QR.Opt("focusView")
+  if focus then
+    local kept = {}
+    for _, r in ipairs(rows) do
+      if not (r.detailOf and r.detailOf >= 2 and not QR.focusOpen[r.detailSig or ""]) then kept[#kept + 1] = r end
+    end
+    rows = kept
+  end
   local F = Fonts()
   local parent = view.parent
   local n, nc, y = 0, 0, 0
@@ -361,7 +378,16 @@ function QR.LayoutRows(view, rows, width, opts)
       end
       local key, accent = r.key, r.accent
       row.onClick = function() QR.ToggleCard(key, accent) end
-      Place(row, 0, width, 24)
+      if r.progress and r.progress > 0 then
+        row.barBg:SetPoint("TOPLEFT", 8, -23); row.barBg:SetSize(width - 16, 2)
+        row.barBg:SetColorTexture(T.slate[1], T.slate[2], T.slate[3], 1); row.barBg:Show()
+        row.barFill:SetPoint("TOPLEFT", row.barBg, "TOPLEFT")
+        row.barFill:SetSize(math.max(0.01, (width - 16) * math.min(1, r.progress)), 2)
+        row.barFill:SetColorTexture(T.gold[1], T.gold[2], T.gold[3], 1); row.barFill:Show()
+        Place(row, 0, width, 27)
+      else
+        Place(row, 0, width, 24)
+      end
       if collapsed then
         while i <= #rows and rows[i].kind ~= "cardend" do i = i + 1 end
         i = i - 1 -- land on the cardend next loop
@@ -447,13 +473,18 @@ function QR.LayoutRows(view, rows, width, opts)
           row.right:SetWidth(rightW)
           row.right:Show()
         end
-        row.text:SetFontObject(_G[F.body] or GameFontHighlight)
+        local big = focus and cardKey == "route" and r.num == 1
+        local closed = focus and cardKey == "route" and r.num and r.num >= 2 and not QR.focusOpen[(r.stop and r.stop.sig) or ""]
+        row.text:SetFontObject(_G[big and "GameFontNormalLarge" or F.body] or GameFontHighlight)
         row.text:SetTextColor(T.text[1], T.text[2], T.text[3])
-        row.text:SetPoint("TOPLEFT", tx, -5)
+        row.text:SetPoint("TOPLEFT", tx, big and -4 or -5)
         row.text:SetWidth(math.max(40, cw - tx - rightW - pinW - 8))
-        row.text:SetText(r.title or Strip(r.text))
+        local txt = r.title or Strip(r.text)
+        if closed and r.brief and r.brief ~= "" then txt = txt .. "\n|cff9a9484" .. r.brief .. "|r" end
+        row.text:SetText(txt)
         row.stop, row.stopTitle = r.stop, (r.num and (r.num .. ". ") or "") .. (r.title or "")
-        local h = math.max(24, TextHeight(row.text, 13) + 10)
+        if focus and cardKey == "route" and r.num and r.num >= 2 then row.focusSig = r.stop and r.stop.sig end
+        local h = math.max(big and 28 or 24, TextHeight(row.text, 13) + 10)
         Place(row, cx, cw, h)
       end
 
@@ -517,7 +548,11 @@ function QR.LayoutRows(view, rows, width, opts)
       row.right:SetFontObject(_G[F.meta] or GameFontDisableSmall)
       row.right:SetPoint("TOPRIGHT", -2, -4)
       row.right:SetWidth(cw * 0.45)
-      row.right:SetText((r.xpPct or 0) .. "%" .. ((r.restedPct or 0) > 0 and ("  -  rested " .. r.restedPct .. "%") or ""))
+      local projTxt = ""
+      if (r.proj or 0) >= 0.05 then
+        projTxt = (r.proj >= 1) and string.format("  |cfff0c45a+%.1f levels|r", r.proj) or string.format("  |cfff0c45a+%d%%|r", math.floor(r.proj * 100 + 0.5))
+      end
+      row.right:SetText((r.xpPct or 0) .. "%" .. projTxt .. ((r.restedPct or 0) > 0 and ("  -  rested " .. r.restedPct .. "%") or ""))
       row.right:Show()
       local bw = cw - 4
       row.barBg:SetPoint("TOPLEFT", 2, -21)
@@ -529,6 +564,20 @@ function QR.LayoutRows(view, rows, width, opts)
       row.barFill:SetSize(math.max(0.01, bw * p), 7)
       row.barFill:SetColorTexture(T.gold[1], T.gold[2], T.gold[3], 1)
       row.barFill:Show()
+      local proj = math.max(0, math.min(1 - p, r.proj or 0))
+      if proj > 0.005 then
+        row.barProj:SetPoint("TOPLEFT", row.barBg, "TOPLEFT", bw * p, 0)
+        row.barProj:SetSize(bw * proj, 7)
+        row.barProj:SetColorTexture(T.gold[1], T.gold[2], T.gold[3], 0.35)
+        row.barProj:Show()
+        if (r.pct or 0) + (r.proj or 0) >= 1 then
+          -- the route takes you over the level: mark the end
+          row.tick:SetPoint("TOPLEFT", row.barBg, "TOPRIGHT", -2, 2)
+          row.tick:SetSize(2, 11)
+          row.tick:SetColorTexture(1, 0.95, 0.75, 1)
+          row.tick:Show()
+        end
+      end
       local rest = math.max(0, math.min(1 - p, r.rested or 0))
       if rest > 0 then
         row.barRest:SetPoint("TOPLEFT", row.barBg, "TOPLEFT", bw * p, 0)

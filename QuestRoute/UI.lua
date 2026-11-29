@@ -323,6 +323,7 @@ local function Refresh()
     return
   end
   QR.last = result
+  if QR.CheckProgress then pcall(QR.CheckProgress, result) end
   if QR.RouteDrawingChanged then QR.RouteDrawingChanged() end
   if QR.CheckAutoAdvance then pcall(QR.CheckAutoAdvance, result) end
   if QR.SaveCharacter then pcall(QR.SaveCharacter, false, result) end
@@ -814,10 +815,15 @@ events:SetScript("OnEvent", function(_, event, ...)
     pcall(QR.RecordDeath)
   elseif event == "PLAYER_XP_UPDATE" or event == "PLAYER_LEVEL_UP" then
     C_Timer.After(0.2, function() pcall(QR.OnXPUpdate) end)
+    if event == "PLAYER_LEVEL_UP" and QR.OnLevelUp then
+      local level = ...
+      C_Timer.After(0.5, function() pcall(QR.OnLevelUp, level) end)
+    end
   elseif event == "TRAINER_SHOW" then
     pcall(QR.OnTrainerShow)
   elseif event == "QUEST_TURNED_IN" then
     pcall(QR.OnQuestTurnedIn, ...)
+    if QR.NoteTurnIn then pcall(QR.NoteTurnIn, (...)) end
   elseif event == "PLAYER_LOGOUT" then
     if not QR.last then pcall(function() QR.last = QR.Compute() end) end
     pcall(QR.SaveCharacter, true)

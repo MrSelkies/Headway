@@ -17,7 +17,10 @@ QR.defaults = {
   partySync = true,        -- share quest progress with party members who also run Quest Route
   showPickups = true,      -- add nearby quests you can pick up to the route
   useGearScout = true,     -- use GearScout's item scores when it's installed
-  planTurnins = true,      -- plan each unfinished quest's turn-in after its objectives
+  planTurnins = true,
+  focusView = true,        -- next stop in full, later stops as one line each
+  showToasts = true,       -- a short toast when you finish a stop or level up
+  toastSound = false,      -- ...with a sound      -- plan each unfinished quest's turn-in after its objectives
   skipPvP = true,          -- never suggest PvP or battleground quests as pick-ups
   maxPickups = 8,
   serviceStops = true,     -- trainer / repair / vendor stops
@@ -135,7 +138,7 @@ end
 
 local function Build()
   frame = CreateFrame("Frame", "QuestRouteOptions", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  frame:SetSize(400, 680)
+  frame:SetSize(680, 520)
   frame:SetPoint("CENTER")
   frame:SetFrameStrata("DIALOG")
   frame:SetMovable(true); frame:EnableMouse(true); frame:RegisterForDrag("LeftButton")
@@ -150,39 +153,51 @@ local function Build()
   close:SetPoint("TOPRIGHT", -7, -6)
   Label(frame, "Quest Route options", 10, -7, "GameFontNormal")
 
+  -- Two columns: how it looks on the left, what goes into the route on the right.
+  local L, R = 20, 350
   local y = -44
-  Label(frame, "Display", 20, y, "GameFontNormalSmall"); y = y - 20
-  Cycle(frame, "fontSize", "Text size", 24, y, { "small", "normal", "large" }, { "Small", "Normal", "Large" }); y = y - 28
-  Check(frame, "palette_cb", "Color-blind friendly colors", 20, y,
+  Label(frame, "Display", L, y, "GameFontNormalSmall"); y = y - 20
+  Cycle(frame, "fontSize", "Text size", L + 4, y, { "small", "normal", "large" }, { "Small", "Normal", "Large" }); y = y - 28
+  Check(frame, "palette_cb", "Color-blind friendly colors", L, y,
     "Uses colors that stay distinct with common kinds of color blindness. Difficulty is always written out in words too."); y = y - 26
-  Stepper(frame, "refresh", "Refresh every (seconds)", 24, y, 3, 15, 1); y = y - 28
-  Stepper(frame, "bgAlpha", "Window opacity (%)", 24, y, 50, 100, 5); y = y - 28
-  Stepper(frame, "uiScale", "Window size (%)", 24, y, 70, 160, 5); y = y - 32
+  Stepper(frame, "refresh", "Refresh every (seconds)", L + 4, y, 3, 15, 1); y = y - 28
+  Stepper(frame, "bgAlpha", "Window opacity (%)", L + 4, y, 50, 100, 5); y = y - 28
+  Stepper(frame, "uiScale", "Window size (%)", L + 4, y, 70, 160, 5); y = y - 28
+  Check(frame, "focusView", "Focus on the next stop", L, y,
+    "The next stop shows in full; later stops are one line each. Click a stop to open it."); y = y - 26
+  Check(frame, "showToasts", "Celebrate finished stops and level-ups", L, y,
+    "A short toast with the XP the stop brought and how close your next level is."); y = y - 26
+  Check(frame, "toastSound", "...with a sound", L + 20, y); y = y - 32
 
-  Label(frame, "Route", 20, y, "GameFontNormalSmall"); y = y - 20
-  Check(frame, "showPickups", "Add nearby quests to pick up", 20, y); y = y - 26
-  Check(frame, "planTurnins", "Plan turn-ins for quests on the route", 20, y,
-    "Adds each unfinished quest's turn-in after its objectives, so the route, times and XP cover the whole trip."); y = y - 26
-  Check(frame, "skipPvP", "Skip PvP and battleground quests", 20, y,
-    "Pick-up suggestions leave out quests Questie marks as PvP, battleground quests, and quests that would flag you for PvP."); y = y - 26
-  Stepper(frame, "maxPickups", "Most pick-ups to add", 24, y, 0, 15, 1); y = y - 28
-  Check(frame, "serviceStops", "Add trainer, repair and vendor stops", 20, y); y = y - 26
-  Check(frame, "useGearScout", "Use GearScout for gear (when installed)", 20, y,
-    "Quest rewards, dungeon gear and upgrades in your bags are scored by GearScout for your spec."); y = y - 26
-  Check(frame, "showMapRoute", "Draw the route on the world map", 20, y,
+  Label(frame, "Map and arrow", L, y, "GameFontNormalSmall"); y = y - 20
+  Check(frame, "showMapRoute", "Draw the route on the world map", L, y,
     "Numbered stops joined in order: walking legs solid, flights dashed, H where your hearth lands."); y = y - 26
-  Check(frame, "showMinimapTrail", "Dotted trail on the minimap", 20, y,
+  Check(frame, "showMinimapTrail", "Dotted trail on the minimap", L, y,
     "Breadcrumbs toward your next stops."); y = y - 26
-  Check(frame, "showArrow", "Show the arrow to the next stop", 20, y,
+  Check(frame, "showArrow", "Show the arrow to the next stop", L, y,
     "A compass arrow at the top of the screen. Shift-drag it to move it."); y = y - 26
-  Check(frame, "autoAdvance", "Move my pin to the next stop on arrival", 20, y); y = y - 26
-  Check(frame, "partySync", "Share quest progress with my party", 20, y,
+  Check(frame, "autoAdvance", "Move my pin to the next stop on arrival", L, y); y = y - 26
+  local leftBottom = y
+
+  y = -44
+  Label(frame, "Route", R, y, "GameFontNormalSmall"); y = y - 20
+  Check(frame, "showPickups", "Add nearby quests to pick up", R, y); y = y - 26
+  Check(frame, "planTurnins", "Plan turn-ins for quests on the route", R, y,
+    "Adds each unfinished quest's turn-in after its objectives, so the route, times and XP cover the whole trip."); y = y - 26
+  Check(frame, "skipPvP", "Skip PvP and battleground quests", R, y,
+    "Pick-up suggestions leave out quests Questie marks as PvP, battleground quests, and quests that would flag you for PvP."); y = y - 26
+  Stepper(frame, "maxPickups", "Most pick-ups to add", R + 4, y, 0, 15, 1); y = y - 28
+  Check(frame, "serviceStops", "Add trainer, repair and vendor stops", R, y); y = y - 26
+  Check(frame, "useGearScout", "Use GearScout for gear (when installed)", R, y,
+    "Quest rewards, dungeon gear and upgrades in your bags are scored by GearScout for your spec."); y = y - 26
+  Check(frame, "partySync", "Share quest progress with my party", R, y,
     "Only with party members who also run Quest Route, through the game's addon channel. Nothing is sent outside your group."); y = y - 32
 
-  Label(frame, "Thresholds", 20, y, "GameFontNormalSmall"); y = y - 20
-  Stepper(frame, "gearHigh", "Gear-first score", 24, y, 3, 8, 0.5, "%.1f"); y = y - 28
-  Stepper(frame, "dungeonHigh", "Dungeon 'form a group' score", 24, y, 2, 6, 0.5, "%.1f"); y = y - 28
-  Stepper(frame, "grindMin", "Grind = objectives needing at least", 24, y, 10, 60, 5); y = y - 34
+  Label(frame, "Thresholds", R, y, "GameFontNormalSmall"); y = y - 20
+  Stepper(frame, "gearHigh", "Gear-first score", R + 4, y, 3, 8, 0.5, "%.1f"); y = y - 28
+  Stepper(frame, "dungeonHigh", "Dungeon 'form a group' score", R + 4, y, 2, 6, 0.5, "%.1f"); y = y - 28
+  Stepper(frame, "grindMin", "Grind = objectives needing at least", R + 4, y, 10, 60, 5); y = y - 28
+  frame:SetHeight(-math.min(leftBottom, y) + 56)
 
   local reset = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
   reset:SetSize(120, 22); reset:SetPoint("BOTTOMLEFT", 20, 16); reset:SetText("Reset to defaults")

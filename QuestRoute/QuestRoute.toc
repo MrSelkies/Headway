@@ -24,6 +24,7 @@ Abandon.lua
 Zones.lua
 Budget.lua
 Plan.lua
+Moments.lua
 Party.lua
 Alts.lua
 Skin.lua

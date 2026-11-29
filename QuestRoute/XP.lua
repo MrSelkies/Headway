@@ -79,7 +79,10 @@ function QR.OnXPUpdate()
     elseif level == last.level + 1 then
       gained = (last.max - last.xp) + xp
     end
-    if gained and gained > 0 then samples[#samples + 1] = { now, gained } end
+    if gained and gained > 0 then
+      samples[#samples + 1] = { now, gained }
+      QR.sessionXP = (QR.sessionXP or 0) + gained
+    end
   end
   last = { level = level, xp = xp, max = UnitXPMax and UnitXPMax("player") or 1 }
   if not QR.sessionStart then QR.sessionStart = now end
