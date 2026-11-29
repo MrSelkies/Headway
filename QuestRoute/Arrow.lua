@@ -205,7 +205,10 @@ local function Build()
     GameTooltip:Show()
   end)
   frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  frame:SetScript("OnUpdate", Update)
+  frame:SetScript("OnUpdate", function(self, dt)
+    local ok, err = pcall(Update, self, dt)
+    if not ok and QR.LogError then QR.LogError("arrow", err) end
+  end)
 end
 
 function QR.UpdateArrowVisibility()

@@ -24,6 +24,7 @@ QR.defaults = {
   fadeInCombat = true,     -- windows fade back in combat
   combatAlpha = 20,
   npcTooltips = true,      -- "Quest Route: turn in 2 here" on NPC tooltips
+  questLogHints = true,    -- a bar under the quest log: what the route plans for the selected quest
   townSummary = true,      -- errands toast when you enter a town
   sessionGoal = true,      -- goal at login, recap when resting
   motion = true,           -- gentle fades and arrow easing
@@ -217,6 +218,7 @@ local function Build()
     "Quest rewards, dungeon gear and upgrades in your bags are scored by GearScout for your spec."); y = y - 26
   Cycle(frame, "routeStyle", "Route style", R + 4, y, { "efficient", "chill", "group" }, { "Efficient", "Chill", "Group" }); y = y - 28
   Check(frame, "npcTooltips", "Hints on NPC tooltips", R, y, "\"Quest Route: turn in 2 here\" when you hover an NPC on the route."); y = y - 26
+  Check(frame, "questLogHints", "Route notes under the quest log", R, y, "What the route plans for the quest you select."); y = y - 26
   Check(frame, "townSummary", "Errands when entering a town", R, y, "A short note of what's on the route in the town you just entered."); y = y - 26
   Check(frame, "sessionGoal", "Session goal and recap", R, y, "Today's route when you log in; how it went when you rest after a while."); y = y - 26
   Check(frame, "partySync", "Share quest progress with my party", R, y,

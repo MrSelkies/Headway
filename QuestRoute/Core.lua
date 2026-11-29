@@ -893,6 +893,7 @@ function QR.BuildRoute(st)
   local items = {}
   local style = (QR.Opt and QR.Opt("routeStyle")) or "efficient"
   for _, q in ipairs(st.quests) do
+    QR.MaybeYield()
     local b = QR.Classify(q, st.level, st.gear)
     q.styleHeld = nil
     if style == "group" and b == "group" then
@@ -1138,6 +1139,15 @@ function QR.CachedOrder(stops, start)
 end
 function QR.ClearRouteCache() cache = {} end
 
+-- Inside a time-sliced refresh, hand the rest of the work to the next frame once this frame's
+-- budget is used. Only called from code that isn't wrapped in pcall (a pause can't cross one).
+function QR.MaybeYield()
+  if not QR.inSlice then return end
+  if debugprofilestop() - (QR.sliceStart or 0) < (QR.frameBudgetMs or 6) then return end
+  QR.inSlice = false
+  coroutine.yield()
+end
+
 -- Shortest open path through the stops from `start`: nearest neighbour, then local search.
 function QR.OrderStops(stops, start)
   local n = #stops
@@ -1225,6 +1235,7 @@ function QR.OrderStops(stops, start)
   while improved and passes < 30 do
     improved, passes = false, passes + 1
     for i = first, n - 1 do
+      QR.MaybeYield()
       for k = i + 1, n do
         local trial = {}
         for j = 1, n do trial[j] = order[j] end
@@ -1238,6 +1249,7 @@ function QR.OrderStops(stops, start)
       end
     end
     for i = first, n do
+      QR.MaybeYield()
       for k = first, n do
         if i ~= k then
           local trial = {}

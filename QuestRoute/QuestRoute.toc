@@ -26,6 +26,8 @@ Budget.lua
 Plan.lua
 Moments.lua
 Comfort.lua
+Integration.lua
+Help.lua
 Party.lua
 Alts.lua
 Skin.lua

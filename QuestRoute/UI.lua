@@ -307,35 +307,83 @@ local function AnyShown()
   return (main and main:IsShown()) or (compact and compact:IsShown()) or (QR.ArrowShown and QR.ArrowShown())
 end
 
-local function Refresh()
+-- Errors are kept (not shown as pop-ups): /qr errors lists them.
+QR.errors = {}
+function QR.LogError(where, err)
+  local msg = tostring(err)
+  for _, e in ipairs(QR.errors) do
+    if e.msg == msg then e.count = e.count + 1; e.time = date and date("%H:%M:%S") or ""; return end
+  end
+  table.insert(QR.errors, 1, { where = where, msg = msg, count = 1, time = date and date("%H:%M:%S") or "" })
+  for i = #QR.errors, 21, -1 do QR.errors[i] = nil end
+end
+
+local function Apply(result)
+  QR.last = result
+  QR.updateFailed = nil
+  if QR.CheckProgress then pcall(QR.CheckProgress, result) end
+  if QR.UpdateQuestLogBar then pcall(QR.UpdateQuestLogBar) end
+  if QR.ClearHints then QR.ClearHints() end
+  if QR.MaybeShowGoal then pcall(QR.MaybeShowGoal, result) end
+  if QR.RouteDrawingChanged then pcall(QR.RouteDrawingChanged) end
+  if QR.CheckAutoAdvance then pcall(QR.CheckAutoAdvance, result) end
+  if QR.SaveCharacter then pcall(QR.SaveCharacter, false, result) end
+  if main and main:IsShown() then
+    mainStatus:SetText("") -- the title bar stays clean
+  end
+  QR.Relayout()
+end
+
+-- A failed update never takes the plan away: the last good one stays, with a quiet note.
+local function Fail(err)
+  QR.LogError("refresh", err)
+  QR.updateFailed = true
+  if QR.last then
+    if main and main:IsShown() then mainStatus:SetText("|cff9a9484couldn't update (/qr errors)|r") end
+    return
+  end
+  local rows = { { kind = "meta", icon = "alert", text = "Quest Route couldn't build a plan yet." },
+    { kind = "meta", text = "It will try again as you play. Type /qr errors to see why, and send that to the author." } }
+  if main and main:IsShown() then mainChild:SetHeight(Layout(mainRows, mainChild, rows, MainWidth()) + 10) end
+  if compact and compact:IsShown() then compact:SetHeight(Layout(compactRows, compact.body, rows, COMPACT_W) + 44) end
+end
+
+-- Working out the plan is spread over several frames when it's big, so the game never stutters:
+-- the heavy steps pause (QR.MaybeYield) once a frame's small time budget is used.
+QR.frameBudgetMs = 6
+local computeCo, computeDirty
+local slicer = CreateFrame("Frame")
+slicer:Hide()
+local Refresh
+local function Step()
+  if not computeCo then slicer:Hide() return end
+  QR.sliceStart = debugprofilestop()
+  QR.inSlice = true
+  local ok, res = coroutine.resume(computeCo)
+  QR.inSlice = false
+  if coroutine.status(computeCo) == "dead" then
+    computeCo = nil
+    slicer:Hide()
+    if ok then Apply(res) else Fail(res) end
+    if computeDirty then computeDirty = false; Refresh() end
+  end
+end
+slicer:SetScript("OnUpdate", Step)
+
+Refresh = function()
   if not AnyShown() then return end
   QR.lastRefreshTime = GetTime and GetTime() or 0
   local here = QR.PlayerPosition and QR.PlayerPosition()
   QR.lastRefreshPos = (here and here.x) and { cont = here.cont, x = here.x, y = here.y } or nil
-  local ok, result = pcall(QR.Compute)
-  if not ok then
-    local err = { { text = "|cffff5555Quest Route error:|r " .. tostring(result) },
-      { text = "Please copy this message when reporting the problem." } }
-    if main and main:IsShown() then
-      mainChild:SetHeight(Layout(mainRows, mainChild, err, MainWidth()) + 10)
-      mainStatus:SetText("Error")
-    end
-    if compact and compact:IsShown() then
-      compact:SetHeight(Layout(compactRows, compact.body, err, COMPACT_W) + 44)
-    end
+  if not (debugprofilestop and coroutine and coroutine.create) then
+    local ok, result = pcall(QR.Compute)
+    if ok then Apply(result) else Fail(result) end
     return
   end
-  QR.last = result
-  if QR.CheckProgress then pcall(QR.CheckProgress, result) end
-  if QR.ClearHints then QR.ClearHints() end
-  if QR.MaybeShowGoal then pcall(QR.MaybeShowGoal, result) end
-  if QR.RouteDrawingChanged then QR.RouteDrawingChanged() end
-  if QR.CheckAutoAdvance then pcall(QR.CheckAutoAdvance, result) end
-  if QR.SaveCharacter then pcall(QR.SaveCharacter, false, result) end
-  if main and main:IsShown() then
-    mainStatus:SetText("") -- the title bar stays clean; errors still show here
-  end
-  QR.Relayout()
+  if computeCo then computeDirty = true return end -- one is under way: run again when it's done
+  computeCo = coroutine.create(QR.Compute)
+  Step() -- usually finishes right away
+  if computeCo then slicer:Show() end
 end
 QR.Refresh = Refresh
 
@@ -517,6 +565,7 @@ local function BuildMain()
     prev = b
     return b
   end
+  main.helpBtn = add("help", "Guide", function() QR.ShowHelp() end)
   add("options", "Options", function() QR.ShowOptions() end)
   add("alts", "Your characters", function() QR.ShowAlts() end)
   add("copy", "Copy for Claude", function() ShowCopy() end)
@@ -754,6 +803,7 @@ function QR.ShowMain()
   main:Show()
   if not was and QR.FadeIn then QR.FadeIn(main) end
   if not was and QR.UISound then QR.UISound("open") end
+  if QR.MaybeStartTour then QR.MaybeStartTour() end
 end
 
 function QR.ShowCompact()
@@ -811,6 +861,17 @@ SlashCmdList.QUESTROUTE = function(msg)
     Refresh()
   elseif msg == "mark" or msg == "mark turnin" then
     QR.MarkCommand(msg == "mark turnin" and "turnin" or nil)
+  elseif msg == "tour" then
+    if QR.StartTour then QR.StartTour() end
+  elseif msg == "help" or msg == "guide" then
+    if QR.ShowHelp then QR.ShowHelp() end
+  elseif msg == "errors" then
+    if #QR.errors == 0 then Say("No errors this session.") else
+      Say(#QR.errors .. " problem(s) this session, newest first:")
+      for i, e in ipairs(QR.errors) do
+        print(string.format("  %d. [%s] %s%s: %s", i, e.time, e.where, e.count > 1 and (" x" .. e.count) or "", e.msg))
+      end
+    end
   elseif msg == "checkin" or msg == "today" then
     if QR.ShowCheckIn then QR.ShowCheckIn(nil, true) end
   elseif msg == "lines" then
@@ -837,7 +898,7 @@ SlashCmdList.QUESTROUTE = function(msg)
   elseif msg == "minimap" then
     if QR.ToggleMinimapButton then QR.ToggleMinimapButton() end
   elseif msg == "help" then
-    Say("/qr (toggle)  /qr compact  /qr full  /qr copy  /qr alts  /qr options  /qr budget 45  /qr mark  /qr checkin  /qr arrow  /qr lines  /qr maproute  /qr trail  /qr minimap  /qr refresh  /qr reset")
+    Say("/qr (toggle)  /qr compact  /qr full  /qr copy  /qr alts  /qr options  /qr budget 45  /qr mark  /qr checkin  /qr tour  /qr help  /qr errors  /qr arrow  /qr lines  /qr maproute  /qr trail  /qr minimap  /qr refresh  /qr reset")
   else
     if AnyShown() then HideAll() else QR.ShowMain() end
   end

@@ -35,7 +35,7 @@ function QR.RouteLegs(maxStops)
   for i, s in ipairs(r.route.stops) do
     if maxStops and i > maxStops then break end
     if s.x then
-      stops[#stops + 1] = { cont = s.cont, x = s.x, y = s.y, uiMap = s.uiMap, zx = s.zx, zy = s.zy, index = i, kind = s.kind }
+      stops[#stops + 1] = { cont = s.cont, x = s.x, y = s.y, uiMap = s.uiMap, zx = s.zx, zy = s.zy, index = i, kind = s.kind, ref = s }
       local t = s.travel or {}
       local mode = t.mode or "walk"
       local from = cur
@@ -138,6 +138,10 @@ local function GetMark()
     m.dot:SetColorTexture(1, 1, 1, 1)
     m.text = m:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     m.text:SetPoint("CENTER", 0, 0)
+    -- hover for details; clicks pass through to the map
+    if m.SetMouseMotionEnabled then m:SetMouseMotionEnabled(true); m:SetMouseClickEnabled(false) else m:EnableMouse(true) end
+    m:SetScript("OnEnter", function(self) if QR.MapMarkEnter then pcall(QR.MapMarkEnter, self) end end)
+    m:SetScript("OnLeave", function() GameTooltip:Hide() end)
     marks[markN] = m
   end
   m:Show()
@@ -219,6 +223,7 @@ function QR.DrawMapRoute()
       m.dot:SetSize(size * 0.78, size * 0.78)
       if s.index == 1 then m.dot:SetColorTexture(gr, gg, gb, 1) else m.dot:SetColorTexture(0.1, 0.12, 0.18, 0.92) end
       m.text:SetText(s.index)
+      m.stop, m.index = s.ref, s.index
       m.text:SetTextColor(s.index == 1 and 0.05 or gr, s.index == 1 and 0.05 or gg, s.index == 1 and 0.05 or gb)
       m.text:SetScale(1 / scale)
     end
@@ -232,6 +237,7 @@ function QR.DrawMapRoute()
         m.dot:SetSize(size * 0.78, size * 0.78)
         m.dot:SetColorTexture(br, bg, bb, 1)
         m.text:SetText("H")
+        m.stop, m.index = nil, nil
         m.text:SetTextColor(0.05, 0.05, 0.05)
         m.text:SetScale(1 / scale)
       end
