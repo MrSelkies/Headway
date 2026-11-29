@@ -31,6 +31,8 @@ function QR.FadeTo(f, to, dur)
   animator:Show()
 end
 
+function QR.StopFade(f) fading[f] = nil end
+
 function QR.FadeIn(f, dur)
   if not f then return end
   if QR.Opt and QR.Opt("motion") == false then f:SetAlpha(1) return end

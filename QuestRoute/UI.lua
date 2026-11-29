@@ -340,6 +340,7 @@ QR.Refresh = Refresh
 function QR.Relayout()
   local result = QR.last
   if not result then return end
+  if QR.cardAnimating then QR.relayoutPending = true return end -- after the fold finishes
   if main and main:IsShown() then
     mainChild:SetHeight(Layout(mainRows, mainChild, result.rows, MainWidth(), nil, { routeLimit = true }) + 10)
   end

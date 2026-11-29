@@ -275,11 +275,26 @@ function QR.CardCollapsed(key, accent)
   return not QR.cardOpenByDefault[key]
 end
 
-function QR.ToggleCard(key, accent)
+function QR.ToggleCard(key, accent, view)
   QuestRouteDB = QuestRouteDB or {}
   QuestRouteDB.cards = QuestRouteDB.cards or {}
-  QuestRouteDB.cards[key] = not QR.CardCollapsed(key, accent)
-  if QR.Relayout then QR.Relayout() end
+  if QR.cardAnimating then return end
+  local closing = not QR.CardCollapsed(key, accent)
+  local smooth = view and QR.AnimateCard and not (QR.Opt and QR.Opt("motion") == false)
+  if not smooth then
+    QuestRouteDB.cards[key] = closing
+    if QR.Relayout then QR.Relayout() end
+  elseif closing then
+    -- slide shut from the open layout, then draw it folded
+    QR.AnimateCard(view, key, false, function()
+      QuestRouteDB.cards[key] = true
+      if QR.Relayout then QR.Relayout() end
+    end)
+  else
+    QuestRouteDB.cards[key] = false
+    if QR.Relayout then QR.Relayout() end
+    QR.AnimateCard(view, key, true)
+  end
 end
 
 local ROUTE_LIMIT = 3
@@ -303,6 +318,7 @@ function QR.LayoutRows(view, rows, width, opts)
   local F = Fonts()
   local parent = view.parent
   local n, nc, y = 0, 0, 0
+  view.placed, view.cardInfo = {}, {}
   local card, cardTop, cardKey, inCard = nil, 0, nil, false
   local stopsInCard = 0
 
@@ -325,6 +341,7 @@ function QR.LayoutRows(view, rows, width, opts)
     row:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -y)
     row:SetSize(w, h)
     row:EnableMouse(row.quest ~= nil or row.onClick ~= nil or row.stop ~= nil or false)
+    view.placed[#view.placed + 1] = { f = row, x = x, y = y, h = h }
     y = y + h
   end
 
@@ -358,6 +375,8 @@ function QR.LayoutRows(view, rows, width, opts)
       QR.SkinFlat(card, T.cardBg, border)
       card:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -y)
       card:SetWidth(width)
+      view.placed[#view.placed + 1] = { f = card, x = 0, y = y, isCard = true, key = r.key }
+      view.cardInfo[r.key] = { top = y, frame = card }
       local collapsed = QR.CardCollapsed(r.key, r.accent)
       local row = Row()
       row.text:SetFontObject(_G[F.title] or GameFontNormal)
@@ -383,7 +402,7 @@ function QR.LayoutRows(view, rows, width, opts)
         row.right:Show()
       end
       local key, accent = r.key, r.accent
-      row.onClick = function() QR.ToggleCard(key, accent) end
+      row.onClick = function() QR.ToggleCard(key, accent, view) end
       if r.progress and r.progress > 0 then
         row.barBg:SetPoint("TOPLEFT", 8, -23); row.barBg:SetSize(width - 16, 2)
         row.barBg:SetColorTexture(T.slate[1], T.slate[2], T.slate[3], 1); row.barBg:Show()
@@ -394,6 +413,7 @@ function QR.LayoutRows(view, rows, width, opts)
       else
         Place(row, 0, width, 24)
       end
+      view.cardInfo[r.key].headerBottom = y
       if collapsed then
         while i <= #rows and rows[i].kind ~= "cardend" do i = i + 1 end
         i = i - 1 -- land on the cardend next loop
@@ -412,8 +432,11 @@ function QR.LayoutRows(view, rows, width, opts)
         Place(row, 8, width - 16, 20)
       end
       if card then
+        local info = view.cardInfo[cardKey]
+        if info then info.bodyEnd = y end
         y = y + 4
         card:SetHeight(y - cardTop)
+        if info then info.height = y - cardTop end
         card, inCard = nil, false
         y = y + 6
       end
@@ -612,7 +635,63 @@ function QR.LayoutRows(view, rows, width, opts)
   if card then card:SetHeight(y - cardTop + 4); y = y + 4 end
   for k = n + 1, #view.rows do view.rows[k]:Hide() end
   for k = nc + 1, #view.cards do view.cards[k]:Hide() end
+  view.height = y
   return y
+end
+
+------------------------------------------------------------------------------------------
+-- Folding a card smoothly: the contents slide in or out and everything below follows.
+------------------------------------------------------------------------------------------
+
+local animDriver = CreateFrame("Frame")
+animDriver:Hide()
+QR.cardAnimDuration = 0.22
+QR.cardAnimDriver = animDriver
+
+function QR.AnimateCard(view, key, opening, onDone)
+  local info = view and view.cardInfo and view.cardInfo[key]
+  local bodyH = info and info.bodyEnd and info.headerBottom and (info.bodyEnd - info.headerBottom) or 0
+  if bodyH <= 1 then if onDone then onDone() end return end
+  local parent = view.parent
+  local baseParentH = (view.height or 0) + 10
+  for _, el in ipairs(view.placed) do
+    if not el.isCard and el.y >= info.headerBottom and el.y < info.bodyEnd and QR.StopFade then QR.StopFade(el.f) end
+  end
+  local function step(p)
+    local e = 1 - (1 - p) ^ 3 -- ease out
+    local vis = opening and bodyH * e or bodyH * (1 - e)
+    local delta = vis - bodyH
+    for _, el in ipairs(view.placed) do
+      if el.isCard then
+        if el.key == key then el.f:SetHeight((info.height or 0) + delta)
+        elseif el.y > info.top then el.f:ClearAllPoints(); el.f:SetPoint("TOPLEFT", parent, "TOPLEFT", el.x, -(el.y + delta)) end
+      elseif el.y >= info.bodyEnd then
+        el.f:ClearAllPoints(); el.f:SetPoint("TOPLEFT", parent, "TOPLEFT", el.x, -(el.y + delta))
+      elseif el.y >= info.headerBottom then
+        local inside = (el.y - info.headerBottom) + (el.h or 0) * 0.5 <= vis
+        el.f:SetShown(inside)
+        if inside then el.f:SetAlpha(opening and e or (1 - e)) end
+      end
+    end
+    parent:SetHeight(math.max(10, baseParentH + delta))
+  end
+  QR.cardAnimating = true
+  step(0)
+  local t = 0
+  animDriver:SetScript("OnUpdate", function(self, dt)
+    t = t + math.min(dt or 0, 0.05)
+    local p = math.min(1, t / QR.cardAnimDuration)
+    step(p)
+    if p >= 1 then
+      self:Hide()
+      self:SetScript("OnUpdate", nil)
+      for _, el in ipairs(view.placed) do if not el.isCard then el.f:SetAlpha(1) end end
+      QR.cardAnimating = false
+      if onDone then onDone() end
+      if QR.relayoutPending then QR.relayoutPending = false; if QR.Relayout then QR.Relayout() end end
+    end
+  end)
+  animDriver:Show()
 end
 
 ------------------------------------------------------------------------------------------
