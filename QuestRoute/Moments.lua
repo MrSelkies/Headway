@@ -13,15 +13,17 @@ local ICONS = "Interface\\AddOns\\QuestRoute\\Media\\Icons\\"
 ------------------------------------------------------------------------------------------
 
 -- How long each kind of toast stays up (seconds). Hovering a toast pauses it; X closes it.
-QR.toastTimes = { goal = 45, recap = 45, town = 30, level = 15, stop = 10, default = 12 }
+QR.toastTimes = { goal = 60, recap = 45, town = 30, level = 15, stop = 10, default = 12 }
 local MAX_TOASTS = 3
 local toasts = {} -- visible, newest first
 local pool = {}
 
 local function Restack()
-  for i, f in ipairs(toasts) do
+  local y = -150
+  for _, f in ipairs(toasts) do
     f:ClearAllPoints()
-    f:SetPoint("TOP", UIParent, "TOP", 0, -150 - (i - 1) * 58)
+    f:SetPoint("TOP", UIParent, "TOP", 0, y)
+    y = y - ((f:GetHeight() or 52) + 6)
   end
 end
 
@@ -78,10 +80,24 @@ function QR.ShowToast(title, sub, iconKey, color, kind)
   f.icon:SetTexture(ICONS .. (iconKey or "check"))
   local c = color or QR.Theme.gold
   f.icon:SetVertexColor(c[1], c[2], c[3])
-  local w = math.max(f.title:GetStringWidth() or 0, f.sub:GetStringWidth() or 0)
-  f:SetWidth(math.max(240, math.min(480, w + 80)))
   local lines = select(2, (sub or ""):gsub("\n", "\n")) + 1
-  f:SetHeight(36 + 14 * lines)
+  if lines > 2 then
+    -- a longer note (the login check-in): a wider panel with wrapped lines
+    f.sub:SetWidth(420)
+    if f.sub.SetWordWrap then f.sub:SetWordWrap(true) end
+    f.sub:SetSpacing(3)
+    f:SetWidth(480)
+    f.icon:ClearAllPoints(); f.icon:SetPoint("TOPLEFT", 12, -12)
+  else
+    f.sub:SetWidth(0)
+    f.sub:SetSpacing(0)
+    local w = math.max(f.title:GetStringWidth() or 0, f.sub:GetStringWidth() or 0)
+    f:SetWidth(math.max(240, math.min(480, w + 80)))
+    f.icon:ClearAllPoints(); f.icon:SetPoint("LEFT", 12, 0)
+  end
+  local h = f.sub:GetStringHeight()
+  if not h or h <= 0 then h = 14 * lines + (lines > 2 and 3 * lines or 0) end
+  f:SetHeight(42 + h)
   f.life = QR.toastTimes[kind or "default"] or QR.toastTimes.default
   f.t, f.hover = 0, false
   f:SetAlpha(0)

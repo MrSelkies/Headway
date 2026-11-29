@@ -216,20 +216,154 @@ function QR.SessionSummary()
   }
 end
 
--- Once, after the first plan of the session.
+-- The login check-in: where the route takes you today, as a few short lines.
+local GOLDC, GREYC, GREENC = "|cfff0c45a", "|cff9a9484", "|cff7fd67f"
+local function Line(label, text) return GOLDC .. label .. "|r  " .. text end
+
+-- XP needed to go from (level, xp) forward by `gain`: returns the level and fraction you end at.
+local function EndLevel(level, xp, xpMax, gain)
+  local need = xpMax - xp
+  local frac
+  while gain >= need and level < (QR.maxLevel or 60) do
+    gain = gain - need
+    level = level + 1
+    need = (QR.xpToLevel and QR.xpToLevel[level]) or need
+  end
+  frac = need > 0 and (1 - (need - gain) / need) or 0
+  if level >= (QR.maxLevel or 60) then frac = 0 end
+  -- the fraction is into `level`: how far along the bar you'd be
+  local full = (QR.xpToLevel and QR.xpToLevel[level]) or need
+  return level, full > 0 and math.max(0, math.min(1, (full - (need - gain)) / full)) or frac
+end
+
+function QR.CheckInLines(result)
+  local r, st, tinfo = result.route, result.st or {}, result.travel or {}
+  local stops = r.stops or {}
+  local lines = {}
+
+  -- XP and time
+  local routeXP = 0
+  for _, s in ipairs(stops) do
+    for _, it in ipairs(s.items or {}) do
+      if it.q.bucket ~= "pickup" and not it.q.projected and it.q.xp then routeXP = routeXP + it.q.xp end
+    end
+  end
+  local t = tinfo.routeTime or 0
+  local perHour = (t > 60 and routeXP > 0) and math.floor(routeXP / t * 3600 / 100 + 0.5) * 100 or nil
+  lines[#lines + 1] = Line("Route", #stops .. " stop" .. (#stops == 1 and "" or "s") ..
+    (t > 0 and (", ~" .. QR.FormatTime(t)) or "") ..
+    (routeXP > 0 and ("  -  +" .. QR.FormatNumber(routeXP) .. " xp") or "") ..
+    (perHour and (GREYC .. "  (~" .. QR.FormatNumber(perHour) .. "/hour)|r") or ""))
+
+  -- Goal: the next level, and where the whole route leaves you
+  local level, xp, xpMax = st.level or 1, st.xp or 0, st.xpMax or 0
+  for k, s in ipairs(stops) do
+    if s.ding then
+      lines[#lines + 1] = Line("Goal", "Level " .. s.ding .. " in ~" .. QR.FormatTime(s.eta or 0) .. GREYC .. "  (stop " .. k .. ")|r")
+      break
+    end
+  end
+  if xpMax > 0 and routeXP > 0 then
+    local endL, endF = EndLevel(level, xp, xpMax, routeXP)
+    lines[#lines + 1] = Line("Finish", "level " .. endL .. GREYC .. string.format(" and %d%% if you do it all", math.floor(endF * 100)) .. "|r")
+  end
+  local rested = (xpMax > 0 and st.rested) and st.rested / xpMax or 0
+  if rested >= 0.05 then
+    lines[#lines + 1] = Line("Rested", string.format("%d%% of a level", math.floor(rested * 100)) .. GREYC .. " (double XP from kills)|r")
+  end
+
+  -- Training
+  local trainNow = false
+  for _, s in ipairs(stops) do if s.kind == "trainer" and not s.afterDing then trainNow = true end end
+  local trainAt = {}
+  for k, s in ipairs(stops) do
+    if s.ding and QR.NeedsTraining then
+      -- every level reached at this stop that brings spells
+      if QR.NeedsTraining(s.ding) then trainAt[#trainAt + 1] = "level " .. s.ding .. GREYC .. " (stop " .. k .. ")|r" end
+    end
+  end
+  if trainNow then
+    lines[#lines + 1] = Line("Training", "new spells waiting now" .. (#trainAt > 0 and (", and again at " .. table.concat(trainAt, ", ")) or ""))
+  elseif #trainAt > 0 then
+    lines[#lines + 1] = Line("Training", "new spells at " .. table.concat(trainAt, ", "))
+  end
+
+  -- Milestones: dungeons coming into range, gear you'll be able to wear
+  if xpMax > 0 and routeXP > 0 then
+    local endL = EndLevel(level, xp, xpMax, routeXP)
+    local ms = {}
+    if endL > level then
+      local enemy = st.faction == "Horde" and "The Stockade" or st.faction == "Alliance" and "Ragefire Chasm" or nil
+      local opens = {}
+      for name, band in pairs(QR.dungeonLevels or {}) do
+        local at = band[1] - 1
+        if name ~= enemy and at > level and at <= endL then opens[#opens + 1] = { name = name, at = at } end
+      end
+      table.sort(opens, function(x, y) return x.at < y.at end)
+      for i = 1, math.min(2, #opens) do ms[#ms + 1] = opens[i].name .. " at " .. opens[i].at end
+      local api = QR.GS and QR.GS()
+      if api then
+        local ok, ups = pcall(api.GetUpgrades)
+        local n = 0
+        for _, u in ipairs(ok and ups or {}) do
+          if u.later and u.later > level and u.later <= endL and n < 2 then
+            n = n + 1
+            ms[#ms + 1] = ((u.link and u.link:match("%[(.-)%]")) or "an upgrade") .. " wearable at " .. u.later
+          end
+        end
+      end
+      if endL >= 40 and level < 40 then table.insert(ms, 1, "level 40: riding") end
+      if endL >= 10 and level < 10 then table.insert(ms, 1, "level 10: talents") end
+    end
+    if #ms > 0 then lines[#lines + 1] = Line("Coming up", table.concat(ms, ", ")) end
+  end
+
+  -- Where the time goes
+  local byZone, order = {}, {}
+  for _, s in ipairs(stops) do
+    local z = QR.MapName(s.uiMap) or "?"
+    if not byZone[z] then byZone[z] = 0; order[#order + 1] = z end
+    byZone[z] = byZone[z] + (s.travel and s.travel.time or 0) + (QR.StopWorkTime and QR.StopWorkTime(s) or 0)
+  end
+  table.sort(order, function(x, y) return byZone[x] > byZone[y] end)
+  if order[1] and t > 0 then
+    local z = order[1]
+    lines[#lines + 1] = Line("Mostly in", z .. GREYC .. string.format(" (~%s, %d%% of the route)", QR.FormatTime(byZone[z]),
+      math.floor(byZone[z] / t * 100 + 0.5)) .. "|r" .. (order[2] and (GREYC .. ", then " .. order[2] .. "|r") or ""))
+  end
+
+  -- Good to know
+  local notes = {}
+  if r.hearthTip then notes[#notes + 1] = "set your hearth at stop " .. r.hearthTip.stop .. " (saves ~" .. QR.FormatTime(r.hearthTip.saving) .. ")" end
+  local fps = 0
+  for _, s in ipairs(stops) do if s.fpTip then fps = fps + 1 end end
+  if fps > 0 then notes[#notes + 1] = fps .. " new flight path" .. (fps == 1 and "" or "s") .. " on the way" end
+  local v = result.verdict
+  if v and v.level == "high" then notes[#notes + 1] = GREENC .. "gear first|r: " .. (v.advice or "") end
+  local d = result.dungeons and result.dungeons[1]
+  if d and d.level == "high" then notes[#notes + 1] = d.name .. " is worth a group" end
+  if #notes > 0 then lines[#lines + 1] = Line("Also", table.concat(notes, "; ")) end
+  return lines
+end
+
+-- Once, after the first plan of the session (and on /qr checkin).
+function QR.ShowCheckIn(result, force)
+  result = result or QR.last
+  if not (result and result.route) then return end
+  if #(result.route.stops or {}) == 0 and not force then return end
+  local st = result.st or {}
+  local ok, lines = pcall(QR.CheckInLines, result)
+  if not ok then lines = {} end
+  QR.ShowToast("Today's route" .. (st.name and ("|cff9a9484  -  " .. st.name .. ", level " .. (st.level or "?") .. "|r") or ""),
+    table.concat(lines, "\n"), "star", QR.Theme.gold, "goal")
+end
+
 function QR.MaybeShowGoal(result)
   if S.goalShown or not (result and result.route) then return end
   if QR.Opt and QR.Opt("sessionGoal") == false then S.goalShown = true return end
-  local stops = result.route.stops or {}
-  if #stops == 0 then return end
+  if #(result.route.stops or {}) == 0 then return end
   S.goalShown = true
-  local sub
-  for _, s in ipairs(stops) do
-    if s.ding then sub = "Level " .. s.ding .. " in ~" .. QR.FormatTime(s.eta or 0) break end
-  end
-  local t = result.travel and result.travel.routeTime or 0
-  local all = #stops .. " stop" .. (#stops == 1 and "" or "s") .. (t > 0 and (", ~" .. QR.FormatTime(t)) or "")
-  QR.ShowToast("Today's route", sub and (sub .. "\nFull route: " .. all) or all, "star", QR.Theme.gold, "goal")
+  QR.ShowCheckIn(result)
 end
 
 -- When you rest in an inn or a city after a while: how the session went.
