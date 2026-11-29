@@ -221,6 +221,18 @@ local function WeakSlotLabels(g)
   return out
 end
 
+-- "You're here": the stop you're standing at, as a checklist ticked off as you go.
+local function HereRows(rows, here, s, place)
+  rows[#rows + 1] = { kind = "stop", icon = "check", title = C(GREEN, "You're here") ..
+    (place and C(GREY, "  " .. place) or "") ..
+    (here.total > 1 and C(GREY, "  -  " .. (here.total - here.left) .. " of " .. here.total .. " done") or ""),
+    text = "1. You're here" .. (place and (" - " .. place) or ""), highlight = true, stop = s }
+  for _, it in ipairs(here.items) do
+    rows[#rows + 1] = { kind = "note", icon = it.done and "check" or "objective",
+      text = "   " .. (it.done and C(GREY, it.text) or it.text) }
+  end
+end
+
 function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   UsePalette()
   local rows = {}
@@ -341,9 +353,14 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     (nStops == 0 and "nothing routable" or (nStops .. (nStops == 1 and " stop" or " stops") .. (done > 0 and " to go" or ""))))
   if done > 0 and nStops > 0 then rows[#rows].progress = done / (done + nStops) end
   if #r.stops == 0 then add("  Nothing routable right now.") end
+  local here = QR.ArrivalChecklist and QR.ArrivalChecklist()
   for i, s in ipairs(r.stops) do
     local n0 = #rows
-    StopRows(rows, s, i .. ". ", true, verdict, st.bind)
+    if i == 1 and here then
+      HereRows(rows, here, s, Where(QR.MapName(s.uiMap), s.zx, s.zy))
+    else
+      StopRows(rows, s, i .. ". ", true, verdict, st.bind)
+    end
     rows[n0 + 1].stopIndex = i
     for j = n0 + 2, #rows do rows[j].detailOf = i; rows[j].detailSig = s.sig end
   end
@@ -564,13 +581,7 @@ function QR.RenderCompact(st, r, tinfo, verdict, dungeons)
   local rows = {}
   local here = QR.ArrivalChecklist and QR.ArrivalChecklist()
   if here then
-    rows[#rows + 1] = { kind = "stop", icon = "check", title = C(GREEN, "You're here") ..
-      (here.total > 1 and C(GREY, "  " .. (here.total - here.left) .. " of " .. here.total .. " done") or ""),
-      text = "You're here", highlight = true, stop = r.stops[1] }
-    for _, it in ipairs(here.items) do
-      rows[#rows + 1] = { kind = "note", icon = it.done and "check" or "objective",
-        text = it.done and C(GREY, it.text) or it.text }
-    end
+    HereRows(rows, here, r.stops[1])
   elseif r.stops[1] then StopRows(rows, r.stops[1], "1. ", true, verdict, st.bind) end
   local s2 = r.stops[2]
   if s2 then
