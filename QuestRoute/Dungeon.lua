@@ -284,7 +284,15 @@ function QR.DungeonAnalysis(st, gearVerdict)
           elseif r.level == "medium" then
             r.advice = "Join a group if one is going (guild or group finder), but don't spend long waiting."
           elseif value < 0.5 and #logQuests == 0 then
-            r.advice = "Nothing worth doing there yet: its quests are too high for you."
+            local readyN, laterN = 0, 0
+            for _, a in ipairs(avail) do if a.notYet then laterN = laterN + 1 else readyN = readyN + 1 end end
+            if gd then
+              r.advice = "Only if a group invites you: there's gear for you, but few quests."
+            elseif laterN > 0 and readyN == 0 then
+              r.advice = "Nothing worth doing there yet: its quests are too high for you."
+            else
+              r.advice = "Not much left for you there: its quests are too easy now."
+            end
           else
             r.advice = "Only if a group invites you; otherwise keep questing" ..
               (#logQuests > 0 and " and consider abandoning these." or ".")

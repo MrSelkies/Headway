@@ -97,7 +97,13 @@ end
 local function StopRows(rows, s, prefix, withTravel, verdict, bind)
   local zone = QR.MapName(s.uiMap)
   local head = prefix .. Where(zone, s.zx, s.zy)
-  if s.leg then head = head .. "  - about " .. Yards(s.leg) end
+  local mode = withTravel and s.travel and s.travel.mode
+  local how
+  if mode == "fly" then how = "fly, " .. Approx(s.travel.time)
+  elseif mode == "hearth+fly" then how = "hearth + fly, " .. Approx(s.travel.time)
+  elseif mode == "hearth" then how = "hearth, " .. Approx(s.travel.time)
+  elseif s.leg then how = "about " .. Yards(s.leg) end
+  if how then head = head .. "  - " .. how end
   local pin
   if s.zx and s.uiMap then
     local ids = {}
@@ -105,12 +111,12 @@ local function StopRows(rows, s, prefix, withTravel, verdict, bind)
     pin = { uiMap = s.uiMap, zx = s.zx, zy = s.zy, label = s.label or zone, ids = ids, kind = s.kind }
   end
   local num = tonumber(prefix:match("^(%d+)"))
-  local right = s.leg and ("about " .. Yards(s.leg)) or nil
-  if s.ding then head = head .. "  [LEVEL " .. s.ding .. " HERE]" end
+  local right = how
+  if s.ding then head = head .. "  [LEVEL " .. s.ding .. " AROUND HERE]" end
   rows[#rows + 1] = { text = head, pin = pin, kind = "stop", num = num, title = Where(zone, s.zx, s.zy), right = right,
     highlight = num == 1, stop = s }
   if s.ding then
-    rows[#rows + 1] = { kind = "note", icon = "trend", text = "   " .. C(GREEN, "Level " .. s.ding .. " here") ..
+    rows[#rows + 1] = { kind = "note", icon = "trend", text = "   " .. C(GREEN, "Level " .. s.ding .. " around here") ..
       (s.dingTrainFar and C(GREY, "  - new spells: visit your trainer next time you're in town") or "") }
   end
   if withTravel then

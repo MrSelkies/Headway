@@ -98,10 +98,18 @@ function QR.AbandonAnalysis(st, route, dungeons)
   end
 
   -- Judgement calls
+  local onRoute = {}
+  for _, s in ipairs(route.stops or {}) do
+    for _, it in ipairs(s.items or {}) do if it.q then onRoute[it.q] = true end end
+  end
   for _, q in ipairs(st.quests) do
     if not q.complete and q.color ~= "gray" then
       local grind = Grind(q)
-      if grind then suggest(q, "consider", "long grind: " .. grind) end
+      -- A grind the route sends you to is one it thinks is worth it: only suggest dropping it
+      -- when you're short of room.
+      if grind and (not onRoute[q] or nearlyFull) then
+        suggest(q, "consider", "long grind: " .. grind .. (onRoute[q] and " (it's on your route: drop it only if you need the room)" or ""))
+      end
       if q.level and q.level - st.level >= rules.farAbove then
         suggest(q, "consider", (q.level - st.level) .. " levels above you: drop it and pick it up again later")
       end

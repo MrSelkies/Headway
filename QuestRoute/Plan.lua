@@ -56,7 +56,7 @@ QR.xpToLevel = {
 QR.maxLevel = 60
 QR.dingTrainerReach = 1800 -- yards from the level-up stop: closer trainers get folded into the route
 
--- XP the route's turn-ins give at each stop (kill XP isn't counted, so the marker is cautious).
+-- XP the route's turn-ins give at each stop.
 function QR.TurninXP(s)
   local xp = 0
   for _, it in ipairs(s.items or {}) do
@@ -75,7 +75,12 @@ function QR.MarkLevelUps(r, st, noFold)
   local level, need = st.level, st.xpMax - (st.xp or 0)
   local firstDing, firstStop
   for i, s in ipairs(r.stops) do
+    -- turn-ins here, plus quests you finish here (their XP comes when you hand them in)
     local gain = QR.TurninXP(s)
+    for _, it in ipairs(s.items or {}) do
+      local q = it.q
+      if q and q.bucket == "active" and q.xp then gain = gain + q.xp end
+    end
     while gain > 0 and level < QR.maxLevel do
       if gain >= need then
         gain = gain - need
@@ -161,7 +166,7 @@ function QR.StopDetails(s)
   local chains = 0
   for _, it in ipairs(s.items or {}) do if it.q and it.q.chain and it.q.chain.first then chains = chains + 1 end end
   if chains > 0 then add(chains .. " of these lead" .. (chains == 1 and "s" or "") .. " to follow-up quests", 0.94, 0.77, 0.35) end
-  if s.ding then add("You reach level " .. s.ding .. " here", 0.45, 0.85, 0.45) end
+  if s.ding then add("You reach level " .. s.ding .. " around here", 0.45, 0.85, 0.45) end
   if s.byHearth then add("In your hearth city: you land right here", 0.45, 0.85, 0.45) end
   return L
 end
