@@ -25,6 +25,18 @@ local SLOT_NAME = {
 }
 function QR.GSSlotName(slot) return SLOT_NAME[slot] or "gear" end
 
+-- GearScout's pct is gain / (your current item's score). When the current item scores almost
+-- nothing for your spec (a ring with no useful stats), that explodes into numbers like +29900%.
+-- Above this, describe it in words instead.
+QR.gsRules.wordsAbovePct = 200
+
+-- "+25% for your main hand", "fills your empty neck slot", "far better than your current ring"
+function QR.GSDescribe(pct, slot)
+  if not pct then return "fills your empty " .. slot .. " slot" end
+  if pct > QR.gsRules.wordsAbovePct then return "far better than your current " .. slot end
+  return string.format("+%d%% for your %s", math.floor(pct + 0.5), slot)
+end
+
 -- The API, when GearScout is installed, enabled in Options, and has finished its first scan.
 function QR.GS()
   local api = rawget(_G, "GearScoutAPI")
@@ -104,7 +116,7 @@ function QR.RewardValue(rw)
   if not rw then return 0 end
   if not rw.gs then return QR.gsRules.rewardBase end
   if rw.later then return QR.gsRules.rewardBase * 0.5 end -- usable a level or two from now
-  local pct = rw.pct or QR.gsRules.emptySlotPct
+  local pct = math.min(rw.pct or QR.gsRules.emptySlotPct, 100)
   return math.min(QR.gsRules.rewardMax, QR.gsRules.rewardBase + pct * QR.gsRules.rewardPerPct)
 end
 

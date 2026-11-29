@@ -44,8 +44,7 @@ local function RewardLine(q)
   local rw = q.reward
   if not rw then return nil end
   if rw.gs then
-    local what = rw.pct and string.format("+%d%% for your %s", math.floor(rw.pct + 0.5), rw.slot)
-      or ("fills your empty " .. rw.slot .. " slot")
+    local what = QR.GSDescribe(rw.pct, rw.slot)
     if rw.later then what = what .. ", usable at level " .. rw.later end
     return "      " .. C(GREEN, "Reward: ") .. rw.name .. C(GREY, "  (" .. what .. ", by GearScout)")
   end
@@ -202,7 +201,7 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
         kind = "item", icon = "gear" }
     end
     for _, b in ipairs(bagUps) do
-      local how = b.pct and string.format("+%d%% for your %s", math.floor(b.pct + 0.5), b.slot) or ("fills your empty " .. b.slot .. " slot")
+      local how = QR.GSDescribe(b.pct, b.slot)
       rows[#rows + 1] = { text = "   " .. C(GOLD, "Equip from your bags: ") .. b.name .. C(GREY, "  (" .. how .. ", by GearScout)"),
         kind = "item", icon = "gear" }
     end

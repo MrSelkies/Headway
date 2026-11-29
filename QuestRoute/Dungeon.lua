@@ -296,7 +296,8 @@ function QR.DungeonAnalysis(st, gearVerdict)
         end
         if gd then
           r.reasons[#r.reasons + 1] = "gear upgrades for " .. gd.slots .. " slot" .. (gd.slots == 1 and "" or "s") ..
-            (gd.bestPct and string.format(" (best +%d%%)", math.floor(gd.bestPct + 0.5)) or "") ..
+            (gd.bestPct and (gd.bestPct > QR.gsRules.wordsAbovePct and " (some far better than what you wear)"
+              or string.format(" (best +%d%%)", math.floor(gd.bestPct + 0.5))) or "") ..
             (#gd.bosses > 0 and (": " .. table.concat(gd.bosses, ", ")) or "") .. ", by GearScout"
           r.gear = gd
         end
