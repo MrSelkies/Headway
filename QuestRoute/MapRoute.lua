@@ -29,18 +29,18 @@ function QR.RouteLegs(maxStops)
   local r = QR.last
   if not (r and r.route and r.route.stops) then return {}, {} end
   local p = r.st and r.st.player
-  local cur = (p and p.x) and { cont = p.cont, x = p.x, y = p.y } or nil
+  local cur = (p and p.x) and { cont = p.cont, x = p.x, y = p.y, uiMap = p.mapID, zx = p.zx, zy = p.zy } or nil
   local hearth = r.travel and r.travel.hearth
   local legs, stops = {}, {}
   for i, s in ipairs(r.route.stops) do
     if maxStops and i > maxStops then break end
     if s.x then
-      stops[#stops + 1] = { cont = s.cont, x = s.x, y = s.y, index = i, kind = s.kind }
+      stops[#stops + 1] = { cont = s.cont, x = s.x, y = s.y, uiMap = s.uiMap, zx = s.zx, zy = s.zy, index = i, kind = s.kind }
       local t = s.travel or {}
       local mode = t.mode or "walk"
       local from = cur
       if (mode == "hearth" or mode == "hearth+fly") and hearth and hearth.x then
-        from = { cont = hearth.cont, x = hearth.x, y = hearth.y, hearth = true }
+        from = { cont = hearth.cont, x = hearth.x, y = hearth.y, uiMap = hearth.uiMap, zx = hearth.zx, zy = hearth.zy, hearth = true }
         stops[#stops].hearthFrom = from
       end
       if (mode == "fly" or mode == "hearth+fly") and from then
@@ -67,14 +67,41 @@ end
 local overlay, lines, marks, lineN, markN = nil, {}, {}, 0, 0
 local lastScale
 
+local function Stitched()
+  local api = rawget(_G, "OpenMapAPI")
+  if not (api and api.IsStitched) then return nil end
+  local ok, on = pcall(api.IsStitched)
+  return ok and on and api or nil
+end
+
+-- A point's position on the map being shown (0..1 is the shown map's rectangle). With OpenMap's
+-- stitched map, go zone position -> OpenMap's world -> the map under its view, using its own API.
 local function ToMap(mapID, p)
+  local api = Stitched()
+  if api and p.uiMap and p.zx then
+    local ok, u, v = pcall(api.WorldFromMap, p.uiMap, p.zx / 100, p.zy / 100)
+    if ok and u then
+      local ok2, x, y = pcall(api.MapFromWorld, mapID, u, v)
+      if ok2 and x then return x, y end
+    end
+  end
   if not (C_Map and C_Map.GetMapPosFromWorldPos and CreateVector2D) then return nil end
   local ok, _, pos = pcall(C_Map.GetMapPosFromWorldPos, p.cont, CreateVector2D(p.x, p.y), mapID)
   if ok and pos and pos.x then return pos.x, pos.y end
 end
 
 -- Clip a segment to the 0..1 square (Liang-Barsky); returns nil when it's entirely outside.
+local clipLo, clipHi = 0, 1
+local ClipUnit
 local function Clip(x0, y0, x1, y1)
+  x0, y0, x1, y1 = (x0 - clipLo) / (clipHi - clipLo), (y0 - clipLo) / (clipHi - clipLo), (x1 - clipLo) / (clipHi - clipLo), (y1 - clipLo) / (clipHi - clipLo)
+  local cx0, cy0, cx1, cy1 = ClipUnit(x0, y0, x1, y1)
+  if not cx0 then return nil end
+  local k = clipHi - clipLo
+  return cx0 * k + clipLo, cy0 * k + clipLo, cx1 * k + clipLo, cy1 * k + clipLo
+end
+
+ClipUnit = function(x0, y0, x1, y1)
   local t0, t1 = 0, 1
   local dx, dy = x1 - x0, y1 - y0
   for _, e in ipairs({ { -dx, x0 }, { dx, 1 - x0 }, { -dy, y0 }, { dy, 1 - y0 } }) do
@@ -130,7 +157,9 @@ local function Segment(x0, y0, x1, y1, w, h, thick, r, g, b, a)
   l:SetEndPoint("TOPLEFT", overlay, x1 * w, -y1 * h)
 end
 
+local SetupWorldMap
 function QR.DrawMapRoute()
+  if not overlay and SetupWorldMap then pcall(SetupWorldMap) end
   if not overlay then return end
   for i = 1, lineN do lines[i]:Hide() end
   for i = 1, markN do marks[i]:Hide() end
@@ -141,9 +170,15 @@ function QR.DrawMapRoute()
   local w, h = overlay:GetWidth(), overlay:GetHeight()
   if not (w and w > 0 and h and h > 0) then return end
 
+  local api = Stitched()
+  if api then clipLo, clipHi = -3, 4 else clipLo, clipHi = 0, 1 end
+  local okTop, top = pcall(function() return api and api.ArtTopLevel and api.ArtTopLevel() end)
+  local wantLevel = math.max((overlay:GetParent():GetFrameLevel() or 1) + 20, ((okTop and top) or 0) + 10)
+  if overlay:GetFrameLevel() < wantLevel then overlay:SetFrameLevel(wantLevel) end
+
   local scale = CanvasScale()
   lastScale = scale
-  local thick = 4 / scale
+  local thick = 5 / scale
   local gr, gg, gb = RGB(Pal("gold", "ffd100"))
   local br, bg, bb = RGB("56b4e9") -- flights and hearth: blue in every palette
 
@@ -166,7 +201,7 @@ function QR.DrawMapRoute()
           end
         else
           Segment(cx0, cy0, cx1, cy1, w, h, thick + 3 / scale, 0, 0, 0, 0.55) -- dark edge for contrast
-          Segment(cx0, cy0, cx1, cy1, w, h, thick, gr, gg, gb, leg.stop == 1 and 1 or 0.85)
+          Segment(cx0, cy0, cx1, cy1, w, h, thick, gr, gg, gb, 1)
         end
       end
     end
@@ -176,7 +211,7 @@ function QR.DrawMapRoute()
   local size = 22 / scale
   for _, s in ipairs(stops) do
     local x, y = ToMap(mapID, s)
-    if x and x >= 0 and x <= 1 and y >= 0 and y <= 1 then
+    if x and x >= clipLo and x <= clipHi and y >= clipLo and y <= clipHi then
       local m = GetMark()
       m:SetSize(size, size)
       m:ClearAllPoints()
@@ -189,7 +224,7 @@ function QR.DrawMapRoute()
     end
     if s.hearthFrom then
       local hx, hy = ToMap(mapID, s.hearthFrom)
-      if hx and hx >= 0 and hx <= 1 and hy >= 0 and hy <= 1 then
+      if hx and hx >= clipLo and hx <= clipHi and hy >= clipLo and hy <= clipHi then
         local m = GetMark()
         m:SetSize(size, size)
         m:ClearAllPoints()
@@ -204,7 +239,7 @@ function QR.DrawMapRoute()
   end
 end
 
-local function SetupWorldMap()
+SetupWorldMap = function()
   if overlay or not WorldMapFrame then return end
   local canvas = WorldMapFrame.GetCanvas and WorldMapFrame:GetCanvas()
   if not canvas then return end
@@ -215,6 +250,13 @@ local function SetupWorldMap()
     if WorldMapFrame.OnMapChanged then hooksecurefunc(WorldMapFrame, "OnMapChanged", function() QR.DrawMapRoute() end) end
   end
   WorldMapFrame:HookScript("OnShow", function() QR.DrawMapRoute() end)
+  -- OpenMap: redraw when its stitched view moves or switches on and off
+  local api = rawget(_G, "OpenMapAPI")
+  if api and api.RegisterCallback then
+    local owner = {}
+    pcall(api.RegisterCallback, owner, "OpenMap_ViewChanged", function() QR.DrawMapRoute() end)
+    pcall(api.RegisterCallback, owner, "OpenMap_StitchedChanged", function() QR.DrawMapRoute() end)
+  end
   -- Keep line thickness steady while zooming the map.
   local acc = 0
   overlay:SetScript("OnUpdate", function(_, dt)
@@ -240,16 +282,20 @@ local function GetDot()
   dotN = dotN + 1
   local d = dots[dotN]
   if not d then
-    d = trail:CreateTexture(nil, "OVERLAY")
-    d:SetTexture("Interface\\Common\\Indicator-Gray")
+    d = trail:CreateTexture(nil, "OVERLAY", nil, 2)
+    d:SetTexture("Interface\\CHARACTERFRAME\\TempPortraitAlphaMask")
+    d.edge = trail:CreateTexture(nil, "OVERLAY", nil, 1)
+    d.edge:SetTexture("Interface\\CHARACTERFRAME\\TempPortraitAlphaMask")
+    d.edge:SetVertexColor(0, 0, 0, 0.85)
+    d.edge:SetPoint("CENTER", d, "CENTER")
     dots[dotN] = d
   end
-  d:Show()
+  d:Show(); d.edge:Show()
   return d
 end
 
 local function UpdateTrail()
-  for i = 1, dotN do dots[i]:Hide() end
+  for i = 1, dotN do dots[i]:Hide(); dots[i].edge:Hide() end
   dotN = 0
   if not (QR.Opt("showMinimapTrail") and Minimap and Minimap:IsVisible()) then return end
   local p = QR.PlayerPosition()
@@ -295,11 +341,12 @@ local function UpdateTrail()
         local x, y = ax + (bx - ax) * t, ay + (by - ay) * t
         if inside(x, y) and (x * x + y * y) > 36 then
           local d = GetDot()
-          local s = leg.stop == 1 and 6 or 4
+          local s = leg.stop == 1 and 7 or 5
           d:SetSize(s, s)
+          d.edge:SetSize(s + 3, s + 3)
           d:ClearAllPoints()
           d:SetPoint("CENTER", Minimap, "CENTER", x, y)
-          d:SetVertexColor(gr, gg, gb, leg.stop == 1 and 1 or 0.6)
+          d:SetVertexColor(1, 0.84, 0.2, leg.stop == 1 and 1 or 0.8)
         end
         if dotN >= 160 then return end
       end
@@ -324,6 +371,16 @@ end
 function QR.SetupRouteDrawing()
   pcall(SetupWorldMap)
   pcall(SetupTrail)
+  if not overlay then
+    local f = CreateFrame("Frame")
+    f:RegisterEvent("ADDON_LOADED")
+    f:SetScript("OnEvent", function(self, _, name)
+      if name == "Blizzard_WorldMap" or name == "OpenMap" then
+        pcall(SetupWorldMap)
+        if overlay then self:UnregisterAllEvents() end
+      end
+    end)
+  end
 end
 
 function QR.RouteDrawingChanged()
