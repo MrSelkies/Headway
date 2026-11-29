@@ -374,17 +374,41 @@ QR.greetings = {
     "Let's get you leveled, %s", "The road awaits, %s", "Another adventure, %s?", "Your quests missed you, %s",
     "Hearthstone packed, %s?", "Let's make some progress, %s", "Onward, %s", "Adventure calls, %s",
     "Right where you left off, %s", "The world kept turning, %s", "Let's see what today brings, %s",
+    "Glad you're back, %s", "Welcome home, %s", "There you are, %s", "Look who's back: %s",
+    "The quest log is waiting, %s", "Boots laced, %s?", "Packs ready, %s?", "Fresh day, fresh quests, %s",
+    "Time to make some XP, %s", "Let's find some trouble, %s", "Off we go, %s", "Map's ready, %s",
+    "Your adventure continues, %s", "Back for more, %s?", "The trail is warm, %s", "Quest givers are waving, %s",
+    "Somewhere, an NPC needs ten of something, %s", "Grab your gear, %s", "Let's go, %s",
+    "The wilds are calling, %s", "A good day for questing, %s", "Ready for the next chapter, %s?",
+    "Every level counts, %s", "One quest at a time, %s", "Let's cover some ground, %s",
+    "Exclamation marks await, %s", "The road goes ever on, %s", "Your mount is optional, your spirit isn't, %s",
+    "Back to it, %s", "Let's write the next page, %s", "Plenty to do today, %s",
+    "Nice to see you again, %s", "Hope you brought snacks, %s", "Ready to roll, %s?",
+    "Turn-ins won't turn themselves in, %s", "XP bar looking hungry, %s", "Here we go again, %s",
+    "The horizon's yours, %s", "Let's chase that next ding, %s", "No time like the present, %s",
   },
-  morning = { "Good morning, %s", "Early start, %s?", "Rise and quest, %s" },
-  afternoon = { "Good afternoon, %s", "Afternoon run, %s?" },
-  evening = { "Good evening, %s", "Evening session, %s?" },
-  night = { "Burning the midnight oil, %s?", "Late-night run, %s?", "The night is young, %s" },
-  Horde = { "Lok'tar, %s!", "Throm-ka, %s", "Strength and honor, %s", "For the Horde, %s!" },
-  Alliance = { "Light be with you, %s", "For the Alliance, %s!", "Well met, %s" },
-  WARRIOR = { "Steel yourself, %s" }, PALADIN = { "Light guide you, %s" }, HUNTER = { "Happy hunting, %s" },
-  ROGUE = { "Stay in the shadows, %s" }, PRIEST = { "Walk in the Light, %s" }, SHAMAN = { "The elements greet you, %s" },
-  MAGE = { "The arcane awaits, %s" }, WARLOCK = { "Your demons are restless, %s" }, DRUID = { "Nature welcomes you back, %s" },
+  morning = { "Good morning, %s", "Early start, %s?", "Rise and quest, %s", "Morning, %s: coffee and quests?",
+    "Up with the sun, %s", "Fresh morning, fresh route, %s" },
+  afternoon = { "Good afternoon, %s", "Afternoon run, %s?", "Afternoon adventures, %s?", "Perfect time for a session, %s" },
+  evening = { "Good evening, %s", "Evening session, %s?", "Winding down with some quests, %s?", "Evening, %s: let's make it count" },
+  night = { "Burning the midnight oil, %s?", "Late-night run, %s?", "The night is young, %s", "Night owl, %s?",
+    "Just one more quest, %s?", "The moon's out, %s: so are we" },
+  weekend = { "Happy weekend, %s", "Weekend session, %s?", "A whole weekend of questing ahead, %s?" },
+  Horde = { "Lok'tar, %s!", "Throm-ka, %s", "Strength and honor, %s", "For the Horde, %s!", "Zug zug, %s",
+    "Blood and thunder, %s!", "Victory or death, %s", "The Horde endures, %s" },
+  Alliance = { "Light be with you, %s", "For the Alliance, %s!", "Well met, %s", "Stand strong, %s",
+    "For king and country, %s", "The Alliance welcomes you back, %s" },
+  WARRIOR = { "Steel yourself, %s", "Sharpen that blade, %s", "Ready to charge, %s?" },
+  PALADIN = { "Light guide you, %s", "Righteous work awaits, %s", "Shield up, %s" },
+  HUNTER = { "Happy hunting, %s", "Your pet missed you, %s", "Quiver full, %s?" },
+  ROGUE = { "Stay in the shadows, %s", "Daggers sharp, %s?", "Quietly now, %s" },
+  PRIEST = { "Walk in the Light, %s", "Shadow or Light today, %s?", "Faith keeps you going, %s" },
+  SHAMAN = { "The elements greet you, %s", "Totems ready, %s?", "The spirits are listening, %s" },
+  MAGE = { "The arcane awaits, %s", "Conjured something tasty, %s?", "Spellbook open, %s?" },
+  WARLOCK = { "Your demons are restless, %s", "The Twisting Nether sends regards, %s", "Soul shards stocked, %s?" },
+  DRUID = { "Nature welcomes you back, %s", "Which form today, %s?", "The wilds missed you, %s" },
 }
+QR.greetingMemory = 15 -- recent greetings that won't come up again
 
 function QR.PickGreeting(result)
   local st = result and result.st or {}
@@ -396,6 +420,8 @@ function QR.PickGreeting(result)
   local hour = tonumber(date and date("%H") or 12) or 12
   if hour >= 5 and hour < 12 then add(G.morning, 2) elseif hour < 18 and hour >= 12 then add(G.afternoon, 2)
   elseif hour >= 18 and hour < 23 then add(G.evening, 2) else add(G.night, 2) end
+  local wday = tonumber(date and date("%w") or 3) or 3
+  if wday == 0 or wday == 6 then add(G.weekend) end
   add(G[st.faction or ""])
   local _, classFile = UnitClass and UnitClass("player")
   add(G[classFile or ""], 2)
@@ -406,13 +432,19 @@ function QR.PickGreeting(result)
   elseif xpMax > 0 and (st.rested or 0) / xpMax >= 0.5 then
     for _ = 1, 3 do pool[#pool + 1] = "Well rested, %s!" end
   end
-  local last = QuestRouteDB and QuestRouteDB.lastGreeting
-  local pick
-  for _ = 1, 6 do
-    pick = pool[math.random(#pool)]
-    if pick ~= last then break end
-  end
-  if QuestRouteDB then QuestRouteDB.lastGreeting = pick end
+  -- skip anything shown recently
+  QuestRouteDB = QuestRouteDB or {}
+  local recent = QuestRouteDB.recentGreetings or {}
+  local seen = {}
+  for _, g in ipairs(recent) do seen[g] = true end
+  local fresh = {}
+  for _, g in ipairs(pool) do if not seen[g] then fresh[#fresh + 1] = g end end
+  if #fresh == 0 then fresh = pool end
+  local pick = fresh[math.random(#fresh)]
+  table.insert(recent, 1, pick)
+  for i = #recent, QR.greetingMemory + 1, -1 do recent[i] = nil end
+  QuestRouteDB.recentGreetings = recent
+  QuestRouteDB.lastGreeting = nil
   return pick:format(name)
 end
 
