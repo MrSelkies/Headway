@@ -501,15 +501,32 @@ local function BuildMain()
   budgetBtn.text:SetPoint("CENTER", 0, 0)
   budgetBtn.text:SetText(QR.BudgetLabel())
   budgetBtn.SetText = function(self, t) self.text:SetText(t) end
+  local function chevron(btn)
+    local c = btn:CreateTexture(nil, "ARTWORK")
+    c:SetSize(9, 9); c:SetPoint("RIGHT", -4, 0)
+    c:SetTexture("Interface\\AddOns\\QuestRoute\\Media\\Icons\\chevron_down")
+    c:SetVertexColor(QR.Theme.dim[1], QR.Theme.dim[2], QR.Theme.dim[3])
+    btn.text:ClearAllPoints(); btn.text:SetPoint("CENTER", -5, 0)
+  end
+  budgetBtn:SetWidth(96)
+  chevron(budgetBtn)
   budgetBtn:SetScript("OnClick", function(self)
-    QR.CycleBudget()
-    self:SetText(QR.BudgetLabel())
-    Refresh()
+    GameTooltip:Hide()
+    local items = {}
+    for _, m in ipairs(QR.budgetSteps) do
+      items[#items + 1] = m == 0 and { value = 0, label = "Any time", desc = "The whole route." }
+        or { value = m, label = m .. " minutes", desc = "Keeps the stops with the most XP per minute that fit." }
+    end
+    QR.Dropdown(self, items, QR.Opt("budget") or 0, function(v)
+      QR.SetOpt("budget", v)
+      self:SetText(QR.BudgetLabel())
+      Refresh()
+    end, 230)
   end)
   budgetBtn:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
     GameTooltip:AddLine("Time budget")
-    GameTooltip:AddLine("Click to cycle: keeps the stops with the most XP per minute that fit.", 0.8, 0.8, 0.8, true)
+    GameTooltip:AddLine("How long you have: keeps the stops with the most XP per minute that fit.", 0.8, 0.8, 0.8, true)
     GameTooltip:Show()
   end)
   budgetBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -522,17 +539,24 @@ local function BuildMain()
   QR.SkinFlat(styleBtn, QR.Theme.bar, QR.Theme.cardBorder)
   styleBtn.text = styleBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   styleBtn.text:SetPoint("CENTER", 0, 0)
-  local STYLES = { "efficient", "chill", "group" }
+  local STYLES = {
+    { value = "efficient", label = "Efficient", desc = "The most XP for your time." },
+    { value = "chill", label = "Chill", desc = "Leaves out long grinds and hard quests; fewer pick-ups." },
+    { value = "group", label = "Group", desc = "Elite quests go on the route and dungeons rank higher." },
+  }
   local NAMES = { efficient = "Efficient", chill = "Chill", group = "Group" }
+  styleBtn:SetWidth(80)
   local function label() styleBtn.text:SetText(NAMES[QR.Opt("routeStyle") or "efficient"] or "Efficient") end
   styleBtn.Update = label
+  chevron(styleBtn)
   label()
-  styleBtn:SetScript("OnClick", function()
-    local cur, nextS = QR.Opt("routeStyle") or "efficient", "efficient"
-    for i, v in ipairs(STYLES) do if v == cur then nextS = STYLES[i % #STYLES + 1] end end
-    QR.SetOpt("routeStyle", nextS)
-    label()
-    QR.ClearRouteCache(); Refresh()
+  styleBtn:SetScript("OnClick", function(self)
+    GameTooltip:Hide()
+    QR.Dropdown(self, STYLES, QR.Opt("routeStyle") or "efficient", function(v)
+      QR.SetOpt("routeStyle", v)
+      label()
+      QR.ClearRouteCache(); Refresh()
+    end, 250)
   end)
   styleBtn:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")

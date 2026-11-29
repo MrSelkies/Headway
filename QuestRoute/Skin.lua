@@ -614,3 +614,83 @@ function QR.LayoutRows(view, rows, width, opts)
   for k = nc + 1, #view.cards do view.cards[k]:Hide() end
   return y
 end
+
+------------------------------------------------------------------------------------------
+-- Dropdown menu: a flat list under a button. items = { { value, label, desc } }.
+-- Click a choice to pick it; click elsewhere or press Escape to close.
+------------------------------------------------------------------------------------------
+
+local menu, catcher
+local function CloseMenu()
+  if menu then menu:Hide() end
+  if catcher then catcher:Hide() end
+end
+QR.CloseDropdown = CloseMenu
+
+local function BuildMenu()
+  catcher = CreateFrame("Button", nil, UIParent)
+  catcher:SetAllPoints(UIParent)
+  catcher:SetFrameStrata("DIALOG")
+  catcher:RegisterForClicks("AnyUp")
+  catcher:SetScript("OnClick", CloseMenu)
+  catcher:Hide()
+  menu = CreateFrame("Frame", "QuestRouteDropdown", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  menu:SetFrameStrata("FULLSCREEN_DIALOG")
+  menu:EnableMouse(true)
+  menu.rows = {}
+  menu:Hide()
+  tinsert(UISpecialFrames, "QuestRouteDropdown") -- Escape closes it
+  menu:SetScript("OnHide", function() if catcher then catcher:Hide() end end)
+end
+
+function QR.Dropdown(anchor, items, current, onSelect, width)
+  if not menu then BuildMenu() end
+  if menu:IsShown() and menu.anchor == anchor then CloseMenu() return end
+  QR.SkinFlat(menu, T.winBg, T.winBorder, 0.97)
+  menu.anchor = anchor
+  width = width or 210
+  local y = -5
+  for i, it in ipairs(items) do
+    local row = menu.rows[i]
+    if not row then
+      row = CreateFrame("Button", nil, menu)
+      row.hl = row:CreateTexture(nil, "BACKGROUND")
+      row.hl:SetAllPoints(); row.hl:SetColorTexture(1, 1, 1, 0.08); row.hl:Hide()
+      row.check = row:CreateTexture(nil, "ARTWORK")
+      row.check:SetSize(12, 12); row.check:SetPoint("TOPLEFT", 6, -5)
+      row.check:SetTexture(ICONS .. "check")
+      row.label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+      row.label:SetPoint("TOPLEFT", 24, -4); row.label:SetJustifyH("LEFT")
+      row.desc = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+      row.desc:SetPoint("TOPLEFT", row.label, "BOTTOMLEFT", 0, -1); row.desc:SetJustifyH("LEFT")
+      if row.desc.SetWordWrap then row.desc:SetWordWrap(true) end
+      row:SetScript("OnEnter", function(self) self.hl:Show() end)
+      row:SetScript("OnLeave", function(self) self.hl:Hide() end)
+      menu.rows[i] = row
+    end
+    row:ClearAllPoints()
+    row:SetPoint("TOPLEFT", menu, "TOPLEFT", 4, y)
+    row.label:SetText(it.label)
+    row.desc:SetWidth(width - 34)
+    row.desc:SetText(it.desc or "")
+    local selected = it.value == current
+    row.check:SetShown(selected)
+    row.check:SetVertexColor(T.gold[1], T.gold[2], T.gold[3])
+    if selected then row.label:SetTextColor(T.gold[1], T.gold[2], T.gold[3]) else row.label:SetTextColor(T.text[1], T.text[2], T.text[3]) end
+    local h = 20 + ((it.desc and it.desc ~= "") and ((row.desc:GetStringHeight() or 11) + 2) or 0)
+    row:SetSize(width - 8, h)
+    local value = it.value
+    row:SetScript("OnClick", function() CloseMenu(); onSelect(value) end)
+    row:Show()
+    y = y - h
+  end
+  for i = #items + 1, #menu.rows do menu.rows[i]:Hide() end
+  menu:SetSize(width, -y + 5)
+  local as = anchor.GetEffectiveScale and anchor:GetEffectiveScale() or 1
+  local ps = UIParent.GetEffectiveScale and UIParent:GetEffectiveScale() or 1
+  menu:SetScale((as or 1) / ((ps and ps > 0) and ps or 1))
+  menu:ClearAllPoints()
+  menu:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -3)
+  catcher:Show()
+  menu:Show()
+end

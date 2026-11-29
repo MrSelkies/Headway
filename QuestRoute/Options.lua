@@ -136,10 +136,10 @@ local function Cycle(parent, key, text, x, y, values, labels)
     local v = QR.Opt(key)
     for i, val in ipairs(values) do if val == v then b:SetText(labels[i]) end end
   end
-  b:SetScript("OnClick", function()
-    local v, nextV = QR.Opt(key), values[1]
-    for i, val in ipairs(values) do if val == v then nextV = values[i % #values + 1] end end
-    QR.SetOpt(key, nextV); show()
+  b:SetScript("OnClick", function(self)
+    local items = {}
+    for i, val in ipairs(values) do items[i] = { value = val, label = labels[i] } end
+    QR.Dropdown(self, items, QR.Opt(key), function(v) QR.SetOpt(key, v); show() end, 150)
   end)
   controls[#controls + 1] = show
 end
