@@ -185,7 +185,7 @@ function QR.OnAreaChanged()
   local what, time = QR.TownErrands(p)
   if not what then return end
   lastTownToast[town] = now
-  QR.ShowToast("While you're in " .. town, what .. "  (~" .. QR.FormatTime(time) .. ")", "pin", QR.Theme.gold)
+  QR.ShowToast("While you're in " .. town, what .. "  (~" .. QR.FormatTime(time) .. ")", "pin", QR.Theme.gold, "town")
 end
 
 ------------------------------------------------------------------------------------------
@@ -229,7 +229,7 @@ function QR.MaybeShowGoal(result)
   end
   local t = result.travel and result.travel.routeTime or 0
   local all = #stops .. " stop" .. (#stops == 1 and "" or "s") .. (t > 0 and (", ~" .. QR.FormatTime(t)) or "")
-  QR.ShowToast("Today's route", sub and (sub .. "  -  full route: " .. all) or all, "star", QR.Theme.gold)
+  QR.ShowToast("Today's route", sub and (sub .. "\nFull route: " .. all) or all, "star", QR.Theme.gold, "goal")
 end
 
 -- When you rest in an inn or a city after a while: how the session went.
@@ -245,7 +245,7 @@ function QR.MaybeShowRecap()
   if sum.stops > 0 then parts[#parts + 1] = sum.stops .. " stops" end
   parts[#parts + 1] = QR.FormatTime(sum.time)
   QR.ShowToast("Session so far", table.concat(parts, "  -  ") ..
-    (sum.best and ("\nBest stop: " .. sum.best.name .. " (+" .. QR.FormatNumber(sum.best.xp) .. " xp)") or ""), "trend", QR.Theme.gold)
+    (sum.best and ("\nBest stop: " .. sum.best.name .. " (+" .. QR.FormatNumber(sum.best.xp) .. " xp)") or ""), "trend", QR.Theme.gold, "recap")
 end
 
 ------------------------------------------------------------------------------------------
@@ -276,7 +276,7 @@ function QR.ApplyAccent()
   T.gold[1], T.gold[2], T.gold[3] = a[1], a[2], a[3]
   T.winBorder[1], T.winBorder[2], T.winBorder[3] = a[1] * 0.58, a[2] * 0.58, a[3] * 0.58
   T.cardBorder[1], T.cardBorder[2], T.cardBorder[3] = a[1] * 0.36, a[2] * 0.36, a[3] * 0.36
-  for _, name in ipairs({ "QuestRouteFrame", "QuestRouteCompact", "QuestRouteOptions", "QuestRouteAlts", "QuestRouteCopy", "QuestRouteToast" }) do
+  for _, name in ipairs({ "QuestRouteFrame", "QuestRouteCompact", "QuestRouteOptions", "QuestRouteAlts", "QuestRouteCopy" }) do
     local f = _G[name]
     if f and f.SetBackdropBorderColor then f:SetBackdropBorderColor(T.winBorder[1], T.winBorder[2], T.winBorder[3], 1) end
   end

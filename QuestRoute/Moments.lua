@@ -12,51 +12,87 @@ local ICONS = "Interface\\AddOns\\QuestRoute\\Media\\Icons\\"
 -- Toast
 ------------------------------------------------------------------------------------------
 
-local toast
-local function BuildToast()
-  toast = CreateFrame("Frame", "QuestRouteToast", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  toast:SetSize(300, 50)
-  toast:SetPoint("TOP", UIParent, "TOP", 0, -150)
-  toast:SetFrameStrata("HIGH")
-  local T = QR.Theme
-  QR.SkinFlat(toast, T.winBg, T.winBorder, 0.92)
-  toast.icon = toast:CreateTexture(nil, "ARTWORK")
-  toast.icon:SetSize(26, 26)
-  toast.icon:SetPoint("LEFT", 12, 0)
-  toast.title = toast:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-  toast.title:SetPoint("TOPLEFT", toast.icon, "TOPRIGHT", 10, 1)
-  toast.title:SetJustifyH("LEFT")
-  toast.sub = toast:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  toast.sub:SetPoint("TOPLEFT", toast.title, "BOTTOMLEFT", 0, -3)
-  toast.sub:SetJustifyH("LEFT")
-  toast:Hide()
-  toast:SetScript("OnUpdate", function(self, dt)
-    self.t = (self.t or 0) + (dt or 0)
-    local t = self.t
-    if t < 0.25 then self:SetAlpha(t / 0.25)
-    elseif t < 3.4 then self:SetAlpha(1)
-    elseif t < 4.0 then self:SetAlpha(1 - (t - 3.4) / 0.6)
-    else self:Hide() end
-  end)
+-- How long each kind of toast stays up (seconds). Hovering a toast pauses it; X closes it.
+QR.toastTimes = { goal = 45, recap = 45, town = 30, level = 15, stop = 10, default = 12 }
+local MAX_TOASTS = 3
+local toasts = {} -- visible, newest first
+local pool = {}
+
+local function Restack()
+  for i, f in ipairs(toasts) do
+    f:ClearAllPoints()
+    f:SetPoint("TOP", UIParent, "TOP", 0, -150 - (i - 1) * 58)
+  end
 end
 
-function QR.ShowToast(title, sub, iconKey, color)
+local function Close(f)
+  f:Hide()
+  for i, x in ipairs(toasts) do if x == f then table.remove(toasts, i) break end end
+  pool[#pool + 1] = f
+  Restack()
+end
+
+local function NewToast()
+  local f = table.remove(pool)
+  if f then return f end
+  f = CreateFrame("Frame", nil, UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  f:SetSize(300, 52)
+  f:SetFrameStrata("HIGH")
+  f:EnableMouse(true)
+  local T = QR.Theme
+  QR.SkinFlat(f, T.winBg, T.winBorder, 0.94)
+  f.icon = f:CreateTexture(nil, "ARTWORK")
+  f.icon:SetSize(26, 26)
+  f.icon:SetPoint("LEFT", 12, 0)
+  f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  f.title:SetPoint("TOPLEFT", f.icon, "TOPRIGHT", 10, 2)
+  f.title:SetJustifyH("LEFT")
+  f.sub = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  f.sub:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -3)
+  f.sub:SetJustifyH("LEFT")
+  f.close = QR.IconButton(f, "close", "Close", function() Close(f) end, 12)
+  f.close:SetPoint("TOPRIGHT", -6, -6)
+  f:SetScript("OnEnter", function(self) self.hover = true end)
+  f:SetScript("OnLeave", function(self) self.hover = false end)
+  f:SetScript("OnUpdate", function(self, dt)
+    -- the first frame after a loading screen can report several seconds at once: don't count that
+    dt = math.min(dt or 0, 0.1)
+    if self.hover then self:SetAlpha(1) return end
+    self.t = (self.t or 0) + dt
+    local t, life = self.t, self.life or 12
+    if t < 0.25 then self:SetAlpha(t / 0.25)
+    elseif t < life - 0.8 then self:SetAlpha(1)
+    elseif t < life then self:SetAlpha((life - t) / 0.8)
+    else Close(self) end
+  end)
+  return f
+end
+
+-- kind: "goal", "recap", "town", "level", "stop" (sets how long it stays up)
+function QR.ShowToast(title, sub, iconKey, color, kind)
   if QR.Opt and QR.Opt("showToasts") == false then return end
-  if not toast then BuildToast() end
-  toast.title:SetText(title or "")
-  toast.sub:SetText(sub or "")
-  toast.icon:SetTexture(ICONS .. (iconKey or "check"))
+  if #toasts >= MAX_TOASTS then Close(toasts[#toasts]) end
+  local f = NewToast()
+  f.title:SetText(title or "")
+  f.sub:SetText(sub or "")
+  f.icon:SetTexture(ICONS .. (iconKey or "check"))
   local c = color or QR.Theme.gold
-  toast.icon:SetVertexColor(c[1], c[2], c[3])
-  local w = math.max(toast.title:GetStringWidth() or 0, toast.sub:GetStringWidth() or 0)
-  toast:SetWidth(math.max(220, math.min(460, w + 64)))
-  toast.t = 0
-  toast:SetAlpha(0)
-  toast:Show()
+  f.icon:SetVertexColor(c[1], c[2], c[3])
+  local w = math.max(f.title:GetStringWidth() or 0, f.sub:GetStringWidth() or 0)
+  f:SetWidth(math.max(240, math.min(480, w + 80)))
+  local lines = select(2, (sub or ""):gsub("\n", "\n")) + 1
+  f:SetHeight(36 + 14 * lines)
+  f.life = QR.toastTimes[kind or "default"] or QR.toastTimes.default
+  f.t, f.hover = 0, false
+  f:SetAlpha(0)
+  f:Show()
+  table.insert(toasts, 1, f)
+  Restack()
   if QR.Opt and QR.Opt("toastSound") then
     local kit = SOUNDKIT and (SOUNDKIT.IG_QUEST_LIST_COMPLETE or SOUNDKIT.IG_QUEST_LOG_OPEN)
     if kit and PlaySound then pcall(PlaySound, kit) end
   end
+  return f
 end
 
 ------------------------------------------------------------------------------------------
@@ -171,7 +207,7 @@ function QR.CheckProgress(result)
       end
     end
     if not sub then sub = first and ("Next: " .. StopName(first)) or "Route complete" end
-    QR.ShowToast(title, sub, "check", QR.Theme.gold)
+    QR.ShowToast(title, sub, "check", QR.Theme.gold, "stop")
     watching = nil
     -- the window was drawn from this plan a moment ago: bring the route card's count up to date
     local done, n = QR.session.stopsDone, #stops
@@ -204,5 +240,5 @@ function QR.OnLevelUp(level)
     local n = QR.last and QR.last.route and #QR.last.route.stops or 0
     sub = n > 0 and ("Route continues: " .. n .. " stop" .. (n == 1 and "" or "s")) or "Nice work"
   end
-  QR.ShowToast("Level " .. level .. "!", sub, "star", QR.Theme.gold)
+  QR.ShowToast("Level " .. level .. "!", sub, "star", QR.Theme.gold, "level")
 end
