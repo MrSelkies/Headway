@@ -800,7 +800,7 @@ events:SetScript("OnEvent", function(_, event, ...)
         if QR.ClearPickupCache then QR.ClearPickupCache() end
         if QR.BuildDungeonIndex then pcall(QR.BuildDungeonIndex, RequestRefresh) end
         if QR.BuildRewardIndex then pcall(QR.BuildRewardIndex, RequestRefresh) end
-        if QR.BuildChainIndex then pcall(QR.BuildChainIndex, function() QR.ClearCache(); RequestRefresh() end) end
+        if QR.BuildChainIndex then pcall(QR.BuildChainIndex, function() QR.ClearCache(); if QR.ClearZoneCache then QR.ClearZoneCache() end; RequestRefresh() end) end
         RequestRefresh()
         pcall(QR.PartyRequest)
       end)

@@ -60,9 +60,23 @@ function QR.QuestForMe(qid)
   if not (npcs and next(npcs)) then return true end
   for _, npc in pairs(npcs) do
     local fr = QR.dbGet("Npc", npc, "friendlyToFaction")
-    if fr == nil or fr == "AH" or fr == myFaction then return true end
+    if fr == "AH" or fr == myFaction then return true end -- (QuestieDB: nil means hostile to both)
   end
   return false
+end
+
+function QR.IsEnemyZone(area)
+  local e = QR.zoneFaction and QR.zoneFaction[area]
+  if not (e and myFaction) then
+    if myFaction == nil and UnitFactionGroup then
+      local f = UnitFactionGroup("player")
+      myFaction = f == "Alliance" and "A" or f == "Horde" and "H" or false
+    end
+    if not (e and myFaction) then return false end
+  end
+  local mine = e[myFaction] or 0
+  local other = e[myFaction == "A" and "H" or "A"] or 0
+  return other >= 5 and other > 3 * mine
 end
 
 local function Done(qid)
@@ -80,11 +94,22 @@ function QR.BuildChainIndex(onDone)
   building = true
   local list = {}
   for _, id in pairs(ids) do list[#list + 1] = id end
-  local idx, map = 1, {}
+  local idx, map, zoneFac = 1, {}, {}
   local function step()
     local stop = math.min(idx + 800, #list)
     for i = idx, stop do
       local id = list[i]
+      local z = QR.dbGet("Quest", id, "zoneOrSort")
+      if type(z) == "number" and z > 0 then
+        local sb = QR.dbGet("Quest", id, "startedBy")
+        local npc = type(sb) == "table" and sb[1] and sb[1][1]
+        local fr = npc and QR.dbGet("Npc", npc, "friendlyToFaction")
+        if fr == "A" or fr == "H" then
+          local e = zoneFac[z] or { A = 0, H = 0 }
+          zoneFac[z] = e
+          e[fr] = e[fr] + 1
+        end
+      end
       for _, key in ipairs({ "preQuestSingle", "preQuestGroup" }) do
         local pre = QR.dbGet("Quest", id, key)
         if type(pre) == "table" then
@@ -101,6 +126,7 @@ function QR.BuildChainIndex(onDone)
       C_Timer.After(0, step)
     else
       unlocks, building = map, false
+      QR.zoneFaction = zoneFac
       cache = {}
       if onDone then onDone() end
     end

@@ -27,6 +27,8 @@ local function ZoneOf(qid)
   return z
 end
 
+local function Enemy(z) return QR.IsEnemyZone and QR.IsEnemyZone(z) end
+
 local cached, cachedAt, cachedKey
 function QR.ZoneAdvice(st)
   local now = GetTime and GetTime() or 0
@@ -63,7 +65,7 @@ function QR.ZoneAdvice(st)
       if ql and ql > 0 and req <= st.level then
         local color = QR.Difficulty(ql, st.level)
         local z = ZoneOf(qid)
-        if z and color ~= "gray" and color ~= "red" then bump(z, color, false) end
+        if z and color ~= "gray" and color ~= "red" and not Enemy(z) then bump(z, color, false) end
       end
     end
   end
@@ -81,7 +83,7 @@ function QR.ZoneAdvice(st)
 
   local list = {}
   for _, e in pairs(zones) do
-    if e.name and e ~= current and e.score >= rules.minNext and not (QR.cities and QR.cities[e.uiMap]) then
+    if e.name and e ~= current and e.score >= rules.minNext and not (QR.cities and QR.cities[e.uiMap]) and not Enemy(e.area) then
       list[#list + 1] = e
     end
   end
