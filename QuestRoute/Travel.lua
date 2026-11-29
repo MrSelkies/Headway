@@ -1,0 +1,362 @@
+-- Quest Route: travel. Learns where your hearth and flight paths are (by watching, never by
+-- acting), then compares walking, flying and hearthing for each leg of the route.
+
+local _, ns = ...
+local QR = ns.QR
+local Dist = QR.Dist
+local floor = math.floor
+
+QR.travel = {
+  flightSpeed = 33,     -- yards/second on a flight path (rough average)
+  flightDetour = 1.25,  -- flight paths aren't straight lines
+  flightOverhead = 20,  -- seconds: talking to the flight master, take-off, landing
+  hearthCast = 10,      -- seconds
+  minSaving = 60,       -- seconds: only suggest flying/hearthing when it saves this much...
+  minSavingPct = 0.2,   -- ...and this fraction of the walking time
+  hearthItem = 6948,
+  hearthCooldown = 3600, -- seconds; replaced by the real cooldown once it's seen
+}
+
+local function CharDB()
+  QuestRouteCharDB = QuestRouteCharDB or {}
+  QuestRouteCharDB.taxi = QuestRouteCharDB.taxi or {}
+  QuestRouteCharDB.deaths = QuestRouteCharDB.deaths or {}
+  return QuestRouteCharDB
+end
+QR.CharDB = CharDB
+
+-- Running speed in yards/second. Riding unlocks at 40 and gets faster at 60 in Forever.
+function QR.TravelSpeed(level)
+  if level >= 60 then return 14 end
+  if level >= 40 then return 11.2 end
+  return 7
+end
+
+local function Snapshot()
+  local p = QR.PlayerPosition()
+  if p and p.x then
+    return { cont = p.cont, x = p.x, y = p.y, uiMap = p.mapID, zx = p.zx, zy = p.zy }
+  end
+  return nil
+end
+
+------------------------------------------------------------------------------------------
+-- Learning: hearth
+------------------------------------------------------------------------------------------
+
+local function Normalize(name)
+  name = (name or ""):lower()
+  name = name:gsub("^the ", "")
+  return name
+end
+
+-- Called on HEARTHSTONE_BOUND and whenever you're standing in the town your hearth is set to.
+function QR.LearnHearth(force)
+  local bind = GetBindLocation and GetBindLocation()
+  if not bind or bind == "" then return end
+  local db = CharDB()
+  local here = Snapshot()
+  if not here then return end
+  local zone = GetZoneText and GetZoneText() or ""
+  local sub = GetSubZoneText and GetSubZoneText() or ""
+  local mini = GetMinimapZoneText and GetMinimapZoneText() or ""
+  local inTown = sub == bind or mini == bind or zone == bind
+  if force or inTown then
+    if force or not (db.hearth and db.hearth.name == bind and db.hearth.exact) then
+      here.name, here.exact = bind, true
+      db.hearth = here
+    end
+  end
+end
+
+function QR.HearthLocation()
+  local bind = GetBindLocation and GetBindLocation()
+  if not bind or bind == "" then return nil end
+  local db = CharDB()
+  if db.hearth and db.hearth.name == bind then return db.hearth end
+  -- Fallback: a known flight path named after the same town ("Crossroads, The Barrens").
+  local want = Normalize(bind)
+  for name, pos in pairs(db.taxi) do
+    local town = Normalize(name:match("^([^,]+)") or name)
+    if town == want then
+      local guess = { cont = pos.cont, x = pos.x, y = pos.y, uiMap = pos.uiMap, zx = pos.zx, zy = pos.zy }
+      guess.name, guess.approx = bind, true
+      return guess
+    end
+  end
+  return nil
+end
+
+function QR.HearthStatus()
+  local id = QR.travel.hearthItem
+  local count = 1
+  if C_Item and C_Item.GetItemCount then
+    count = C_Item.GetItemCount(id) or 0
+  elseif GetItemCount then
+    count = GetItemCount(id) or 0
+  end
+  if count == 0 then return { have = false } end
+  local start, duration
+  if C_Container and C_Container.GetItemCooldown then
+    start, duration = C_Container.GetItemCooldown(id)
+  elseif GetItemCooldown then
+    start, duration = GetItemCooldown(id)
+  end
+  local remaining = 0
+  if start and duration and duration > 1.5 and GetTime then
+    remaining = math.max(0, start + duration - GetTime())
+    if duration >= 300 then CharDB().hearthCooldown = duration end
+  end
+  return { have = true, remaining = remaining, ready = remaining <= 0 }
+end
+
+------------------------------------------------------------------------------------------
+-- Learning: flight paths
+------------------------------------------------------------------------------------------
+
+local function RecordTaxi(name, pos, exact)
+  if not (name and pos and pos.x) then return end
+  local db = CharDB()
+  local old = db.taxi[name]
+  if old and old.exact and not exact then return end
+  db.taxi[name] = { cont = pos.cont, x = pos.x, y = pos.y, uiMap = pos.uiMap, zx = pos.zx, zy = pos.zy, exact = exact or nil }
+end
+
+-- TAXIMAP_OPENED: you're standing at a flight master, so the flight map lists what you know.
+function QR.LearnTaxiMap()
+  local here = Snapshot()
+  local mapID = GetTaxiMapID and GetTaxiMapID()
+  local learned = false
+  if C_TaxiMap and C_TaxiMap.GetAllTaxiNodes and mapID then
+    local ok, nodes = pcall(C_TaxiMap.GetAllTaxiNodes, mapID)
+    if ok and type(nodes) == "table" then
+      local unreachable = Enum and Enum.FlightPathState and Enum.FlightPathState.Unreachable or 2
+      local current = Enum and Enum.FlightPathState and Enum.FlightPathState.Current or 0
+      for _, node in ipairs(nodes) do
+        if node.name and node.state ~= unreachable then
+          if node.state == current and here then
+            RecordTaxi(node.name, here, true)
+          elseif node.position then
+            local cont, wx, wy = QR.ToWorld(mapID, node.position.x, node.position.y)
+            RecordTaxi(node.name, { cont = cont, x = wx, y = wy }, false)
+          end
+          learned = true
+        end
+      end
+    end
+  end
+  if NumTaxiNodes and TaxiNodeName and TaxiNodeGetType then
+    for i = 1, (NumTaxiNodes() or 0) do
+      local name, kind = TaxiNodeName(i), TaxiNodeGetType(i)
+      if kind == "CURRENT" and here then
+        RecordTaxi(name, here, true)
+      elseif kind ~= "NONE" and not learned and mapID and TaxiNodePosition then
+        local x, y = TaxiNodePosition(i)
+        if x and y then
+          local cont, wx, wy = QR.ToWorld(mapID, x, y)
+          RecordTaxi(name, { cont = cont, x = wx, y = wy }, false)
+        end
+      end
+    end
+  end
+end
+
+-- Remember where a flight is going, so the landing spot can be recorded exactly.
+QR.pendingTaxi = nil
+function QR.OnTakeTaxiNode(index)
+  if TaxiNodeName then QR.pendingTaxi = TaxiNodeName(index) end
+end
+function QR.OnLanded()
+  if QR.pendingTaxi and not (UnitOnTaxi and UnitOnTaxi("player")) then
+    local here = Snapshot()
+    if here then RecordTaxi(QR.pendingTaxi, here, true) end
+    QR.pendingTaxi = nil
+  end
+end
+
+function QR.KnownTaxi()
+  local list = {}
+  for name, pos in pairs(CharDB().taxi) do
+    list[#list + 1] = { name = name, cont = pos.cont, x = pos.x, y = pos.y, uiMap = pos.uiMap, exact = pos.exact }
+  end
+  table.sort(list, function(a, b) return a.name < b.name end)
+  return list
+end
+
+------------------------------------------------------------------------------------------
+-- Deaths (one of the signals for the gear verdict)
+------------------------------------------------------------------------------------------
+
+function QR.RecordDeath()
+  local db = CharDB()
+  local now = time and time() or 0
+  db.deaths[#db.deaths + 1] = now
+  while #db.deaths > 20 do table.remove(db.deaths, 1) end
+end
+
+function QR.RecentDeaths(seconds)
+  local now = time and time() or 0
+  local n = 0
+  for _, t in ipairs(CharDB().deaths) do
+    if now - t <= seconds then n = n + 1 end
+  end
+  return n
+end
+
+------------------------------------------------------------------------------------------
+-- Advice per leg
+------------------------------------------------------------------------------------------
+
+local function Nearest(list, p)
+  local best, bd
+  for _, n in ipairs(list) do
+    if n.cont == p.cont then
+      local d = Dist(n, p)
+      if d and (not bd or d < bd) then best, bd = n, d end
+    end
+  end
+  return best, bd
+end
+
+local function FlightTime(a, b)
+  local d = QR.StraightDist(a, b) or 0 -- flights go over city walls
+  return d * QR.travel.flightDetour / QR.travel.flightSpeed + QR.travel.flightOverhead
+end
+
+function QR.FormatTime(sec)
+  sec = sec or 0
+  if sec < 60 then return "<1 min" end
+  local m = floor(sec / 60 + 0.5)
+  if m < 60 then return string.format("%d min", m) end
+  local h, mm = floor(m / 60), m % 60
+  return mm > 0 and string.format("%d h %d min", h, mm) or string.format("%d h", h)
+end
+
+
+local function WorthIt(walk, t)
+  local saving = walk - t
+  return saving >= QR.travel.minSaving and saving >= walk * QR.travel.minSavingPct
+end
+
+-- Rough time spent at a stop, so the plan knows when your hearth will be back.
+local function ObjectiveLeft(o)
+  local have, need = o.have, o.need
+  if not need then
+    local h, n = (o.text or ""):match("(%d+)%s*/%s*(%d+)")
+    have, need = tonumber(h), tonumber(n)
+  end
+  need = need or 1
+  return math.max(0, need - (have or 0)), need
+end
+
+function QR.StopWorkTime(s)
+  if s.kind == "ah" then return 180 end
+  if s.kind then return 45 end
+  local total = 0
+  for _, it in ipairs(s.items or {}) do
+    local q = it.q or {}
+    if q.bucket == "turnin" or q.pickup or q.complete then
+      total = total + 20
+    else
+      local t = 45
+      for _, o in ipairs(q.objectives or {}) do
+        if not o.finished then
+          local left, need = ObjectiveLeft(o)
+          t = t + (need > 1 and left * 25 or 90)
+        end
+      end
+      total = total + t
+    end
+  end
+  return total
+end
+
+-- Fills stop.leg and stop.travel for every stop on the route, in order.
+-- The hearth is planned across the whole route: it can be used more than once when the route
+-- runs longer than its cooldown, and it waits for the leg where it saves the most.
+function QR.AdviseLegs(stops, st)
+  local speed = QR.TravelSpeed(st.level)
+  local taxi = QR.KnownTaxi()
+  local hearth = QR.HearthLocation()
+  local hs = QR.HearthStatus()
+  local cooldown = (CharDB().hearthCooldown or QR.travel.hearthCooldown)
+  local cur = (st.player and st.player.x) and st.player or nil
+
+  local clock = 0          -- estimated seconds from now when each leg starts
+  local candidates = {}    -- legs where the hearth would help
+  for _, s in ipairs(stops) do
+    s.leg, s.travel = nil, nil
+    if cur and cur.x and s.x then
+      local d = Dist(cur, s)
+      s.leg = d
+      local walk = d / speed
+      local best = { mode = "walk", time = walk }
+
+      if cur.cont == s.cont and #taxi >= 2 then
+        local fa, da = Nearest(taxi, cur)
+        local fb, db = Nearest(taxi, s)
+        if fa and fb and fa ~= fb then
+          local t = da / speed + FlightTime(fa, fb) + db / speed
+          if t < best.time and WorthIt(walk, t) then
+            best = { mode = "fly", time = t, from = fa.name, to = fb.name, after = db }
+          end
+        end
+      end
+      best.walkTime = walk
+      s.travel = best
+
+      if hearth and hs.have and hearth.cont == s.cont then
+        local dh = Dist(hearth, s)
+        local opt = { mode = "hearth", time = QR.travel.hearthCast + dh / speed, after = dh, walkTime = walk }
+        if #taxi >= 2 then
+          local fa, da = Nearest(taxi, hearth)
+          local fb, db = Nearest(taxi, s)
+          if fa and fb and fa ~= fb then
+            local t2 = QR.travel.hearthCast + da / speed + FlightTime(fa, fb) + db / speed
+            if t2 < opt.time then
+              opt = { mode = "hearth+fly", time = t2, from = fa.name, to = fb.name, after = db, walkTime = walk }
+            end
+          end
+        end
+        if opt.time < best.time and WorthIt(best.time, opt.time) then
+          candidates[#candidates + 1] = { stop = s, at = clock, saving = best.time - opt.time, opt = opt }
+        end
+      end
+      clock = clock + best.time
+    end
+    s.eta = clock
+    clock = clock + QR.StopWorkTime(s)
+    if s.x then cur = s end
+  end
+
+  -- Pick the set of legs that saves the most in total, with a full cooldown between uses.
+  -- (Each use also brings the following legs forward by the time it saves.)
+  local n = #candidates
+  local best, take = {}, {}
+  best[n + 1] = 0
+  for i = n, 1, -1 do
+    local c = candidates[i]
+    local skip = best[i + 1]
+    local use = -1
+    if c.at >= (hs.remaining or 0) then
+      local j = i + 1
+      while j <= n and candidates[j].at - c.saving < c.at + cooldown do j = j + 1 end
+      use = c.saving + best[j]
+      c.next = j
+    end
+    if use > skip then best[i], take[i] = use, true else best[i], take[i] = skip, false end
+  end
+  local uses, i = 0, 1
+  while i <= n do
+    if take[i] then
+      candidates[i].stop.travel = candidates[i].opt
+      uses = uses + 1
+      i = candidates[i].next
+    else
+      i = i + 1
+    end
+  end
+
+  return { hearth = hearth, hearthStatus = hs, taxiCount = #taxi, speed = speed, bind = st.bind,
+    hearthUses = uses, routeTime = clock }
+end

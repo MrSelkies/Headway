@@ -1,0 +1,24 @@
+## Interface: 16001
+## Title: Quest Route
+## Notes: Suggests a leveling route from your quest log, level, location and gear, with travel and gear advice. Read-only: it never acts for you. /qr
+## Author: Sam (built with Claude)
+## Version: 2.2.0
+## OptionalDeps: Questie, QuestieDB, TomTom
+## SavedVariables: QuestRouteDB
+## SavedVariablesPerCharacter: QuestRouteCharDB
+
+Core.lua
+Options.lua
+XP.lua
+Travel.lua
+Gear.lua
+Services.lua
+Pickup.lua
+Dungeon.lua
+Abandon.lua
+Party.lua
+Alts.lua
+Render.lua
+Arrow.lua
+UI.lua
+Minimap.lua

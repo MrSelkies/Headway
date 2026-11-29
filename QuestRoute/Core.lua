@@ -1,0 +1,896 @@
+-- Quest Route: core logic.
+-- Read-only by design: it reads your quest log, level, position, gear and Questie's
+-- quest database, and turns them into a suggested order. It never moves your character,
+-- clicks, casts, accepts or turns in quests, or talks to anything outside the game.
+
+local _, ns = ...
+ns = ns or {}
+local QR = {}
+ns.QR = QR
+QuestRouteCore = QR -- global so `/dump QuestRouteCore` works for troubleshooting
+
+local floor, sqrt, max = math.floor, math.sqrt, math.max
+local tinsert, tremove, tsort = table.insert, table.remove, table.sort
+
+QR.config = {
+  clusterRadius = 350,     -- yards: quests whose spots are this close share one stop
+  spotRadius = 300,        -- yards: spawns this close to the nearest one form "the spot"
+  baseDistance = 300,      -- yards added to every leg, so value matters as well as distance
+  continentPenalty = 8000, -- yard-equivalent cost of changing continent
+  farLeg = 2000,           -- yards: legs longer than this get a "hearth or fly" hint
+  maxPoints = 80,          -- spawn points sampled per quest
+  maxDropSources = 10,     -- NPCs/objects sampled per dropped item
+  urgency = 1.0,           -- how strongly nearby stops are pulled to the front of the route
+  detourLimit = 2500,      -- yards: a stop adding more than this to the trip...
+  detourMinValue = 2.0,    -- ...and worth less than this is listed as out of the way
+}
+
+------------------------------------------------------------------------------------------
+-- Small helpers
+------------------------------------------------------------------------------------------
+
+local function lower(s) return type(s) == "string" and s:lower() or "" end
+
+local function LQ() return rawget(_G, "LibQuestieDB") end
+
+local function dbGet(kind, id, key)
+  local L = LQ()
+  local entity = L and L[kind]
+  if not (entity and entity.Get and id) then return nil end
+  local ok, v = pcall(entity.Get, id, key)
+  if ok then return v end
+  return nil
+end
+
+local function ZoneDB()
+  local loader = rawget(_G, "QuestieLoader")
+  if not (loader and loader.ImportModule) then return nil end
+  local ok, mod = pcall(loader.ImportModule, loader, "ZoneDB")
+  if ok then return mod end
+  return nil
+end
+
+local uiMapCache = {}
+local function UiMapForArea(areaId)
+  if not areaId then return nil end
+  local cached = uiMapCache[areaId]
+  if cached then return cached end
+  local z = ZoneDB()
+  if z and z.GetUiMapIdByAreaId then
+    local ok, id = pcall(z.GetUiMapIdByAreaId, z, areaId)
+    if ok and type(id) == "number" and id > 0 then
+      uiMapCache[areaId] = id -- failures are not cached: ZoneDB may simply not be ready yet
+      return id
+    end
+  end
+  return nil
+end
+
+local function IsDungeonArea(areaId)
+  local z = ZoneDB()
+  if z and z.IsDungeonZone then
+    local ok, r = pcall(z.IsDungeonZone, areaId)
+    return ok and r and true or false
+  end
+  return false
+end
+
+local function ToWorld(uiMap, x, y) -- x, y in 0..1
+  if not (uiMap and C_Map and C_Map.GetWorldPosFromMapPos and CreateVector2D) then return nil end
+  local ok, cont, pos = pcall(C_Map.GetWorldPosFromMapPos, uiMap, CreateVector2D(x, y))
+  if ok and cont and pos and pos.x then return cont, pos.x, pos.y end
+  return nil
+end
+
+local mapNames = {}
+function QR.MapName(uiMap)
+  if not uiMap then return nil end
+  if mapNames[uiMap] then return mapNames[uiMap] end
+  if C_Map and C_Map.GetMapInfo then
+    local ok, info = pcall(C_Map.GetMapInfo, uiMap)
+    if ok and info and info.name then
+      mapNames[uiMap] = info.name
+      return info.name
+    end
+  end
+  return nil
+end
+
+local function Straight(a, b)
+  local dx, dy = a.x - b.x, a.y - b.y
+  return sqrt(dx * dx + dy * dy)
+end
+
+------------------------------------------------------------------------------------------
+-- Capital cities: you can only walk in and out through their gates and elevators, so a
+-- trip that leaves or enters one is measured through the nearest exit.
+-- Exits are learned by watching you cross the city edge (see QR.TrackCityExits); the
+-- seeds below are rough starting points that learned exits replace.
+------------------------------------------------------------------------------------------
+
+QR.cities = {
+  [1454] = "Orgrimmar", [1456] = "Thunder Bluff", [1458] = "Undercity",
+  [1453] = "Stormwind City", [1455] = "Ironforge", [1457] = "Darnassus",
+}
+QR.cityExitSeeds = {
+  [1454] = { { uiMap = 1454, zx = 49, zy = 93 } }, -- Orgrimmar main gate (approximate)
+}
+QR.cityUnknownExitPenalty = 250 -- yards, for a city whose exits haven't been seen yet
+
+local cityBounds, seedExits = {}, {}
+local function Bounds(city)
+  local b = cityBounds[city]
+  if b == nil then
+    b = false
+    local c1, x1, y1 = ToWorld(city, 0, 0)
+    local c2, x2, y2 = ToWorld(city, 1, 1)
+    if c1 and c2 and c1 == c2 then
+      b = { cont = c1, x1 = math.min(x1, x2), x2 = math.max(x1, x2), y1 = math.min(y1, y2), y2 = math.max(y1, y2) }
+    end
+    cityBounds[city] = b
+  end
+  return b or nil
+end
+
+local function MapKind(uiMap)
+  if not (C_Map and C_Map.GetMapInfo) then return nil end
+  local ok, info = pcall(C_Map.GetMapInfo, uiMap)
+  return ok and info and info.mapType or nil
+end
+
+-- Which capital a point is in, or false.
+local function CityOf(p)
+  if p.qrCity ~= nil then return p.qrCity end
+  local m = p.uiMap or p.mapID
+  local city = false
+  if m and QR.cities[m] then
+    city = m
+  elseif not m or (MapKind(m) or 3) <= 2 then
+    -- No zone map (flight paths, for example): check the city's area on the world map.
+    for id in pairs(QR.cities) do
+      local b = Bounds(id)
+      if b and b.cont == p.cont and p.x >= b.x1 and p.x <= b.x2 and p.y >= b.y1 and p.y <= b.y2 then
+        city = id
+        break
+      end
+    end
+  end
+  p.qrCity = city
+  return city
+end
+QR.CityOf = CityOf
+
+local function ExitsOf(city)
+  local learned = QuestRouteDB and QuestRouteDB.cityExits and QuestRouteDB.cityExits[city]
+  if learned and #learned > 0 then return learned end
+  if seedExits[city] == nil then
+    local list = {}
+    for _, s in ipairs(QR.cityExitSeeds[city] or {}) do
+      local cont, x, y = ToWorld(s.uiMap, s.zx / 100, s.zy / 100)
+      if cont then list[#list + 1] = { cont = cont, x = x, y = y } end
+    end
+    seedExits[city] = list
+  end
+  return seedExits[city]
+end
+
+local function ViaExits(a, b, ca, cb)
+  -- Leave a's city (if any) through one exit, enter b's city (if any) through another.
+  local ea = ca and ExitsOf(ca) or nil
+  local eb = cb and ExitsOf(cb) or nil
+  local extra = 0
+  if ca and #ea == 0 then ea, extra = nil, extra + QR.cityUnknownExitPenalty end
+  if cb and #eb == 0 then eb, extra = nil, extra + QR.cityUnknownExitPenalty end
+  local best
+  for _, x in ipairs(ea or { a }) do
+    local d1 = (x == a) and 0 or Straight(a, x)
+    for _, y in ipairs(eb or { b }) do
+      local d = d1 + Straight(x, y) + ((y == b) and 0 or Straight(y, b))
+      if not best or d < best then best = d end
+    end
+  end
+  return (best or Straight(a, b)) + extra
+end
+
+local function Dist(a, b)
+  if not (a and b and a.x and b.x) then return nil end
+  if a.cont ~= b.cont then return QR.config.continentPenalty end
+  local ca, cb = CityOf(a), CityOf(b)
+  if ca == cb then return Straight(a, b) end
+  return ViaExits(a, b, ca, cb)
+end
+QR.Dist = Dist
+QR.StraightDist = function(a, b)
+  if not (a and b and a.x and b.x) then return nil end
+  if a.cont ~= b.cont then return QR.config.continentPenalty end
+  return Straight(a, b)
+end
+
+-- Learning exits: sample your position every couple of seconds; when you cross a city's
+-- edge on foot (or by elevator), the spot between the two samples is an exit.
+local lastSample
+function QR.TrackCityExits()
+  if UnitOnTaxi and UnitOnTaxi("player") then lastSample = nil return end
+  local p = QR.PlayerPosition and QR.PlayerPosition()
+  if not (p and p.x and p.mapID) then return end
+  local city = QR.cities[p.mapID] and p.mapID or false
+  local prev = lastSample
+  lastSample = { cont = p.cont, x = p.x, y = p.y, city = city }
+  if not prev or prev.city == city or prev.cont ~= p.cont then return end
+  if Straight(prev, p) > 120 then return end -- a teleport, hearth or portal: not an exit
+  local which = city or prev.city
+  local spot = { cont = p.cont, x = (prev.x + p.x) / 2, y = (prev.y + p.y) / 2 }
+  QuestRouteDB = QuestRouteDB or {}
+  QuestRouteDB.cityExits = QuestRouteDB.cityExits or {}
+  local list = QuestRouteDB.cityExits[which] or {}
+  QuestRouteDB.cityExits[which] = list
+  for _, e in ipairs(list) do
+    if e.cont == spot.cont and Straight(e, spot) < 150 then
+      local n = math.min((e.n or 1), 9)
+      e.x, e.y, e.n = (e.x * n + spot.x) / (n + 1), (e.y * n + spot.y) / (n + 1), n + 1
+      return
+    end
+  end
+  if #list < 6 then
+    spot.n = 1
+    list[#list + 1] = spot
+    if QR.ClearRouteCache then QR.ClearRouteCache() end
+  end
+end
+QR.UiMapForArea = function(a) return UiMapForArea(a) end
+QR.dbGet = dbGet
+QR.ToWorld = ToWorld
+
+function QR.ClearCache()
+  QR.locCache = {}
+  if QR.ClearRouteCache then QR.ClearRouteCache() end
+  uiMapCache = {}
+end
+QR.locCache = {}
+
+------------------------------------------------------------------------------------------
+-- Difficulty
+------------------------------------------------------------------------------------------
+
+local function GreenRange(L)
+  if GetQuestGreenRange then
+    local ok, r = pcall(GetQuestGreenRange, "player")
+    if ok and type(r) == "number" then return r end
+  end
+  if L <= 5 then return 5
+  elseif L <= 39 then return floor(L / 10) + 5
+  elseif L <= 59 then return floor(L / 5) + 1
+  else return 9 end
+end
+
+function QR.Difficulty(qLevel, pLevel)
+  local d = qLevel - pLevel
+  if d >= 5 then return "red"
+  elseif d >= 3 then return "orange"
+  elseif d >= -2 then return "yellow"
+  elseif -d <= GreenRange(pLevel) then return "green"
+  else return "gray" end
+end
+
+QR.colorFactor = { red = 1.6, orange = 1.4, yellow = 1.0, green = 0.6, gray = 0.15 }
+QR.colorHex = { red = "ff4040", orange = "ff8040", yellow = "ffff00", green = "40c040", gray = "9d9d9d" }
+-- Words as well as colours, so difficulty never depends on telling colours apart.
+QR.colorWord = { red = "too high", orange = "hard", yellow = "", green = "easy", gray = "trivial" }
+
+------------------------------------------------------------------------------------------
+-- Quest log
+------------------------------------------------------------------------------------------
+
+local function LogEntry(i)
+  if C_QuestLog and C_QuestLog.GetInfo then
+    local info = C_QuestLog.GetInfo(i)
+    if not info then return nil end
+    local complete = info.questID and C_QuestLog.IsComplete and C_QuestLog.IsComplete(info.questID)
+    return info.title, info.level, info.isHeader, info.questID, complete, info.suggestedGroup, info.isCollapsed
+  elseif GetQuestLogTitle then
+    local title, level, group, isHeader, isCollapsed, isComplete, _, questID = GetQuestLogTitle(i)
+    return title, level, isHeader, questID, (isComplete == 1 or isComplete == true), group, isCollapsed
+  end
+  return nil
+end
+
+local function NumEntries()
+  if C_QuestLog and C_QuestLog.GetNumQuestLogEntries then
+    return C_QuestLog.GetNumQuestLogEntries() or 0
+  end
+  return GetNumQuestLogEntries and GetNumQuestLogEntries() or 0
+end
+
+local function LogObjectives(questID, logIndex)
+  local out = {}
+  if questID and C_QuestLog and C_QuestLog.GetQuestObjectives then
+    local ok, objs = pcall(C_QuestLog.GetQuestObjectives, questID)
+    if ok and objs then
+      for _, o in ipairs(objs) do
+        out[#out + 1] = { text = o.text or "", finished = o.finished and true or false,
+          have = o.numFulfilled, need = o.numRequired }
+      end
+    end
+  end
+  if #out == 0 and GetNumQuestLeaderBoards and logIndex then
+    for j = 1, (GetNumQuestLeaderBoards(logIndex) or 0) do
+      local text, _, done = GetQuestLogLeaderBoard(j, logIndex)
+      out[#out + 1] = { text = text or "", finished = done and true or false }
+    end
+  end
+  return out
+end
+
+local function QuestTag(id)
+  if C_QuestLog and C_QuestLog.GetQuestTagInfo then
+    local ok, info = pcall(C_QuestLog.GetQuestTagInfo, id)
+    if ok and type(info) == "table" then return info.tagID, info.tagName end
+  end
+  if GetQuestTagInfo then
+    local ok, tid, tname = pcall(GetQuestTagInfo, id)
+    if ok then return tid, tname end
+  end
+  return nil, nil
+end
+
+function QR.ReadQuestLog()
+  local n = NumEntries()
+  -- Only expand headers when one is collapsed, so expanding can't retrigger itself forever.
+  if ExpandQuestHeader then
+    for i = 1, n do
+      local title, _, isHeader, _, _, _, isCollapsed = LogEntry(i)
+      if title and isHeader and isCollapsed then
+        pcall(ExpandQuestHeader, 0)
+        n = NumEntries()
+        break
+      end
+    end
+  end
+
+  local quests, header = {}, nil
+  for i = 1, n do
+    local title, level, isHeader, questID, complete, group = LogEntry(i)
+    if title then
+      if isHeader then
+        header = title
+      else
+        local q = {
+          id = questID, title = title, level = level, complete = complete and true or false,
+          header = header, objectives = LogObjectives(questID, i),
+        }
+        if (not q.level or q.level <= 0) and questID then q.level = dbGet("Quest", questID, "questLevel") end
+        local tid, tname = QuestTag(questID)
+        local tn = lower(tname)
+        q.elite = (group and group > 0) or tn:find("elite", 1, true) or tn:find("group", 1, true) or tid == 1
+        q.dungeon = tn:find("dungeon", 1, true) or tn:find("raid", 1, true) or tid == 81 or tid == 62
+        local zos = questID and dbGet("Quest", questID, "zoneOrSort")
+        if type(zos) == "number" and zos > 0 and IsDungeonArea(zos) then q.dungeon = true end
+        q.elite = q.elite and true or false
+        q.dungeon = q.dungeon and true or false
+        quests[#quests + 1] = q
+      end
+    end
+  end
+  return quests
+end
+
+------------------------------------------------------------------------------------------
+-- Locations (Questie database)
+------------------------------------------------------------------------------------------
+
+local function AddSpawnPoints(list, spawns, label)
+  if type(spawns) ~= "table" then return end
+  for areaId, coords in pairs(spawns) do
+    if type(coords) == "table" then
+      for _, c in pairs(coords) do
+        if type(c) == "table" and type(c[1]) == "number" and type(c[2]) == "number" and c[1] >= 0 and c[2] >= 0 then
+          list[#list + 1] = { area = areaId, zx = c[1], zy = c[2], label = label }
+        end
+      end
+    end
+  end
+end
+
+QR.AddSpawnPoints = AddSpawnPoints
+
+local function NameOf(kind, id) return dbGet(kind, id, "name") end
+
+local function ObjectiveSources(qid)
+  local srcs = {}
+  local obj = dbGet("Quest", qid, "objectives")
+  if type(obj) == "table" then
+    for _, o in pairs(obj[1] or {}) do
+      if type(o) == "table" and o[1] then srcs[#srcs + 1] = { kind = "Npc", id = o[1], name = o[2] or NameOf("Npc", o[1]) } end
+    end
+    for _, o in pairs(obj[2] or {}) do
+      if type(o) == "table" and o[1] then srcs[#srcs + 1] = { kind = "Object", id = o[1], name = o[2] or NameOf("Object", o[1]) } end
+    end
+    for _, o in pairs(obj[3] or {}) do
+      if type(o) == "table" and o[1] then srcs[#srcs + 1] = { kind = "Item", id = o[1], name = NameOf("Item", o[1]) or o[2] } end
+    end
+    if type(obj[5]) == "table" then
+      for _, o in pairs(obj[5]) do
+        if type(o) == "table" then
+          srcs[#srcs + 1] = { kind = "Credit", ids = o[1], root = o[2], name = o[3] or (o[2] and NameOf("Npc", o[2])) }
+        end
+      end
+    end
+  end
+  local te = dbGet("Quest", qid, "triggerEnd")
+  if type(te) == "table" then srcs[#srcs + 1] = { kind = "Event", spawns = te[2], name = te[1] } end
+  return srcs
+end
+
+local function SourcePoints(src, list)
+  local cap = QR.config.maxDropSources
+  if src.kind == "Npc" then
+    AddSpawnPoints(list, dbGet("Npc", src.id, "spawns"), src.name)
+  elseif src.kind == "Object" then
+    AddSpawnPoints(list, dbGet("Object", src.id, "spawns"), src.name)
+  elseif src.kind == "Item" then
+    local n = 0
+    for _, npc in pairs(dbGet("Item", src.id, "npcDrops") or {}) do
+      n = n + 1
+      if n > cap then break end
+      AddSpawnPoints(list, dbGet("Npc", npc, "spawns"), src.name)
+    end
+    n = 0
+    for _, ob in pairs(dbGet("Item", src.id, "objectDrops") or {}) do
+      n = n + 1
+      if n > cap then break end
+      AddSpawnPoints(list, dbGet("Object", ob, "spawns"), src.name)
+    end
+  elseif src.kind == "Credit" then
+    if src.root then AddSpawnPoints(list, dbGet("Npc", src.root, "spawns"), src.name) end
+    local n = 0
+    for _, id in pairs(src.ids or {}) do
+      n = n + 1
+      if n > cap then break end
+      AddSpawnPoints(list, dbGet("Npc", id, "spawns"), src.name)
+    end
+  elseif src.kind == "Event" then
+    AddSpawnPoints(list, src.spawns, src.name)
+  end
+end
+
+-- A database objective is finished if a finished quest-log objective mentions its name.
+local function ObjectiveDone(src, logObjs)
+  local name = lower(src.name)
+  if name == "" then return false end
+  for _, o in ipairs(logObjs) do
+    if lower(o.text):find(name, 1, true) then return o.finished end
+  end
+  return false
+end
+
+local function FinisherPoints(qid, list)
+  local fb = dbGet("Quest", qid, "finishedBy")
+  if type(fb) ~= "table" then return nil end
+  local first
+  for _, npc in pairs(fb[1] or {}) do
+    local nm = NameOf("Npc", npc)
+    first = first or nm
+    AddSpawnPoints(list, dbGet("Npc", npc, "spawns"), nm)
+  end
+  for _, ob in pairs(fb[2] or {}) do
+    local nm = NameOf("Object", ob)
+    first = first or nm
+    AddSpawnPoints(list, dbGet("Object", ob, "spawns"), nm)
+  end
+  return first
+end
+
+local function Finalize(raw)
+  local out = {}
+  local count = #raw
+  if count == 0 then return out end
+  local step = count > QR.config.maxPoints and (count / QR.config.maxPoints) or 1
+  local i = 1
+  while i <= count do
+    local r = raw[floor(i)]
+    local ui = UiMapForArea(r.area)
+    local cont, wx, wy = ToWorld(ui, r.zx / 100, r.zy / 100)
+    out[#out + 1] = { area = r.area, uiMap = ui, zx = r.zx, zy = r.zy, cont = cont, x = wx, y = wy, label = r.label }
+    i = i + step
+  end
+  return out
+end
+
+QR.Finalize = Finalize
+
+function QR.QuestPoints(q)
+  if not q.id then return {}, nil end
+  local sig = q.complete and "C" or "I"
+  for _, o in ipairs(q.objectives) do sig = sig .. (o.finished and "1" or "0") end
+  local c = QR.locCache[q.id]
+  if c and c.sig == sig and c.ready then return c.points, c.npc end
+
+  local raw, npc = {}, nil
+  if q.complete then
+    npc = FinisherPoints(q.id, raw)
+  else
+    for _, s in ipairs(ObjectiveSources(q.id)) do
+      if not ObjectiveDone(s, q.objectives) then SourcePoints(s, raw) end
+    end
+  end
+  local pts = Finalize(raw)
+  local ready = LQ() ~= nil and (#pts == 0 or pts[1].x ~= nil)
+  QR.locCache[q.id] = { sig = sig, points = pts, npc = npc, ready = ready }
+  return pts, npc
+end
+
+-- The spot for a quest: the spawn nearest to `from`, averaged with its close neighbours.
+-- Without a position, the densest group of spawns is used instead.
+function QR.PickSpot(pts, from)
+  local world = {}
+  for _, p in ipairs(pts) do if p.x then world[#world + 1] = p end end
+  if #world == 0 then
+    local p = pts[1]
+    if p then return { area = p.area, uiMap = p.uiMap, zx = p.zx, zy = p.zy, label = p.label } end
+    return nil
+  end
+  local R = QR.config.spotRadius
+  local best = world[1]
+  if from and from.x then
+    local bd
+    for _, p in ipairs(world) do
+      local d = Dist(from, p)
+      if d and (not bd or d < bd) then best, bd = p, d end
+    end
+  else
+    local bn = -1
+    for _, p in ipairs(world) do
+      local n = 0
+      for _, o in ipairs(world) do
+        local d = Dist(p, o)
+        if d and d <= R then n = n + 1 end
+      end
+      if n > bn then best, bn = p, n end
+    end
+  end
+  local sx, sy, n, zx, zy, zn = 0, 0, 0, 0, 0, 0
+  for _, p in ipairs(world) do
+    local d = Dist(best, p)
+    if d and d <= R then
+      sx, sy, n = sx + p.x, sy + p.y, n + 1
+      if p.uiMap == best.uiMap then zx, zy, zn = zx + p.zx, zy + p.zy, zn + 1 end
+    end
+  end
+  return {
+    cont = best.cont, x = sx / n, y = sy / n, uiMap = best.uiMap, area = best.area,
+    zx = zx / zn, zy = zy / zn, label = best.label,
+  }
+end
+
+------------------------------------------------------------------------------------------
+-- Player state and gear
+------------------------------------------------------------------------------------------
+
+function QR.PlayerPosition()
+  if not (C_Map and C_Map.GetBestMapForUnit) then return nil end
+  local mapID = C_Map.GetBestMapForUnit("player")
+  if not mapID then return nil end
+  local p = C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(mapID, "player")
+  if not p then return { mapID = mapID } end
+  local cont, wx, wy = ToWorld(mapID, p.x, p.y)
+  return { mapID = mapID, zx = p.x * 100, zy = p.y * 100, cont = cont, x = wx, y = wy }
+end
+
+function QR.Gather()
+  local xp, xpMax = UnitXP and UnitXP("player") or 0, UnitXPMax and UnitXPMax("player") or 0
+  local st = {
+    level = UnitLevel and UnitLevel("player") or 1,
+    xp = xp, xpMax = xpMax,
+    rested = (GetXPExhaustion and GetXPExhaustion()) or 0,
+    player = QR.PlayerPosition(),
+    quests = QR.ReadQuestLog(),
+    bind = GetBindLocation and GetBindLocation() or nil,
+    hasDB = LQ() ~= nil,
+    money = GetMoney and GetMoney() or 0,
+    faction = UnitFactionGroup and UnitFactionGroup("player") or nil,
+    zone = GetZoneText and GetZoneText() or "",
+    subzone = GetSubZoneText and GetSubZoneText() or "",
+    name = UnitName and UnitName("player") or "?",
+    class = UnitClass and UnitClass("player") or "?",
+    classFile = UnitClass and select(2, UnitClass("player")) or nil,
+  }
+  st.gear = QR.GearCheck and QR.GearCheck(st.level) or { slots = {}, weak = 0 }
+  return st
+end
+
+------------------------------------------------------------------------------------------
+-- Classification, value and route
+------------------------------------------------------------------------------------------
+
+function QR.Classify(q, pLevel, gear)
+  q.color = (q.level and q.level > 0) and QR.Difficulty(q.level, pLevel) or "yellow"
+  if q.complete then return "turnin" end
+  if q.dungeon then return "dungeon" end
+  if q.elite then return "group" end
+  if q.color == "red" then return "later" end
+  if q.color == "orange" and gear and (gear.score or 0) >= ((QR.gearRules and QR.gearRules.high) or 5) then return "later" end
+  if q.color == "gray" then return "skip" end
+  return "active"
+end
+
+local function Progress(q)
+  local done, total = 0, 0
+  for _, o in ipairs(q.objectives) do
+    total = total + 1
+    if o.finished then done = done + 1 end
+  end
+  return total > 0 and (done / total) or 0
+end
+
+-- Value of a quest on the route. Uses its real XP (relative to a typical quest at your level,
+-- about 5% of a level) when Questie has it, otherwise its difficulty color.
+function QR.Value(q, bucket, st)
+  local base = QR.colorFactor[q.color] or 1
+  local xp = st and QR.QuestXP and q.id and QR.QuestXP(q.id, st.level)
+  q.xp = xp
+  if xp and xp > 0 and st.xpMax and st.xpMax > 0 then base = xp / (st.xpMax * 0.05) end
+  local v
+  if bucket == "turnin" then
+    v = 1.2 * base + 0.5
+  elseif bucket == "pickup" then
+    v = (QR.pickupRules and QR.pickupRules.valueFactor or 0.5) * base
+  else
+    v = base * (1 + Progress(q))
+  end
+  local shared = (QR.SharedWith and q.id) and QR.SharedWith(q.id) or {}
+  if #shared > 0 then
+    q.shared = shared
+    v = v * 1.25
+  end
+  if q.reward then v = v + 0.5 end
+  return v
+end
+
+function QR.BuildRoute(st)
+  local buckets = { later = {}, group = {}, dungeon = {}, skip = {}, nodata = {} }
+  local items = {}
+  for _, q in ipairs(st.quests) do
+    local b = QR.Classify(q, st.level, st.gear)
+    q.bucket = b
+    if b == "turnin" or b == "active" then
+      local pts, npc = QR.QuestPoints(q)
+      q.npc = npc
+      local spot = QR.PickSpot(pts, st.player)
+      if QR.RewardUpgrade then q.reward = QR.RewardUpgrade(q.id, st) end
+      if spot and spot.x then
+        items[#items + 1] = { q = q, spot = spot, value = QR.Value(q, b, st) }
+      else
+        q.spot = spot
+        tinsert(buckets.nodata, q)
+      end
+    else
+      tinsert(buckets[b], q)
+    end
+  end
+
+  -- Quests to pick up near you or near where you're already going.
+  if QR.PickupCandidates then
+    local ok, cands = pcall(QR.PickupCandidates, st, items)
+    if ok and cands then
+      for _, cnd in ipairs(cands) do
+        cnd.q.bucket = "pickup"
+        if QR.RewardUpgrade then cnd.q.reward = QR.RewardUpgrade(cnd.q.id, st) end
+        cnd.value = QR.Value(cnd.q, "pickup", st)
+        cnd.rank = cnd.value / ((cnd.dist or 0) + QR.config.baseDistance)
+      end
+      tsort(cands, function(a, b) return a.rank > b.rank end)
+      local limit = (QR.Opt and QR.Opt("maxPickups")) or 8
+      for i = 1, math.min(limit, #cands) do items[#items + 1] = cands[i] end
+      st.pickupCount = math.min(limit, #cands)
+    end
+  end
+
+  tsort(items, function(a, b) return a.value > b.value end)
+
+  local R = QR.config.clusterRadius
+  local stops = {}
+  for _, it in ipairs(items) do
+    local placed = false
+    for _, s in ipairs(stops) do
+      local d = Dist(s, it.spot)
+      if s.cont == it.spot.cont and d and d <= R then
+        tinsert(s.items, it)
+        s.value = s.value + it.value
+        s.x = (s.x * s.n + it.spot.x) / (s.n + 1)
+        s.y = (s.y * s.n + it.spot.y) / (s.n + 1)
+        s.n = s.n + 1
+        placed = true
+        break
+      end
+    end
+    if not placed then
+      stops[#stops + 1] = {
+        cont = it.spot.cont, x = it.spot.x, y = it.spot.y, n = 1, items = { it }, value = it.value,
+        uiMap = it.spot.uiMap, zx = it.spot.zx, zy = it.spot.zy,
+      }
+    end
+  end
+
+  -- Trainer, repair and vendor stops are routed like any other stop.
+  if QR.ServiceStops then
+    local ok, extra = pcall(QR.ServiceStops, st)
+    if ok and extra then for _, s in ipairs(extra) do stops[#stops + 1] = s end end
+  end
+
+  -- Stops on another continent go to their own list instead of dragging the route across an ocean.
+  local start = (st.player and st.player.x) and st.player or nil
+  local homeCont = start and start.cont
+  if not homeCont then
+    local count = {}
+    for _, s in ipairs(stops) do count[s.cont] = (count[s.cont] or 0) + 1 end
+    local best = -1
+    for c, n in pairs(count) do if n > best then homeCont, best = c, n end end
+  end
+  local local_, elsewhere = {}, {}
+  for _, s in ipairs(stops) do
+    if s.cont == homeCont then local_[#local_ + 1] = s else elsewhere[#elsewhere + 1] = s end
+  end
+
+  local ordered = QR.CachedOrder(local_, start)
+
+  -- Drop low-value stops that cost a long detour; list them separately.
+  local outOfWay = {}
+  local changed = true
+  while changed and #ordered > 2 do
+    changed = false
+    local worstI, worstRatio
+    for i, s in ipairs(ordered) do
+      local prev = ordered[i - 1] or start
+      local nxt = ordered[i + 1]
+      local d1 = prev and Dist(prev, s) or 0
+      local d2 = nxt and Dist(s, nxt) or 0
+      local d3 = (prev and nxt) and Dist(prev, nxt) or 0
+      local detour = d1 + d2 - d3
+      if detour > QR.config.detourLimit and s.value < QR.config.detourMinValue then
+        local ratio = detour / s.value
+        if not worstRatio or ratio > worstRatio then worstI, worstRatio = i, ratio end
+      end
+    end
+    if worstI then
+      outOfWay[#outOfWay + 1] = tremove(ordered, worstI)
+      changed = true
+    end
+  end
+
+  local function finish(list, from)
+    local cur = from
+    for _, s in ipairs(list) do
+      s.leg = (cur and cur.x) and Dist(cur, s) or nil
+      tsort(s.items, function(a, b)
+        local at, bt = a.q.bucket == "turnin", b.q.bucket == "turnin"
+        if at ~= bt then return at end
+        return a.value > b.value
+      end)
+      cur = s
+    end
+  end
+  finish(ordered, start)
+  finish(outOfWay, nil)
+  finish(elsewhere, nil)
+  for _, s in ipairs(outOfWay) do s.leg = nil end -- not on the route, so no leg distance
+  for _, s in ipairs(elsewhere) do s.leg = nil end
+
+  return { stops = ordered, outOfWay = outOfWay, elsewhere = elsewhere, buckets = buckets }
+end
+
+-- Re-optimizing every refresh is wasted work when nothing changed, and can stutter with a full
+-- quest log. Reuse the last order until the stops change or you move more than ~250 yards.
+local cache = {}
+function QR.CachedOrder(stops, start)
+  local sigs = {}
+  for _, s in ipairs(stops) do
+    local ids = {}
+    for _, it in ipairs(s.items or {}) do ids[#ids + 1] = tostring(it.q and it.q.id or "?") .. (it.q and it.q.bucket or "") end
+    tsort(ids)
+    s.sig = (s.kind or "") .. table.concat(ids, ",")
+    sigs[#sigs + 1] = s.sig
+  end
+  tsort(sigs)
+  local key = table.concat(sigs, "|")
+  local moved = true
+  if cache.start and start and start.x then
+    local d = Dist(cache.start, start)
+    moved = not d or d > 250
+  elseif not cache.start and not (start and start.x) then
+    moved = false
+  end
+  if cache.key == key and not moved and cache.order then
+    local bySig = {}
+    for _, s in ipairs(stops) do bySig[s.sig] = s end
+    local order = {}
+    for _, sig in ipairs(cache.order) do
+      if bySig[sig] then order[#order + 1] = bySig[sig] end
+    end
+    if #order == #stops then return order end
+  end
+  local order = QR.OrderStops(stops, start)
+  cache.key = key
+  cache.start = (start and start.x) and { cont = start.cont, x = start.x, y = start.y } or nil
+  cache.order = {}
+  for _, s in ipairs(order) do cache.order[#cache.order + 1] = s.sig end
+  return order
+end
+function QR.ClearRouteCache() cache = {} end
+
+-- Shortest open path through the stops from `start`: nearest neighbour, then local search.
+function QR.OrderStops(stops, start)
+  local n = #stops
+  if n == 0 then return {} end
+  local function d(a, b)
+    if not (a and b) then return 0 end
+    return Dist(a, b) or 0
+  end
+
+  local remaining, order = {}, {}
+  for i, s in ipairs(stops) do remaining[i] = s end
+  local cur = start
+  if not cur then
+    -- No position: begin at the most valuable stop.
+    local bi = 1
+    for i, s in ipairs(remaining) do if s.value > remaining[bi].value then bi = i end end
+    cur = tremove(remaining, bi)
+    order[1] = cur
+  end
+  while #remaining > 0 do
+    local bi, bd = 1, nil
+    for i, s in ipairs(remaining) do
+      local dist = d(cur, s)
+      if not bd or dist < bd then bi, bd = i, dist end
+    end
+    cur = tremove(remaining, bi)
+    order[#order + 1] = cur
+  end
+
+  -- Cost = total distance + average distance travelled before reaching each stop. The second
+  -- term keeps nearby stops near the front instead of saving them for the end of a loop.
+  local function cost(o)
+    local total, arrivals, prev = 0, 0, start
+    for _, s in ipairs(o) do
+      total = total + d(prev, s)
+      arrivals = arrivals + total
+      prev = s
+    end
+    return total + QR.config.urgency * arrivals / #o
+  end
+
+  -- Local search: reverse segments (2-opt) and move single stops, keeping any improvement.
+  local first = (start == nil) and 2 or 1
+  local best = cost(order)
+  local improved, passes = true, 0
+  while improved and passes < 30 do
+    improved, passes = false, passes + 1
+    for i = first, n - 1 do
+      for k = i + 1, n do
+        local trial = {}
+        for j = 1, n do trial[j] = order[j] end
+        local lo, hi = i, k
+        while lo < hi do
+          trial[lo], trial[hi] = trial[hi], trial[lo]
+          lo, hi = lo + 1, hi - 1
+        end
+        local c = cost(trial)
+        if c + 1 < best then order, best, improved = trial, c, true end
+      end
+    end
+    for i = first, n do
+      for k = first, n do
+        if i ~= k then
+          local trial = {}
+          for j = 1, n do trial[j] = order[j] end
+          local s = tremove(trial, i)
+          tinsert(trial, k, s)
+          local c = cost(trial)
+          if c + 1 < best then order, best, improved = trial, c, true end
+        end
+      end
+    end
+  end
+  return order
+end
+
+return QR
