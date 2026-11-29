@@ -608,7 +608,8 @@ function QR.Classify(q, pLevel, gear)
   if q.dungeon then return "dungeon" end
   if q.elite then return "group" end
   if q.color == "red" then return "later" end
-  if q.color == "orange" and gear and (gear.score or 0) >= ((QR.gearRules and QR.gearRules.high) or 5) then return "later" end
+  if q.color == "orange" and gear and (pLevel or 1) >= ((QR.gearRules and QR.gearRules.starterLevel) or 10)
+    and (gear.score or 0) >= ((QR.gearRules and QR.gearRules.high) or 5) then return "later" end
   if q.color == "gray" then return "skip" end
   return "active"
 end
