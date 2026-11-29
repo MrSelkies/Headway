@@ -72,8 +72,12 @@ jobs:
           CF_API_KEY: ${{ secrets.CF_API_KEY }}
         run: |
           PROJECT=$(grep -m1 '^## X-Curse-Project-ID:' QuestRoute/QuestRoute.toc | sed 's/## X-Curse-Project-ID: *//' | tr -d '\r ')
-          if [ -z "$CF_API_KEY" ] || [ -z "$PROJECT" ]; then
-            echo "No CF_API_KEY secret or X-Curse-Project-ID; skipping CurseForge."; exit 0
+          if [ -z "$PROJECT" ]; then
+            echo "No X-Curse-Project-ID in the TOC; skipping CurseForge."; exit 0
+          fi
+          if [ -z "$CF_API_KEY" ]; then
+            echo "::warning title=CurseForge skipped::The CF_API_KEY repository secret isn't set, so this release wasn't uploaded to CurseForge."
+            exit 0
           fi
           V="${{ steps.v.outputs.version }}"
           IDS=$(curl -sf -H "X-Api-Token: $CF_API_KEY" https://wow.curseforge.com/api/game/versions \

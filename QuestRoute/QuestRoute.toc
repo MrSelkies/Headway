@@ -2,8 +2,9 @@
 ## Title: Quest Route
 ## Notes: Suggests a leveling route from your quest log, level, location and gear, with travel and gear advice. Read-only: it never acts for you. /qr
 ## Author: Sam (built with Claude)
-## Version: 2.2.1
+## Version: 2.2.2
 ## OptionalDeps: Questie, QuestieDB, TomTom
+## X-Curse-Project-ID: 1839220
 ## SavedVariables: QuestRouteDB
 ## SavedVariablesPerCharacter: QuestRouteCharDB
 
