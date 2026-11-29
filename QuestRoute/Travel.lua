@@ -177,7 +177,7 @@ end
 function QR.KnownTaxi()
   local list = {}
   for name, pos in pairs(CharDB().taxi) do
-    list[#list + 1] = { name = name, cont = pos.cont, x = pos.x, y = pos.y, uiMap = pos.uiMap, exact = pos.exact }
+    list[#list + 1] = { name = name, cont = pos.cont, x = pos.x, y = pos.y, uiMap = pos.uiMap, zx = pos.zx, zy = pos.zy, exact = pos.exact }
   end
   table.sort(list, function(a, b) return a.name < b.name end)
   return list
