@@ -18,14 +18,18 @@ local MAX_TOASTS = 3
 local toasts = {} -- visible, newest first
 local pool = {}
 
+-- Toasts can have different scales (the check-in is bigger), so stack them in screen units.
 local function Restack()
   local y = -150
   for _, f in ipairs(toasts) do
+    local sc = f:GetScale() or 1
     f:ClearAllPoints()
-    f:SetPoint("TOP", UIParent, "TOP", 0, y)
-    y = y - ((f:GetHeight() or 52) + 6)
+    f:SetPoint("TOP", UIParent, "TOP", 0, y / sc)
+    y = y - ((f:GetHeight() or 52) * sc + 6)
   end
 end
+
+QR.checkInScale = 1.3 -- the login check-in is read once, carefully: make it bigger
 
 local function Close(f)
   f:Hide()
@@ -99,6 +103,8 @@ function QR.ShowToast(title, sub, iconKey, color, kind)
   if not h or h <= 0 then h = 14 * lines + (lines > 2 and 3 * lines or 0) end
   f:SetHeight(42 + h)
   f.life = QR.toastTimes[kind or "default"] or QR.toastTimes.default
+  local base = (QR.UIScale and QR.UIScale()) or 1
+  f:SetScale(base * (kind == "goal" and QR.checkInScale or 1))
   f.t, f.hover = 0, false
   f:SetAlpha(0)
   f:Show()
