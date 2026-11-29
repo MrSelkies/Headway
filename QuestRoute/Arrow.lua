@@ -25,6 +25,8 @@ local function Basis(mapID)
   return basis[mapID]
 end
 
+QR.MapBasis = Basis
+
 -- What the arrow points at: your pin if you set one, else the first stop on the route.
 function QR.ArrowTarget()
   local a = QR.activePin

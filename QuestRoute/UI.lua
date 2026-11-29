@@ -401,6 +401,7 @@ local function Refresh()
     return
   end
   QR.last = result
+  if QR.RouteDrawingChanged then QR.RouteDrawingChanged() end
   if QR.CheckAutoAdvance then pcall(QR.CheckAutoAdvance, result) end
   if QR.SaveCharacter then pcall(QR.SaveCharacter, false, result) end
   if main and main:IsShown() then
@@ -439,6 +440,7 @@ local function UpdateTicker()
 end
 
 function QR.OnOptionsChanged()
+  if QR.RouteDrawingChanged then QR.RouteDrawingChanged() end
   if QR.UpdateArrowVisibility then QR.UpdateArrowVisibility() end
   UpdateTicker()
   if QR.ClearRouteCache then QR.ClearRouteCache() end
@@ -698,6 +700,13 @@ SlashCmdList.QUESTROUTE = function(msg)
     QR.ShowMain()
   elseif msg == "copy" or msg == "export" then
     ShowCopy()
+  elseif msg == "maproute" or msg == "map" then
+    QR.SetOpt("showMapRoute", not QR.Opt("showMapRoute"))
+    Say("Route on the world map " .. (QR.Opt("showMapRoute") and "on." or "off."))
+    QR.RouteDrawingChanged()
+  elseif msg == "trail" then
+    QR.SetOpt("showMinimapTrail", not QR.Opt("showMinimapTrail"))
+    Say("Minimap trail " .. (QR.Opt("showMinimapTrail") and "on." or "off."))
   elseif msg == "arrow" then
     QR.ToggleArrow()
     UpdateTicker()
@@ -713,7 +722,7 @@ SlashCmdList.QUESTROUTE = function(msg)
   elseif msg == "minimap" then
     if QR.ToggleMinimapButton then QR.ToggleMinimapButton() end
   elseif msg == "help" then
-    Say("/qr (toggle)  /qr compact  /qr full  /qr copy  /qr alts  /qr options  /qr arrow  /qr minimap  /qr refresh  /qr reset")
+    Say("/qr (toggle)  /qr compact  /qr full  /qr copy  /qr alts  /qr options  /qr arrow  /qr maproute  /qr trail  /qr minimap  /qr refresh  /qr reset")
   else
     if AnyShown() then HideAll() else QR.ShowMain() end
   end
@@ -782,6 +791,7 @@ events:SetScript("OnEvent", function(_, event, ...)
     C_Timer.After(3, function() pcall(QR.LearnHearth, false) end)
     -- The arrow keeps the route fresh even with both windows closed.
     pcall(QR.UpdateArrowVisibility)
+    pcall(QR.SetupRouteDrawing)
     UpdateTicker()
     C_Timer.After(2, Refresh)
     if QuestRouteDB.mode == "compact" then QR.ShowCompact()
