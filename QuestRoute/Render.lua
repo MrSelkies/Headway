@@ -125,6 +125,17 @@ local function StopRows(rows, s, prefix, withTravel, verdict, bind)
     local icon = (mode == "fly") and "fly" or (mode == "hearth" or mode == "hearth+fly") and "hearth" or "walk"
     if tl then rows[#rows + 1] = { text = "   " .. tl, kind = "note", icon = icon } end
   end
+  if withTravel and s.fpTip then
+    local f = s.fpTip
+    rows[#rows + 1] = { kind = "note", icon = "fly", text = "   " .. C(GOLD, "New flight path ") ..
+      Yards(f.distance) .. " away" .. (f.zone and (" (" .. f.zone .. ")") or "") .. C(GREY, ": talk to " .. (f.name or "the flight master") .. " to learn it") }
+  end
+  if withTravel and s.hearthTip then
+    local h = s.hearthTip
+    rows[#rows + 1] = { kind = "note", icon = "hearth", text = "   " .. C(GOLD, "Set your hearth here: ") ..
+      (h.inn.name or "the innkeeper") .. " is " .. Yards(h.distance) .. " away" ..
+      C(GREY, ". Saves ~" .. QR.FormatTime(h.saving) .. " on the rest of this route") }
+  end
   if s.kind == "ah" then
     local need = {}
     for _, e in ipairs(verdict and verdict.gearSlots or {}) do need[#need + 1] = e end
@@ -142,7 +153,11 @@ local function StopRows(rows, s, prefix, withTravel, verdict, bind)
   for _, it in ipairs(s.items or {}) do
     local q = it.q
     local click = { id = q.id, title = q.title, where = where, notInLog = q.pickup }
-    if q.bucket == "turnin" then
+    if q.bucket == "turnin" and q.projected then
+      rows[#rows + 1] = { text = "   " .. C(GREEN, "TURN IN") .. C(GREY, " (once it's done)") .. "  " .. QuestLabel(q, true) .. (q.npc and ("  > " .. q.npc) or ""),
+        quest = click, kind = "item", icon = "turnin", label = QuestLabel(q, true),
+        detail = (q.npc and ("Turn in to " .. q.npc) or "Turn in") .. " once it's done" }
+    elseif q.bucket == "turnin" then
       rows[#rows + 1] = { text = "   " .. C(GREEN, "TURN IN") .. "  " .. QuestLabel(q, true) .. (q.npc and ("  > " .. q.npc) or ""), quest = click,
         kind = "item", icon = "turnin", label = QuestLabel(q, true), detail = q.npc and ("Turn in to " .. q.npc) or "Turn in" }
     elseif q.bucket == "pickup" then
@@ -163,6 +178,11 @@ local function StopRows(rows, s, prefix, withTravel, verdict, bind)
       rows[#rows + 1] = { text = "   " .. QuestLabel(q, true) .. (rem ~= "" and ("  > " .. rem) or ""), quest = click,
         kind = "item", icon = "objective", label = QuestLabel(q, true), detail = rem ~= "" and rem or nil,
         progress = need > 0 and (have / need) or nil }
+      local use = QR.QuestUseItem and QR.QuestUseItem(q)
+      if use then
+        rows[#rows + 1] = { kind = "note", icon = "objective", iconTex = use.icon,
+          text = "      " .. C(GOLD, "Use: ") .. use.name .. C(GREY, " (in your bags)") }
+      end
     end
     local rl = RewardLine(q)
     if rl then rows[#rows + 1] = { text = rl, kind = "note", icon = "reward" } end
@@ -229,7 +249,7 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   local routeXP = 0
   for _, s in ipairs(r.stops) do
     for _, it in ipairs(s.items or {}) do
-      if it.q.bucket ~= "pickup" and it.q.xp then routeXP = routeXP + it.q.xp end
+      if it.q.bucket ~= "pickup" and not it.q.projected and it.q.xp then routeXP = routeXP + it.q.xp end
     end
   end
   local paceText = ""
@@ -246,6 +266,11 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
       routeXP = routeXP, routeTime = tinfo.routeTime, pace = pace and pace.perHour or nil }
   elseif paceText ~= "" then
     rows[#rows + 1] = { kind = "meta", text = C(GREY, paceText:sub(6)) }
+  end
+  if r.hearthTip then
+    local h = r.hearthTip
+    rows[#rows + 1] = { kind = "meta", icon = "hearth", text = C(GOLD, "Tip: ") .. "set your hearth at " .. (h.inn.name or "the inn") ..
+      " (" .. (QR.MapName(h.inn.uiMap) or "?") .. ") when you pass it at stop " .. h.stop .. C(GREY, ": saves ~" .. QR.FormatTime(h.saving)) }
   end
   local party = QR.PartySummary and QR.PartySummary(st) or {}
   if #party > 0 then rows[#rows + 1] = { kind = "meta", icon = "party", text = "Party with Quest Route: " .. table.concat(party, ", ") } end
@@ -563,6 +588,7 @@ end
 
 -- One call that does everything; returns all the pieces the window needs.
 function QR.Compute()
+  if QR.ScanBags then pcall(QR.ScanBags) end
   local st = QR.Gather()
   local r = QR.BuildRoute(st)
   local verdict = QR.GearVerdict(st, r)
@@ -587,6 +613,8 @@ function QR.Compute()
     if ok and t2 then tinfo = t2 end
   end
   if r.cut and #r.cut > 0 and QR.MarkLevelUps then pcall(QR.MarkLevelUps, r, st, true) end
+  if QR.HearthTip then pcall(QR.HearthTip, r, st, tinfo) end
+  if QR.FlightPathTips then pcall(QR.FlightPathTips, r, st) end
   local dungeons, indexReady = {}, true
   if QR.DungeonAnalysis then
     local ok, d, ready = pcall(QR.DungeonAnalysis, st, verdict)

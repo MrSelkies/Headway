@@ -10,7 +10,7 @@ local function StopXP(s)
   local xp = 0
   for _, it in ipairs(s.items or {}) do
     local q = it.q or {}
-    if q.xp and q.xp > 0 then
+    if q.xp and q.xp > 0 and not q.projected then -- a planned turn-in's XP is counted where you do the quest
       -- a pick-up only pays off later, so it counts for less now
       xp = xp + (q.bucket == "pickup" and q.xp * 0.3 or q.xp)
     end
@@ -20,7 +20,11 @@ end
 QR.StopXP = StopXP
 
 local function Removable(s)
-  return not s.kind -- trainer, repair, vendor and AH stops stay
+  if s.kind then return false end -- trainer, repair, vendor and AH stops stay
+  for _, it in ipairs(s.items or {}) do
+    if not it.q.projected then return true end
+  end
+  return false -- only planned turn-ins: they go when the quest work they belong to goes
 end
 
 -- Trims r.stops to fit `minutes`. Returns the travel info for the trimmed route.
@@ -49,6 +53,7 @@ function QR.ApplyBudget(r, st, tinfo, minutes)
     end
     if not worst then break end
     cut[#cut + 1] = table.remove(stops, worst)
+    if QR.PruneOrphanTurnins then QR.PruneOrphanTurnins(stops) end
     tinfo = QR.AdviseLegs(stops, st)
   end
   local xp = 0

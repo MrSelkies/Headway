@@ -451,6 +451,7 @@ QR.ToWorld = ToWorld
 
 function QR.ClearCache()
   QR.locCache = {}
+  if QR.ClearFinisherCache then QR.ClearFinisherCache() end
   if QR.ClearRouteCache then QR.ClearRouteCache() end
   uiMapCache = {}
 end
@@ -737,6 +738,24 @@ function QR.QuestPoints(q)
   return pts, npc, learnedOnly
 end
 
+-- Where an unfinished quest will be turned in (for planning the turn-in ahead).
+local finCache = {}
+function QR.FinisherSpots(q)
+  if not q.id then return nil end
+  local c = finCache[q.id]
+  if c and c.ready then return c.points, c.npc end
+  local raw = {}
+  local npc = FinisherPoints(q.id, raw)
+  local pts = Finalize(raw)
+  if #pts == 0 and QR.LearnedPoints then
+    local lp = QR.LearnedPoints(q.id, true)
+    if lp then pts = lp; npc = npc or "turn-in spot (learned)" end
+  end
+  finCache[q.id] = { points = pts, npc = npc, ready = LQ() ~= nil and (#pts == 0 or pts[1].x ~= nil) }
+  return pts, npc
+end
+function QR.ClearFinisherCache() finCache = {} end
+
 -- The spot for a quest: the spawn nearest to `from`, averaged with its close neighbours.
 -- Without a position, the densest group of spawns is used instead.
 function QR.PickSpot(pts, from)
@@ -909,6 +928,28 @@ function QR.BuildRoute(st)
     end
   end
 
+  -- Plan each unfinished quest's turn-in too, so the route covers the whole trip. The ordering
+  -- keeps every planned turn-in after the stop where you finish the quest.
+  if not (QR.Opt and QR.Opt("planTurnins") == false) then
+    local planned = {}
+    for _, it in ipairs(items) do
+      local q = it.q
+      if q.bucket == "active" and q.id and it.spot and it.spot.x and not (QR.IsSkippedQuest and QR.IsSkippedQuest(q)) then
+        local fpts, fnpc = QR.FinisherSpots(q)
+        local fs = fpts and #fpts > 0 and QR.PickSpot(fpts, it.spot) or nil
+        if fs and fs.x and fs.cont == it.spot.cont then
+          q.turninPlanned = true
+          planned[#planned + 1] = {
+            q = { id = q.id, title = q.title, level = q.level, color = q.color, xp = q.xp, header = q.header,
+              bucket = "turnin", projected = true, npc = fnpc, objectives = {}, parentQ = q },
+            spot = fs, value = it.value * 0.5, parent = it,
+          }
+        end
+      end
+    end
+    for _, p in ipairs(planned) do items[#items + 1] = p end
+  end
+
   -- Stops you skipped this session stay off the plan.
   if QR.IsSkippedQuest then
     for i = #items, 1, -1 do
@@ -992,13 +1033,20 @@ function QR.BuildRoute(st)
     end
   end
 
+  QR.PruneOrphanTurnins(ordered, outOfWay)
+  for _, s in ipairs(elsewhere) do
+    for i = #(s.items or {}), 1, -1 do if s.items[i].q.projected then tremove(s.items, i) end end
+  end
+  for i = #elsewhere, 1, -1 do if not elsewhere[i].kind and #(elsewhere[i].items or {}) == 0 then tremove(elsewhere, i) end end
+
   local function finish(list, from)
     local cur = from
     for _, s in ipairs(list) do
       s.leg = (cur and cur.x) and Dist(cur, s) or nil
       tsort(s.items, function(a, b)
-        local at, bt = a.q.bucket == "turnin", b.q.bucket == "turnin"
-        if at ~= bt then return at end
+        local function rank(x) return x.q.projected and 3 or (x.q.bucket == "turnin" and 1 or 2) end
+        local ra, rb = rank(a), rank(b)
+        if ra ~= rb then return ra < rb end
         return a.value > b.value
       end)
       cur = s
@@ -1011,6 +1059,31 @@ function QR.BuildRoute(st)
   for _, s in ipairs(elsewhere) do s.leg = nil end
 
   return { stops = ordered, outOfWay = outOfWay, elsewhere = elsewhere, buckets = buckets }
+end
+
+-- A planned turn-in only makes sense if the stop where you finish that quest is still on the route
+-- (or in the same list). Removes the others; drops stops left empty. `others` are extra lists whose
+-- stops may hold planned turn-ins too (they're checked against the route).
+function QR.PruneOrphanTurnins(route, ...)
+  local present = {}
+  for _, s in ipairs(route) do for _, it in ipairs(s.items or {}) do present[it] = true end end
+  local function prune(list, allowed)
+    for si = #list, 1, -1 do
+      local s = list[si]
+      if s.items then
+        for i = #s.items, 1, -1 do
+          local it = s.items[i]
+          if it.q.projected and not allowed[it.parent] then
+            tremove(s.items, i)
+            s.value = (s.value or 0) - (it.value or 0)
+          end
+        end
+        if not s.kind and #s.items == 0 then tremove(list, si) end
+      end
+    end
+  end
+  prune(route, present)
+  for _, other in ipairs({ ... }) do prune(other, present) end
 end
 
 -- Re-optimizing every refresh is wasted work when nothing changed, and can stutter with a full
@@ -1061,24 +1134,63 @@ function QR.OrderStops(stops, start)
     return Dist(a, b) or 0
   end
 
-  local remaining, order = {}, {}
+  -- A stop with a planned turn-in must come after the stop where you finish that quest.
+  local stopOf, after = {}, {}
+  for _, s in ipairs(stops) do for _, it in ipairs(s.items or {}) do stopOf[it] = s end end
+  local anyDeps = false
+  for _, s in ipairs(stops) do
+    for _, it in ipairs(s.items or {}) do
+      local ps = it.parent and stopOf[it.parent]
+      if ps and ps ~= s then
+        after[s] = after[s] or {}
+        after[s][ps] = true
+        anyDeps = true
+      end
+    end
+  end
+
+  local remaining, order, placed = {}, {}, {}
   for i, s in ipairs(stops) do remaining[i] = s end
+  local function ready(s)
+    for p in pairs(after[s] or {}) do if not placed[p] then return false end end
+    return true
+  end
   local cur = start
   if not cur then
     -- No position: begin at the most valuable stop.
-    local bi = 1
-    for i, s in ipairs(remaining) do if s.value > remaining[bi].value then bi = i end end
-    cur = tremove(remaining, bi)
+    local bi
+    for i, s in ipairs(remaining) do
+      if ready(s) and (not bi or s.value > remaining[bi].value) then bi = i end
+    end
+    cur = tremove(remaining, bi or 1)
     order[1] = cur
+    placed[cur] = true
   end
   while #remaining > 0 do
-    local bi, bd = 1, nil
-    for i, s in ipairs(remaining) do
-      local dist = d(cur, s)
-      if not bd or dist < bd then bi, bd = i, dist end
+    local bi, bd
+    for pass = 1, 2 do -- second pass only if a loop in the constraints leaves nothing ready
+      for i, s in ipairs(remaining) do
+        if pass == 2 or ready(s) then
+          local dist = d(cur, s)
+          if not bd or dist < bd then bi, bd = i, dist end
+        end
+      end
+      if bi then break end
     end
     cur = tremove(remaining, bi)
     order[#order + 1] = cur
+    placed[cur] = true
+  end
+
+  local function violations(o)
+    if not anyDeps then return 0 end
+    local pos = {}
+    for i, s in ipairs(o) do pos[s] = i end
+    local v = 0
+    for s, ps in pairs(after) do
+      for p in pairs(ps) do if pos[p] and pos[s] and pos[p] > pos[s] then v = v + 1 end end
+    end
+    return v
   end
 
   -- Cost = total distance + average distance travelled before reaching each stop. The second
@@ -1090,7 +1202,7 @@ function QR.OrderStops(stops, start)
       arrivals = arrivals + total
       prev = s
     end
-    return total + QR.config.urgency * arrivals / #o
+    return total + QR.config.urgency * arrivals / #o + 1e7 * violations(o)
   end
 
   -- Local search: reverse segments (2-opt) and move single stops, keeping any improvement.

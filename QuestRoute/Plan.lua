@@ -79,7 +79,7 @@ function QR.MarkLevelUps(r, st, noFold)
     local gain = QR.TurninXP(s)
     for _, it in ipairs(s.items or {}) do
       local q = it.q
-      if q and q.bucket == "active" and q.xp then gain = gain + q.xp end
+      if q and q.bucket == "active" and q.xp and not q.turninPlanned then gain = gain + q.xp end
     end
     while gain > 0 and level < QR.maxLevel do
       if gain >= need then
@@ -147,7 +147,7 @@ function QR.StopDetails(s)
     local q = it.q or {}
     if q.bucket == "turnin" then turnins = turnins + 1
     elseif q.bucket == "pickup" then pickups = pickups + 1
-    else objectives = objectives + 1; later = later + (q.xp or 0) end
+    else objectives = objectives + 1; if not q.turninPlanned then later = later + (q.xp or 0) end end
   end
   if xp > 0 then
     pair("XP here", QR.FormatNumber(xp))
@@ -169,4 +169,60 @@ function QR.StopDetails(s)
   if s.ding then add("You reach level " .. s.ding .. " around here", 0.45, 0.85, 0.45) end
   if s.byHearth then add("In your hearth city: you land right here", 0.45, 0.85, 0.45) end
   return L
+end
+
+------------------------------------------------------------------------------------------
+-- Quest items you have to use: "Use: Brazier of Everfount" on the quest it belongs to.
+-- Only reads your bags; you use the item yourself.
+------------------------------------------------------------------------------------------
+
+local bag = { byItem = {}, byQuest = {} }
+
+local function ItemSpell(id)
+  local fn = (C_Item and C_Item.GetItemSpell) or rawget(_G, "GetItemSpell")
+  if not fn then return nil end
+  local ok, spell = pcall(fn, id)
+  return ok and spell or nil
+end
+
+function QR.ScanBags()
+  bag = { byItem = {}, byQuest = {} }
+  local slots = (C_Container and C_Container.GetContainerNumSlots) or rawget(_G, "GetContainerNumSlots")
+  local itemID = (C_Container and C_Container.GetContainerItemID) or rawget(_G, "GetContainerItemID")
+  local qinfo = (C_Container and C_Container.GetContainerItemQuestInfo) or rawget(_G, "GetContainerItemQuestInfo")
+  if not (slots and itemID) then return end
+  for b = 0, 4 do
+    local okN, n = pcall(slots, b)
+    for sl = 1, (okN and n or 0) do
+      local okI, id = pcall(itemID, b, sl)
+      if okI and id then
+        bag.byItem[id] = true
+        if qinfo then
+          local okQ, a, qid = pcall(qinfo, b, sl)
+          if okQ then
+            if type(a) == "table" then qid = a.questID end
+            if qid and ItemSpell(id) then bag.byQuest[qid] = id end
+          end
+        end
+      end
+    end
+  end
+end
+
+-- The usable item in your bags for this quest, as { id, name, icon }, or nil.
+function QR.QuestUseItem(q)
+  if not (q and q.id) or q.complete then return nil end
+  local id = bag.byQuest[q.id]
+  if not id then
+    local need = QR.dbGet and QR.dbGet("Quest", q.id, "requiredSourceItems")
+    if type(need) == "table" then
+      for _, it in pairs(need) do
+        if bag.byItem[it] and ItemSpell(it) then id = it break end
+      end
+    end
+  end
+  if not id then return nil end
+  local name = (GetItemInfo and GetItemInfo(id)) or (QR.dbGet and QR.dbGet("Item", id, "name")) or "quest item"
+  local icon = (GetItemIcon and GetItemIcon(id)) or nil
+  return { id = id, name = name, icon = icon }
 end

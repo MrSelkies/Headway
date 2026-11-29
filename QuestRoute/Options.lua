@@ -17,6 +17,7 @@ QR.defaults = {
   partySync = true,        -- share quest progress with party members who also run Quest Route
   showPickups = true,      -- add nearby quests you can pick up to the route
   useGearScout = true,     -- use GearScout's item scores when it's installed
+  planTurnins = true,      -- plan each unfinished quest's turn-in after its objectives
   skipPvP = true,          -- never suggest PvP or battleground quests as pick-ups
   maxPickups = 8,
   serviceStops = true,     -- trainer / repair / vendor stops
@@ -134,7 +135,7 @@ end
 
 local function Build()
   frame = CreateFrame("Frame", "QuestRouteOptions", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  frame:SetSize(400, 654)
+  frame:SetSize(400, 680)
   frame:SetPoint("CENTER")
   frame:SetFrameStrata("DIALOG")
   frame:SetMovable(true); frame:EnableMouse(true); frame:RegisterForDrag("LeftButton")
@@ -160,6 +161,8 @@ local function Build()
 
   Label(frame, "Route", 20, y, "GameFontNormalSmall"); y = y - 20
   Check(frame, "showPickups", "Add nearby quests to pick up", 20, y); y = y - 26
+  Check(frame, "planTurnins", "Plan turn-ins for quests on the route", 20, y,
+    "Adds each unfinished quest's turn-in after its objectives, so the route, times and XP cover the whole trip."); y = y - 26
   Check(frame, "skipPvP", "Skip PvP and battleground quests", 20, y,
     "Pick-up suggestions leave out quests Questie marks as PvP, battleground quests, and quests that would flag you for PvP."); y = y - 26
   Stepper(frame, "maxPickups", "Most pick-ups to add", 24, y, 0, 15, 1); y = y - 28

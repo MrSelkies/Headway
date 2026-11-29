@@ -491,8 +491,11 @@ function QR.LayoutRows(view, rows, width, opts)
       local indent = (kind == "note" and stopsInCard > 0 and inCard) and 28 or (inCard and 6 or 2)
       local tx = indent
       local icon = r.icon or (kind == "summary" and "star") or nil
-      if icon then
-        row.icon:SetSize(12, 12); row.icon:SetPoint("TOPLEFT", indent, -2); QR.SetIcon(row.icon, icon); tx = indent + 17
+      if icon or r.iconTex then
+        row.icon:SetSize(12, 12); row.icon:SetPoint("TOPLEFT", indent, -2); tx = indent + 17
+        if r.iconTex then
+          row.icon:Show(); row.icon:SetTexture(r.iconTex); row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92); row.icon:SetVertexColor(1, 1, 1)
+        else QR.SetIcon(row.icon, icon) end
       end
       row.text:SetFontObject(_G[F.meta] or GameFontDisableSmall)
       if kind == "summary" or (kind == "meta" and not r.warn) then row.text:SetTextColor(T.dim[1], T.dim[2], T.dim[3])

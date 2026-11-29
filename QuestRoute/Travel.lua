@@ -294,17 +294,19 @@ end
 -- Fills stop.leg and stop.travel for every stop on the route, in order.
 -- The hearth is planned across the whole route: it can be used more than once when the route
 -- runs longer than its cooldown, and it waits for the leg where it saves the most.
-function QR.AdviseLegs(stops, st)
+-- opts (for "what if" plans): hearth = a different hearth spot; hearthAfter = only use it after this stop.
+function QR.AdviseLegs(stops, st, opts)
   local speed = QR.TravelSpeed(st.level)
   local taxi = QR.KnownTaxi()
-  local hearth = QR.HearthLocation()
+  local hearth = (opts and opts.hearth) or QR.HearthLocation()
+  local hearthAfter = opts and opts.hearthAfter or 0
   local hs = QR.HearthStatus()
   local cooldown = (CharDB().hearthCooldown or QR.travel.hearthCooldown)
   local cur = (st.player and st.player.x) and st.player or nil
 
   local clock = 0          -- estimated seconds from now when each leg starts
   local candidates = {}    -- legs where the hearth would help
-  for _, s in ipairs(stops) do
+  for idx, s in ipairs(stops) do
     s.leg, s.travel = nil, nil
     if cur and cur.x and s.x then
       local d = Dist(cur, s)
@@ -321,7 +323,7 @@ function QR.AdviseLegs(stops, st)
       best.walkTime = walk
       s.travel = best
 
-      if hearth and hs.have and hearth.cont == s.cont then
+      if hearth and hs.have and hearth.cont == s.cont and idx > hearthAfter then
         local dh = Dist(hearth, s)
         local opt = { mode = "hearth", time = QR.travel.hearthCast + dh / speed, after = dh, walkTime = walk }
         if #taxi >= 2 then
@@ -369,8 +371,15 @@ function QR.AdviseLegs(stops, st)
     end
   end
 
+  -- Total time and arrival times with the hearth legs actually chosen.
+  local total = 0
+  for _, s in ipairs(stops) do
+    if s.travel then total = total + (s.travel.time or 0) end
+    s.eta = total
+    total = total + QR.StopWorkTime(s)
+  end
   return { hearth = hearth, hearthStatus = hs, taxiCount = #taxi, speed = speed, bind = st.bind,
-    hearthUses = uses, routeTime = clock }
+    hearthUses = uses, routeTime = total }
 end
 
 -- When the route hearths, stops in your hearth city cost almost nothing: you land right there.
@@ -402,4 +411,87 @@ function QR.FoldHearthStops(r, tinfo)
   table.sort(moved, function(x, y) return (Dist(hearth, x) or 0) < (Dist(hearth, y) or 0) end)
   for k, s in ipairs(moved) do table.insert(r.stops, at + k - 1, s) end
   return true
+end
+
+------------------------------------------------------------------------------------------
+-- Hearth advice: would setting your hearth at an inn you pass save time on this route?
+------------------------------------------------------------------------------------------
+
+QR.hearthTipRules = {
+  passBy = 250,      -- yards: an inn this close to a stop counts as "on the way"
+  minSaving = 240,   -- seconds the route must get shorter...
+  minShare = 0.08,   -- ...and at least this share of it
+  candidates = 4,
+}
+
+function QR.HearthTip(r, st, tinfo)
+  r.hearthTip = nil
+  for _, s in ipairs(r.stops) do s.hearthTip = nil end
+  local hs = tinfo.hearthStatus or {}
+  if not hs.have or not (tinfo.routeTime and tinfo.routeTime > 0) or #r.stops < 3 then return end
+  local inns = QR.TownsfolkList and QR.TownsfolkList("Innkeeper", st) or {}
+  local cur = tinfo.hearth
+  local rules = QR.hearthTipRules
+  local cands = {}
+  for _, inn in ipairs(inns) do
+    if not (cur and cur.cont == inn.cont and (Dist(cur, inn) or 1e9) < 300) then
+      local bestK, bestD
+      for k, s in ipairs(r.stops) do
+        if s.cont == inn.cont and s.x then
+          local d = Dist(s, inn)
+          if d and d <= rules.passBy and (not bestD or d < bestD) then bestK, bestD = k, d end
+        end
+      end
+      if bestK then cands[#cands + 1] = { inn = inn, k = bestK, d = bestD } end
+    end
+  end
+  table.sort(cands, function(a, b) return a.k < b.k end)
+  local speed = QR.TravelSpeed(st.level)
+  local best
+  for i = 1, math.min(rules.candidates, #cands) do
+    local c = cands[i]
+    local proxies = {}
+    for j, s in ipairs(r.stops) do proxies[j] = setmetatable({}, { __index = s }) end
+    local t2 = QR.AdviseLegs(proxies, st, { hearth = c.inn, hearthAfter = c.k })
+    local detour = 2 * c.d / speed + 20 -- walk to the innkeeper and back, and talk
+    local saving = tinfo.routeTime - (t2.routeTime or tinfo.routeTime) - detour
+    if saving >= rules.minSaving and saving >= tinfo.routeTime * rules.minShare and (not best or saving > best.saving) then
+      best = { inn = c.inn, stop = c.k, distance = c.d, saving = saving }
+    end
+  end
+  if best then
+    r.hearthTip = best
+    r.stops[best.stop].hearthTip = best
+  end
+end
+
+------------------------------------------------------------------------------------------
+-- Flight paths you don't have yet, close to a stop on the route
+------------------------------------------------------------------------------------------
+
+QR.flightTipRules = { near = 450, knownWithin = 300 }
+
+function QR.FlightPathTips(r, st)
+  for _, s in ipairs(r.stops) do s.fpTip = nil end
+  local taxi = QR.KnownTaxi()
+  if #taxi == 0 then return end -- we don't know which ones you have until you open a flight map
+  local fms = QR.TownsfolkList and QR.TownsfolkList("Flight Master", st) or {}
+  for _, fm in ipairs(fms) do
+    local known = false
+    for _, n in ipairs(taxi) do
+      if n.cont == fm.cont and (QR.StraightDist(n, fm) or 1e9) < QR.flightTipRules.knownWithin then known = true break end
+    end
+    if not known then
+      local bestS, bestD
+      for _, s in ipairs(r.stops) do
+        if s.cont == fm.cont and s.x then
+          local d = Dist(s, fm)
+          if d and d <= QR.flightTipRules.near and (not bestD or d < bestD) then bestS, bestD = s, d end
+        end
+      end
+      if bestS and (not bestS.fpTip or bestD < bestS.fpTip.distance) then
+        bestS.fpTip = { name = fm.name, zone = QR.MapName(fm.uiMap), distance = bestD, fm = fm }
+      end
+    end
+  end
 end

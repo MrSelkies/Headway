@@ -57,6 +57,8 @@ local function TownsfolkPositions(kind, faction)
   return list
 end
 
+function QR.TownsfolkList(kind, st) return TownsfolkPositions(kind, st.faction) or {} end
+
 function QR.NearestTownsfolk(kind, st, from)
   local list = TownsfolkPositions(kind, st.faction)
   if not list then return nil end
