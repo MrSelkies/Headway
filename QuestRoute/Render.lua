@@ -403,9 +403,11 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   end
   QR.RenderDungeons(rows, st, r, dungeons, indexReady)
   section("GROUP / ELITE", r.buckets.group, "bring friends", true, "group", "Group and elite")
-  section("LATER", r.buckets.later, "too high for now", false, "later", "Later")
+  local style = QR.Opt and QR.Opt("routeStyle") or "efficient"
+  section("LATER", r.buckets.later, style == "chill" and "too high for now, or left out by the Chill style" or "too high for now", false, "later", "Later")
   section("NO LOCATION DATA", r.buckets.nodata, "learned as you make progress, or select it in your quest log and type /qr mark", true, "nodata", "No location yet")
   QR.RenderAbandon(rows, abandon)
+  if QR.RenderSession then QR.RenderSession(rows) end
 
   -- Gear
   local g = st.gear
@@ -441,6 +443,23 @@ local DUNGEON_WORD = {
 }
 local function DUNGEON_COLOR(level)
   return ({ high = GREEN, medium = MID, low = GREY, wait = GREY, outgrown = GREY })[level] or GREY
+end
+
+function QR.RenderSession(rows)
+  local sum = QR.SessionSummary and QR.SessionSummary()
+  if not sum or sum.time < 60 then return end
+  local summary = "+" .. QR.FormatNumber(sum.xp) .. " xp  -  " .. QR.FormatTime(sum.time)
+  CardOpen(rows, "session", "This session", C(GOLD, "THIS SESSION"), summary)
+  local perHour = sum.time > 300 and math.floor(sum.xp / sum.time * 3600 / 100 + 0.5) * 100 or nil
+  rows[#rows + 1] = { kind = "note", icon = "trend", text = "XP: +" .. QR.FormatNumber(sum.xp) ..
+    (perHour and C(GREY, "  (~" .. QR.FormatNumber(perHour) .. " xp/hour)") or "") ..
+    (sum.levels > 0 and ("  -  " .. sum.levels .. " level" .. (sum.levels == 1 and "" or "s")) or "") }
+  rows[#rows + 1] = { kind = "note", icon = "check", text = "Stops done: " .. sum.stops .. "  -  turn-ins: " .. sum.turnins }
+  rows[#rows + 1] = { kind = "note", icon = "clock", text = "Played: " .. QR.FormatTime(sum.time) }
+  if sum.best then
+    rows[#rows + 1] = { kind = "note", icon = "star", text = "Best stop: " .. sum.best.name .. C(GREY, "  (+" .. QR.FormatNumber(sum.best.xp) .. " xp)") }
+  end
+  CardClose(rows)
 end
 
 function QR.RenderDungeons(rows, st, r, dungeons, indexReady)
@@ -543,7 +562,16 @@ end
 function QR.RenderCompact(st, r, tinfo, verdict, dungeons)
   UsePalette()
   local rows = {}
-  if r.stops[1] then StopRows(rows, r.stops[1], "1. ", true, verdict, st.bind) end
+  local here = QR.ArrivalChecklist and QR.ArrivalChecklist()
+  if here then
+    rows[#rows + 1] = { kind = "stop", icon = "check", title = C(GREEN, "You're here") ..
+      (here.total > 1 and C(GREY, "  " .. (here.total - here.left) .. " of " .. here.total .. " done") or ""),
+      text = "You're here", highlight = true, stop = r.stops[1] }
+    for _, it in ipairs(here.items) do
+      rows[#rows + 1] = { kind = "note", icon = it.done and "check" or "objective",
+        text = it.done and C(GREY, it.text) or it.text }
+    end
+  elseif r.stops[1] then StopRows(rows, r.stops[1], "1. ", true, verdict, st.bind) end
   local s2 = r.stops[2]
   if s2 then
     local mode = s2.travel and s2.travel.mode or "walk"

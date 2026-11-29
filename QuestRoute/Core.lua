@@ -891,8 +891,18 @@ end
 function QR.BuildRoute(st)
   local buckets = { later = {}, group = {}, dungeon = {}, skip = {}, nodata = {} }
   local items = {}
+  local style = (QR.Opt and QR.Opt("routeStyle")) or "efficient"
   for _, q in ipairs(st.quests) do
     local b = QR.Classify(q, st.level, st.gear)
+    q.styleHeld = nil
+    if style == "group" and b == "group" then
+      b = "active" -- elites go on the route when you're playing with others
+    elseif style == "chill" and b == "active" and not q.complete then
+      local grind = QR.GrindText and QR.GrindText(q)
+      if grind or q.color == "orange" or q.color == "red" then
+        b, q.styleHeld = "skip", (grind and "long grind" or "hard")
+      end
+    end
     q.bucket = b
     if b == "turnin" or b == "active" then
       local pts, npc, learned = QR.QuestPoints(q)
@@ -906,6 +916,8 @@ function QR.BuildRoute(st)
         q.spot = spot
         tinsert(buckets.nodata, q)
       end
+    elseif q.styleHeld then
+      tinsert(buckets.later, q)
     else
       tinsert(buckets[b], q)
     end
@@ -923,6 +935,7 @@ function QR.BuildRoute(st)
       end
       tsort(cands, function(a, b) return a.rank > b.rank end)
       local limit = (QR.Opt and QR.Opt("maxPickups")) or 8
+      if style == "chill" then limit = math.min(limit, 3) end
       for i = 1, math.min(limit, #cands) do items[#items + 1] = cands[i] end
       st.pickupCount = math.min(limit, #cands)
     end

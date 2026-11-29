@@ -1,0 +1,310 @@
+-- Quest Route: comfort. Fades out of the way in combat, hints on NPC tooltips, a summary of
+-- errands when you enter a town, a session goal and recap, accent colors and gentle fades.
+-- All read-only: it changes how Quest Route looks, never anything about your character.
+
+local _, ns = ...
+local QR = ns.QR
+
+------------------------------------------------------------------------------------------
+-- Fades (also used for windows opening and rows appearing)
+------------------------------------------------------------------------------------------
+
+local fading = {}
+local animator = CreateFrame("Frame")
+animator:Hide()
+animator:SetScript("OnUpdate", function(self, dt)
+  local any = false
+  for f, a in pairs(fading) do
+    a.t = a.t + (dt or 0)
+    local k = math.min(1, a.t / a.dur)
+    f:SetAlpha(a.from + (a.to - a.from) * k)
+    if k >= 1 then fading[f] = nil else any = true end
+  end
+  if not any then self:Hide() end
+end)
+
+function QR.FadeTo(f, to, dur)
+  if not f then return end
+  local from = f:GetAlpha() or 1
+  if math.abs(from - to) < 0.01 then f:SetAlpha(to) fading[f] = nil return end
+  fading[f] = { from = from, to = to, t = 0, dur = dur or 0.25 }
+  animator:Show()
+end
+
+function QR.FadeIn(f, dur)
+  if not f then return end
+  if QR.Opt and QR.Opt("motion") == false then f:SetAlpha(1) return end
+  f:SetAlpha(0)
+  QR.FadeTo(f, QR.InCombat and QR.CombatAlpha() or 1, dur or 0.18)
+end
+
+------------------------------------------------------------------------------------------
+-- 1. Out of the way in combat
+------------------------------------------------------------------------------------------
+
+QR.InCombat = false
+function QR.CombatAlpha() return ((QR.Opt and QR.Opt("combatAlpha")) or 20) / 100 end
+
+local function Windows()
+  return { _G.QuestRouteFrame, _G.QuestRouteCompact }
+end
+
+function QR.OnCombat(inCombat)
+  QR.InCombat = inCombat
+  if QR.Opt and QR.Opt("fadeInCombat") == false then return end
+  for _, f in ipairs(Windows()) do
+    if f and f:IsShown() then QR.FadeTo(f, inCombat and QR.CombatAlpha() or 1, inCombat and 0.3 or 0.5) end
+  end
+end
+
+------------------------------------------------------------------------------------------
+-- 3. Hints on NPC tooltips
+------------------------------------------------------------------------------------------
+
+-- name -> { turnins, xp, pickups, later, stop, extra = { "new flight path", ... } }
+local hints
+function QR.ClearHints() hints = nil end
+
+local function BuildHints()
+  hints = {}
+  local r = QR.last and QR.last.route
+  if not r then return hints end
+  local function H(name)
+    if not name then return nil end
+    hints[name] = hints[name] or { turnins = 0, xp = 0, pickups = {}, later = 0, extra = {} }
+    return hints[name]
+  end
+  local function scan(list, numbered)
+    for i, s in ipairs(list or {}) do
+      for _, it in ipairs(s.items or {}) do
+        local q = it.q
+        local h = q.npc and H(q.npc)
+        if h then
+          if numbered and not h.stop then h.stop = i end
+          if q.bucket == "turnin" and q.projected then h.later = h.later + 1
+          elseif q.bucket == "turnin" then h.turnins = h.turnins + 1; h.xp = h.xp + (q.xp or 0)
+          elseif q.bucket == "pickup" then h.pickups[#h.pickups + 1] = q.title end
+        end
+      end
+      if s.kind and s.label then
+        local h = H(s.label)
+        local word = (s.kind == "trainer" and "train here") or (s.kind == "repair" and "repair here")
+          or (s.kind == "vendor" and "sell junk here") or (s.kind == "ah" and "auction house stop") or s.kind
+        h.extra[#h.extra + 1] = word
+        if numbered and not h.stop then h.stop = i end
+      end
+      if numbered and s.fpTip and s.fpTip.name then table.insert(H(s.fpTip.name).extra, "new flight path for you") end
+      if numbered and s.hearthTip and s.hearthTip.inn and s.hearthTip.inn.name then
+        table.insert(H(s.hearthTip.inn.name).extra, "set your hearth here (saves ~" .. QR.FormatTime(s.hearthTip.saving) .. ")")
+      end
+    end
+  end
+  scan(r.stops, true)
+  scan(r.outOfWay, false)
+  return hints
+end
+
+local function AddHint(tip, unit)
+  if QR.Opt and QR.Opt("npcTooltips") == false then return end
+  if not unit or not (UnitExists and UnitExists(unit)) or (UnitIsPlayer and UnitIsPlayer(unit)) then return end
+  local name = UnitName and UnitName(unit)
+  local h = name and (hints or BuildHints())[name]
+  if not h then return end
+  local parts = {}
+  if h.turnins > 0 then
+    parts[#parts + 1] = "turn in " .. h.turnins .. " here" .. (h.xp > 0 and (" (+" .. QR.FormatNumber(h.xp) .. " xp)") or "")
+  end
+  if #h.pickups > 0 then parts[#parts + 1] = "pick up " .. (#h.pickups == 1 and h.pickups[1] or (#h.pickups .. " quests")) end
+  if h.later > 0 then parts[#parts + 1] = h.later .. " to turn in here later" end
+  for _, e in ipairs(h.extra) do parts[#parts + 1] = e end
+  if #parts == 0 then return end
+  local c = QR.Theme.gold
+  tip:AddLine("Quest Route: " .. table.concat(parts, ", ") .. (h.stop and (" - stop " .. h.stop) or ""), c[1], c[2], c[3], true)
+  tip:Show()
+end
+
+local function HookTooltips()
+  if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
+    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, function(tip)
+      if tip ~= GameTooltip then return end
+      local _, unit = tip:GetUnit()
+      pcall(AddHint, tip, unit)
+    end)
+  elseif GameTooltip and GameTooltip.HookScript then
+    GameTooltip:HookScript("OnTooltipSetUnit", function(tip)
+      local _, unit = tip:GetUnit()
+      pcall(AddHint, tip, unit or "mouseover")
+    end)
+  end
+end
+QR.AddNpcHint = AddHint
+
+------------------------------------------------------------------------------------------
+-- 4. Errands in town
+------------------------------------------------------------------------------------------
+
+QR.townRadius = 400
+local lastTownToast = {}
+
+function QR.TownErrands(p)
+  local r = QR.last and QR.last.route
+  if not (r and p and p.x) then return nil end
+  local city = QR.CityOf and QR.CityOf(p)
+  local turnins, pickups, services, time = 0, 0, {}, 0
+  for _, s in ipairs(r.stops) do
+    local here = s.cont == p.cont and ((city and QR.CityOf(s) == city) or (QR.Dist(p, s) or 1e9) <= QR.townRadius)
+    if here then
+      for _, it in ipairs(s.items or {}) do
+        if it.q.bucket == "turnin" and not it.q.projected then turnins = turnins + 1
+        elseif it.q.bucket == "pickup" then pickups = pickups + 1 end
+      end
+      if s.kind then services[#services + 1] = (s.kind == "trainer" and "trainer") or (s.kind == "ah" and "auction house")
+        or (s.kind == "vendor" and "vendor") or s.kind end
+      time = time + (QR.StopWorkTime and QR.StopWorkTime(s) or 30) + ((s.travel and s.travel.mode == "walk" and s.travel.time) or 30)
+    end
+  end
+  local parts = {}
+  if turnins > 0 then parts[#parts + 1] = turnins .. " turn-in" .. (turnins == 1 and "" or "s") end
+  if pickups > 0 then parts[#parts + 1] = pickups .. " pick-up" .. (pickups == 1 and "" or "s") end
+  for _, sv in ipairs(services) do parts[#parts + 1] = sv end
+  if #parts == 0 or (turnins + pickups + #services) < 2 then return nil end
+  return table.concat(parts, ", "), time
+end
+
+function QR.OnAreaChanged()
+  if QR.Opt and QR.Opt("townSummary") == false then return end
+  local p = QR.PlayerPosition and QR.PlayerPosition()
+  if not (p and p.x) then return end
+  local town = (GetSubZoneText and GetSubZoneText()) or ""
+  if town == "" then town = (GetZoneText and GetZoneText()) or "" end
+  local city = QR.CityOf and QR.CityOf(p)
+  if city then town = QR.cities[city] or town end
+  if town == "" then return end
+  local now = GetTime and GetTime() or 0
+  if lastTownToast[town] and now - lastTownToast[town] < 600 then return end
+  local what, time = QR.TownErrands(p)
+  if not what then return end
+  lastTownToast[town] = now
+  QR.ShowToast("While you're in " .. town, what .. "  (~" .. QR.FormatTime(time) .. ")", "pin", QR.Theme.gold)
+end
+
+------------------------------------------------------------------------------------------
+-- 5. Session goal and recap
+------------------------------------------------------------------------------------------
+
+local S = { start = nil, startLevel = nil, turnins = 0, best = nil, goalShown = false, lastRecap = 0 }
+QR.sessionStats = S
+
+function QR.SessionStart()
+  S.start = GetTime and GetTime() or 0
+  S.startLevel = UnitLevel and UnitLevel("player") or 0
+end
+
+function QR.SessionTurnIn() S.turnins = S.turnins + 1 end
+
+function QR.SessionBestStop(name, xp)
+  if xp and xp > 0 and (not S.best or xp > S.best.xp) then S.best = { name = name, xp = xp } end
+end
+
+function QR.SessionSummary()
+  local now = GetTime and GetTime() or 0
+  local mins = S.start and (now - S.start) or 0
+  local level = UnitLevel and UnitLevel("player") or 0
+  return {
+    time = mins, xp = QR.sessionXP or 0, levels = (S.startLevel and level - S.startLevel) or 0,
+    stops = QR.session and QR.session.stopsDone or 0, turnins = S.turnins, best = S.best,
+  }
+end
+
+-- Once, after the first plan of the session.
+function QR.MaybeShowGoal(result)
+  if S.goalShown or not (result and result.route) then return end
+  if QR.Opt and QR.Opt("sessionGoal") == false then S.goalShown = true return end
+  local stops = result.route.stops or {}
+  if #stops == 0 then return end
+  S.goalShown = true
+  local sub
+  for _, s in ipairs(stops) do
+    if s.ding then sub = "Level " .. s.ding .. " in ~" .. QR.FormatTime(s.eta or 0) break end
+  end
+  local t = result.travel and result.travel.routeTime or 0
+  local all = #stops .. " stop" .. (#stops == 1 and "" or "s") .. (t > 0 and (", ~" .. QR.FormatTime(t)) or "")
+  QR.ShowToast("Today's route", sub and (sub .. "  -  full route: " .. all) or all, "star", QR.Theme.gold)
+end
+
+-- When you rest in an inn or a city after a while: how the session went.
+function QR.MaybeShowRecap()
+  if QR.Opt and QR.Opt("sessionGoal") == false then return end
+  if not (IsResting and IsResting()) then return end
+  local now = GetTime and GetTime() or 0
+  local sum = QR.SessionSummary()
+  if sum.time < 1800 or now - S.lastRecap < 1800 or sum.xp <= 0 then return end
+  S.lastRecap = now
+  local parts = { "+" .. QR.FormatNumber(sum.xp) .. " xp" }
+  if sum.levels > 0 then parts[#parts + 1] = sum.levels .. " level" .. (sum.levels == 1 and "" or "s") end
+  if sum.stops > 0 then parts[#parts + 1] = sum.stops .. " stops" end
+  parts[#parts + 1] = QR.FormatTime(sum.time)
+  QR.ShowToast("Session so far", table.concat(parts, "  -  ") ..
+    (sum.best and ("\nBest stop: " .. sum.best.name .. " (+" .. QR.FormatNumber(sum.best.xp) .. " xp)") or ""), "trend", QR.Theme.gold)
+end
+
+------------------------------------------------------------------------------------------
+-- 10. Accent color
+------------------------------------------------------------------------------------------
+
+QR.accents = {
+  gold = { 0.94, 0.77, 0.35 }, blue = { 0.40, 0.72, 0.98 }, green = { 0.45, 0.85, 0.50 },
+  purple = { 0.72, 0.55, 0.98 }, teal = { 0.35, 0.85, 0.80 },
+}
+QR.iconButtons = QR.iconButtons or {}
+
+function QR.AccentColor()
+  local key = QR.Opt and QR.Opt("accent") or "gold"
+  if key == "class" then
+    local _, classFile = UnitClass and UnitClass("player")
+    local c = classFile and RAID_CLASS_COLORS and RAID_CLASS_COLORS[classFile]
+    if c then return { c.r, c.g, c.b } end
+    key = "gold"
+  end
+  return QR.accents[key] or QR.accents.gold
+end
+
+function QR.ApplyAccent()
+  local T = QR.Theme
+  if not T then return end
+  local a = QR.AccentColor()
+  T.gold[1], T.gold[2], T.gold[3] = a[1], a[2], a[3]
+  T.winBorder[1], T.winBorder[2], T.winBorder[3] = a[1] * 0.58, a[2] * 0.58, a[3] * 0.58
+  T.cardBorder[1], T.cardBorder[2], T.cardBorder[3] = a[1] * 0.36, a[2] * 0.36, a[3] * 0.36
+  for _, name in ipairs({ "QuestRouteFrame", "QuestRouteCompact", "QuestRouteOptions", "QuestRouteAlts", "QuestRouteCopy", "QuestRouteToast" }) do
+    local f = _G[name]
+    if f and f.SetBackdropBorderColor then f:SetBackdropBorderColor(T.winBorder[1], T.winBorder[2], T.winBorder[3], 1) end
+  end
+  for _, b in ipairs(QR.iconButtons) do
+    if b.tex then b.tex:SetVertexColor(a[1], a[2], a[3]) end
+  end
+  if QR.Relayout then QR.Relayout() end
+end
+
+------------------------------------------------------------------------------------------
+-- Events
+------------------------------------------------------------------------------------------
+
+local ev = CreateFrame("Frame")
+for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "ZONE_CHANGED_NEW_AREA",
+  "ZONE_CHANGED", "PLAYER_UPDATE_RESTING" }) do ev:RegisterEvent(e) end
+ev:SetScript("OnEvent", function(_, event)
+  if event == "PLAYER_LOGIN" then
+    QR.SessionStart()
+    pcall(HookTooltips)
+    pcall(QR.ApplyAccent)
+  elseif event == "PLAYER_REGEN_DISABLED" then
+    QR.OnCombat(true)
+  elseif event == "PLAYER_REGEN_ENABLED" then
+    QR.OnCombat(false)
+  elseif event == "ZONE_CHANGED_NEW_AREA" or event == "ZONE_CHANGED" then
+    if C_Timer and C_Timer.After then C_Timer.After(2, function() pcall(QR.OnAreaChanged) end) else pcall(QR.OnAreaChanged) end
+  elseif event == "PLAYER_UPDATE_RESTING" then
+    pcall(QR.MaybeShowRecap)
+  end
+end)

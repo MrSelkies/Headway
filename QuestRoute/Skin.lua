@@ -41,7 +41,7 @@ local GAME = {
 }
 local GLYPH_TINT = {
   walk = "dim", objective = "gold", chain = "dim", next = "dim", clock = "gold", star = "gold", trend = "gold",
-  log = "dim", zone = "warn", alert = "warn", abandon = "warn", party = "good", dot = "gold",
+  log = "dim", zone = "warn", alert = "warn", abandon = "warn", party = "good", dot = "gold", check = "good",
 }
 local FALLBACK = { fly = "next", dungeon = "objective", reward = "star", hearth = "dot", gear = "objective",
   trainer = "dot", repair = "dot", vendor = "dot", ah = "dot", turnin = "objective", pickup = "objective" }
@@ -95,6 +95,8 @@ function QR.IconButton(parent, icon, tip, onClick, size)
   t:SetTexture(ICONS .. icon)
   t:SetVertexColor(T.gold[1], T.gold[2], T.gold[3])
   b.tex = t
+  QR.iconButtons = QR.iconButtons or {}
+  QR.iconButtons[#QR.iconButtons + 1] = b
   b:SetScript("OnClick", onClick)
   b:SetScript("OnEnter", function(self)
     self.tex:SetVertexColor(1, 0.95, 0.75)
@@ -311,7 +313,11 @@ function QR.LayoutRows(view, rows, width, opts)
     ResetRow(row)
     row:ClearAllPoints()
     row:SetFrameLevel((parent:GetFrameLevel() or 1) + 3)
+    local was = row:IsShown()
     row:Show()
+    if not was and QR.FadeTo and not (QR.Opt and QR.Opt("motion") == false) then
+      row:SetAlpha(0); QR.FadeTo(row, 1, 0.15)
+    end
     return row
   end
 

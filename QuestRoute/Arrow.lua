@@ -96,6 +96,21 @@ local function Update(_, dt)
   elapsed = 0
 
   if UnitOnTaxi and UnitOnTaxi("player") then arrow:Hide() label:SetText("") sub:SetText("") return end
+  local here = QR.ArrivalChecklist and QR.ArrivalChecklist()
+  if here then
+    local nextItem
+    for _, it in ipairs(here.items) do if not it.done then nextItem = it.text break end end
+    arrow:Hide()
+    if nextItem then
+      label:SetText("|cff" .. (Hex("good") or "40ff40") .. "Here:|r " .. nextItem)
+      sub:SetText((here.total > 1 and ((here.total - here.left) .. " of " .. here.total .. " done") or "") ..
+        (here.nextName and ((here.total > 1 and "  -  " or "") .. "next: " .. here.nextName) or ""))
+    else
+      label:SetText("|cff" .. (Hex("good") or "40ff40") .. "All done here|r")
+      sub:SetText(here.nextName and ("next: " .. here.nextName) or "")
+    end
+    return
+  end
   local t = QR.ArrowTarget()
   if not t then
     arrow:Hide(); label:SetText("No route yet"); sub:SetText("Open /qr once")
@@ -130,6 +145,12 @@ local function Update(_, dt)
   local east = dx * b.ex + dy * b.ey
   local bearing = atan2(-east, north)   -- counterclockwise from north, like your facing
   local turn = bearing - facing
+  -- ease toward the new direction instead of snapping (shortest way round)
+  if arrow.shown and not (QR.Opt and QR.Opt("motion") == false) then
+    local diff = ((turn - arrow.shown + pi) % (2 * pi)) - pi
+    if math.abs(diff) < 2.5 then turn = arrow.shown + diff * 0.45 end
+  end
+  arrow.shown = turn
   arrow:SetRotation(turn)
   arrow:Show()
 

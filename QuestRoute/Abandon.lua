@@ -51,6 +51,8 @@ local function Grind(q)
   return nil
 end
 
+QR.GrindText = Grind
+
 function QR.AbandonAnalysis(st, route, dungeons)
   local rules = QR.abandonRules
   local entries, byQuest = {}, {}

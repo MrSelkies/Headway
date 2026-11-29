@@ -18,6 +18,14 @@ QR.defaults = {
   showPickups = true,      -- add nearby quests you can pick up to the route
   useGearScout = true,     -- use GearScout's item scores when it's installed
   planTurnins = true,
+  routeStyle = "efficient", -- efficient / chill / group
+  fadeInCombat = true,     -- windows fade back in combat
+  combatAlpha = 20,
+  npcTooltips = true,      -- "Quest Route: turn in 2 here" on NPC tooltips
+  townSummary = true,      -- errands toast when you enter a town
+  sessionGoal = true,      -- goal at login, recap when resting
+  motion = true,           -- gentle fades and arrow easing
+  accent = "gold",
   focusView = true,        -- next stop in full, later stops as one line each
   showToasts = true,       -- a short toast when you finish a stop or level up
   toastSound = false,      -- ...with a sound      -- plan each unfinished quest's turn-in after its objectives
@@ -167,7 +175,12 @@ local function Build()
     "The next stop shows in full; later stops are one line each. Click a stop to open it."); y = y - 26
   Check(frame, "showToasts", "Celebrate finished stops and level-ups", L, y,
     "A short toast with the XP the stop brought and how close your next level is."); y = y - 26
-  Check(frame, "toastSound", "...with a sound", L + 20, y); y = y - 32
+  Check(frame, "toastSound", "...with a sound", L + 20, y); y = y - 26
+  Cycle(frame, "accent", "Accent color", L + 4, y, { "gold", "class", "blue", "green", "purple", "teal" },
+    { "Gold", "Class", "Blue", "Green", "Purple", "Teal" }); y = y - 28
+  Check(frame, "fadeInCombat", "Fade windows in combat", L, y,
+    "The window and tracker fade back while you fight and return when combat ends. The arrow stays."); y = y - 26
+  Check(frame, "motion", "Gentle motion", L, y, "Fades for rows and windows, and an arrow that eases as it turns."); y = y - 32
 
   Label(frame, "Map and arrow", L, y, "GameFontNormalSmall"); y = y - 20
   Check(frame, "showMapRoute", "Draw the route on the world map", L, y,
@@ -190,6 +203,10 @@ local function Build()
   Check(frame, "serviceStops", "Add trainer, repair and vendor stops", R, y); y = y - 26
   Check(frame, "useGearScout", "Use GearScout for gear (when installed)", R, y,
     "Quest rewards, dungeon gear and upgrades in your bags are scored by GearScout for your spec."); y = y - 26
+  Cycle(frame, "routeStyle", "Route style", R + 4, y, { "efficient", "chill", "group" }, { "Efficient", "Chill", "Group" }); y = y - 28
+  Check(frame, "npcTooltips", "Hints on NPC tooltips", R, y, "\"Quest Route: turn in 2 here\" when you hover an NPC on the route."); y = y - 26
+  Check(frame, "townSummary", "Errands when entering a town", R, y, "A short note of what's on the route in the town you just entered."); y = y - 26
+  Check(frame, "sessionGoal", "Session goal and recap", R, y, "Today's route when you log in; how it went when you rest after a while."); y = y - 26
   Check(frame, "partySync", "Share quest progress with my party", R, y,
     "Only with party members who also run Quest Route, through the game's addon channel. Nothing is sent outside your group."); y = y - 32
 

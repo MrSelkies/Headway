@@ -66,6 +66,7 @@ end
 local recentTurnins = {}
 function QR.NoteTurnIn(qid)
   if qid then recentTurnins[qid] = (GetTime and GetTime()) or 0 end
+  if QR.SessionTurnIn then QR.SessionTurnIn() end
 end
 
 local watching -- the stop that was next: { items = { {id, bucket} }, kind, xpAt, name }
@@ -79,26 +80,77 @@ end
 local function Snapshot(s)
   local items = {}
   for _, it in ipairs(s.items or {}) do
-    if it.q and it.q.id then items[#items + 1] = { id = it.q.id, bucket = it.q.bucket, projected = it.q.projected } end
+    if it.q and it.q.id then
+      items[#items + 1] = { id = it.q.id, bucket = it.q.bucket, projected = it.q.projected, title = it.q.title, npc = it.q.npc,
+        xp = it.q.xp }
+    end
   end
-  return { items = items, kind = s.kind, sig = s.sig, xpAt = QR.sessionXP or 0, name = StopName(s) }
+  return { items = items, kind = s.kind, label = s.label, sig = s.sig, xpAt = QR.sessionXP or 0, name = StopName(s),
+    cont = s.cont, x = s.x, y = s.y }
 end
 
--- Each item is done when: its turn-in happened, its quest work is complete, or its pick-up is in your log.
-local function Done(w, st)
-  if w.kind or #w.items == 0 then return false end -- service stops aren't counted
+local function InLog(st)
   local inLog = {}
   for _, q in ipairs(st.quests or {}) do if q.id then inLog[q.id] = q end end
+  return inLog
+end
+
+-- An item is done when: its turn-in happened, its quest work is complete, or its pick-up is in your log.
+local function ItemDone(it, inLog)
+  local q = inLog[it.id]
+  if it.bucket == "turnin" then return recentTurnins[it.id] ~= nil
+  elseif it.bucket == "pickup" then return q ~= nil end
+  return (q and q.complete) or recentTurnins[it.id] ~= nil
+end
+
+local function Done(w, st)
+  if w.kind or #w.items == 0 then return false end -- service stops aren't counted
+  local inLog = InLog(st)
   for _, it in ipairs(w.items) do
     if QR.IsSkippedQuest and QR.IsSkippedQuest({ id = it.id }) then return false end
-    local q = inLog[it.id]
-    local ok
-    if it.bucket == "turnin" then ok = recentTurnins[it.id] ~= nil
-    elseif it.bucket == "pickup" then ok = q ~= nil
-    else ok = (q and q.complete) or recentTurnins[it.id] ~= nil end
-    if not ok then return false end
+    if not ItemDone(it, inLog) then return false end
   end
   return true
+end
+
+------------------------------------------------------------------------------------------
+-- "Here" checklist: once you reach the next stop, what to do there, ticked off as you go.
+------------------------------------------------------------------------------------------
+
+QR.arrivalRadius = 45 -- yards
+
+local function ItemText(it)
+  if it.bucket == "turnin" then return "Turn in " .. (it.title or "?") .. (it.npc and (" to " .. it.npc) or "")
+  elseif it.bucket == "pickup" then return "Pick up " .. (it.title or "?") .. (it.npc and (" from " .. it.npc) or "") end
+  return "Finish " .. (it.title or "?")
+end
+
+-- { here = true, items = { { text, done } }, left = n, nextName } when you're at the next stop, else nil.
+function QR.ArrivalChecklist()
+  local w = watching
+  if not (w and w.x) then return nil end
+  local p = QR.PlayerPosition and QR.PlayerPosition()
+  if not (p and p.x and p.cont == w.cont) then return nil end
+  local dx, dy = p.x - w.x, p.y - w.y
+  if dx * dx + dy * dy > QR.arrivalRadius * QR.arrivalRadius then return nil end
+  local st = QR.last and QR.last.st or {}
+  local inLog = InLog(st)
+  local out, left = {}, 0
+  if w.kind then
+    local word = (w.kind == "trainer" and "Train at ") or (w.kind == "repair" and "Repair at ") or (w.kind == "vendor" and "Sell junk at ")
+      or (w.kind == "ah" and "Check the auction house: ") or ""
+    out[1] = { text = word .. (w.label or "the NPC"), done = false }
+    left = 1
+  else
+    for _, it in ipairs(w.items) do
+      local d = ItemDone(it, inLog) and true or false
+      out[#out + 1] = { text = ItemText(it), done = d }
+      if not d then left = left + 1 end
+    end
+  end
+  local stops = QR.last and QR.last.route and QR.last.route.stops or {}
+  local nextStop = stops[1] and stops[1].sig ~= w.sig and stops[1] or stops[2]
+  return { here = true, items = out, left = left, total = #out, nextName = nextStop and StopName(nextStop) or nil }
 end
 
 -- Called after every refresh with the new plan.
@@ -109,6 +161,7 @@ function QR.CheckProgress(result)
   if watching and Done(watching, result.st or {}) then
     QR.session.stopsDone = (QR.session.stopsDone or 0) + 1
     local gained = (QR.sessionXP or 0) - (watching.xpAt or 0)
+    if QR.SessionBestStop then QR.SessionBestStop(watching.name, gained) end
     local title = "Stop done" .. (gained > 0 and ("  |cff9ad86b+" .. QR.FormatNumber(gained) .. " xp|r") or "")
     local sub
     for k, s in ipairs(stops) do

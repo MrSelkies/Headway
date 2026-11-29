@@ -324,6 +324,8 @@ local function Refresh()
   end
   QR.last = result
   if QR.CheckProgress then pcall(QR.CheckProgress, result) end
+  if QR.ClearHints then QR.ClearHints() end
+  if QR.MaybeShowGoal then pcall(QR.MaybeShowGoal, result) end
   if QR.RouteDrawingChanged then QR.RouteDrawingChanged() end
   if QR.CheckAutoAdvance then pcall(QR.CheckAutoAdvance, result) end
   if QR.SaveCharacter then pcall(QR.SaveCharacter, false, result) end
@@ -374,6 +376,8 @@ end
 function QR.UIScale() return ((QR.Opt and QR.Opt("uiScale")) or 100) / 100 end
 
 function QR.OnOptionsChanged()
+  if QR.ApplyAccent then pcall(QR.ApplyAccent) end
+  if QR.styleButton and QR.styleButton.Update then QR.styleButton.Update() end
   for _, name in ipairs({ "QuestRouteFrame", "QuestRouteCompact", "QuestRouteCopy", "QuestRouteAlts" }) do
     local f = _G[name]
     if f and f.SetScale then f:SetScale(QR.UIScale()) end
@@ -501,6 +505,36 @@ local function BuildMain()
   end)
   budgetBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
   QR.budgetButton = budgetBtn
+
+  -- route style: Efficient / Chill / Group
+  local styleBtn = CreateFrame("Button", nil, main, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  styleBtn:SetSize(64, 16)
+  styleBtn:SetPoint("RIGHT", budgetBtn, "LEFT", -5, 0)
+  QR.SkinFlat(styleBtn, QR.Theme.bar, QR.Theme.cardBorder)
+  styleBtn.text = styleBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  styleBtn.text:SetPoint("CENTER", 0, 0)
+  local STYLES = { "efficient", "chill", "group" }
+  local NAMES = { efficient = "Efficient", chill = "Chill", group = "Group" }
+  local function label() styleBtn.text:SetText(NAMES[QR.Opt("routeStyle") or "efficient"] or "Efficient") end
+  styleBtn.Update = label
+  label()
+  styleBtn:SetScript("OnClick", function()
+    local cur, nextS = QR.Opt("routeStyle") or "efficient", "efficient"
+    for i, v in ipairs(STYLES) do if v == cur then nextS = STYLES[i % #STYLES + 1] end end
+    QR.SetOpt("routeStyle", nextS)
+    label()
+    QR.ClearRouteCache(); Refresh()
+  end)
+  styleBtn:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+    GameTooltip:AddLine("Route style")
+    GameTooltip:AddLine("Efficient: the most XP for your time.", 0.8, 0.8, 0.8)
+    GameTooltip:AddLine("Chill: leaves out long grinds and hard quests, fewer pick-ups.", 0.8, 0.8, 0.8)
+    GameTooltip:AddLine("Group: elites go on the route and dungeons rank higher.", 0.8, 0.8, 0.8)
+    GameTooltip:Show()
+  end)
+  styleBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  QR.styleButton = styleBtn
 
   mainScroll = CreateFrame("ScrollFrame", "QuestRouteScroll", main, "UIPanelScrollFrameTemplate")
   mainScroll:SetPoint("TOPLEFT", 10, -34)
@@ -652,13 +686,17 @@ QR.ShowCopy = ShowCopy
 function QR.ShowMain()
   if not main then BuildMain() end
   if compact then compact:Hide() end
+  local was = main:IsShown()
   main:Show()
+  if not was and QR.FadeIn then QR.FadeIn(main) end
 end
 
 function QR.ShowCompact()
   if not compact then BuildCompact() end
   if main then main:Hide() end
+  local was = compact:IsShown()
   compact:Show()
+  if not was and QR.FadeIn then QR.FadeIn(compact) end
 end
 
 function QR.ToggleMain()

@@ -25,6 +25,7 @@ Zones.lua
 Budget.lua
 Plan.lua
 Moments.lua
+Comfort.lua
 Party.lua
 Alts.lua
 Skin.lua

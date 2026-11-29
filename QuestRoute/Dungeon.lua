@@ -261,6 +261,7 @@ function QR.DungeonAnalysis(st, gearVerdict)
         local score = value
         if graySoon > 0 then score = score + 1 end
         if gearVerdict and gearVerdict.level == "high" then score = score + 0.5 end
+        if QR.Opt and QR.Opt("routeStyle") == "group" and value > 0 then score = score + 1 end
         r.score, r.guildies, r.graySoon, r.value = score, guildies, graySoon, value
 
         if level < minL - 1 then
