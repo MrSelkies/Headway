@@ -27,18 +27,50 @@ end
 
 QR.MapBasis = Basis
 
+local function Short(name) return (name or "?"):match("^([^,]+)") or name end
+
+-- The first leg of the trip to a stop: when the plan flies or hearths, the arrow leads you to the
+-- flight master (or tells you to hearth) first. Once you've flown or hearthed, the route is planned
+-- again from where you are, so the arrow moves on to the stop by itself.
+local function FirstLeg(s, name)
+  local t = s.travel
+  if not t then return nil end
+  if t.mode == "hearth" or t.mode == "hearth+fly" then
+    return { hearth = true, label = "Use your Hearthstone",
+      note = "to " .. ((QR.last and QR.last.st and QR.last.st.bind) or "your inn") .. ", then " .. name }
+  end
+  if t.mode == "fly" and t.from then
+    local fm = QR.CharDB and QR.CharDB().taxi and QR.CharDB().taxi[t.from]
+    if fm and fm.x then
+      return { cont = fm.cont, x = fm.x, y = fm.y, label = "Flight master: " .. Short(t.from),
+        note = "then fly to " .. Short(t.to) .. " for " .. name, arrive = "Talk to the flight master: fly to " .. Short(t.to) }
+    end
+  end
+  return nil
+end
+
 -- What the arrow points at: your pin if you set one, else the first stop on the route.
 function QR.ArrowTarget()
-  local a = QR.activePin
-  if a and a.world then
-    return { cont = a.world.cont, x = a.world.x, y = a.world.y, label = a.label or "Pinned stop" }
-  end
   local stops = QR.last and QR.last.route and QR.last.route.stops
   local s = stops and stops[1]
-  if s and s.x then
-    local name = s.label
+  local name
+  if s then
+    name = s.label
     if not name and s.items and s.items[1] and s.items[1].q then name = s.items[1].q.title end
-    return { cont = s.cont, x = s.x, y = s.y, label = name or QR.MapName(s.uiMap) or "Next stop" }
+    name = name or QR.MapName(s.uiMap) or "Next stop"
+  end
+  local a = QR.activePin
+  if a and a.world then
+    -- a pin on the next stop still gets the flight/hearth leg first
+    local onNext = s and s.x and a.world.cont == s.cont and ((a.world.x - s.x) ^ 2 + (a.world.y - s.y) ^ 2) < 80 * 80
+    if onNext then
+      local leg = FirstLeg(s, a.label or name)
+      if leg then return leg end
+    end
+    return { cont = a.world.cont, x = a.world.x, y = a.world.y, label = a.label or "Pinned stop" }
+  end
+  if s and s.x then
+    return FirstLeg(s, name) or { cont = s.cont, x = s.x, y = s.y, label = name }
   end
   return nil
 end
@@ -69,6 +101,10 @@ local function Update(_, dt)
     arrow:Hide(); label:SetText("No route yet"); sub:SetText("Open /qr once")
     return
   end
+  if t.hearth then
+    arrow:Hide(); label:SetText(t.label); sub:SetText(t.note or "")
+    return
+  end
   local p = QR.PlayerPosition()
   local facing = GetPlayerFacing and GetPlayerFacing()
   if not (p and p.x and p.mapID and facing) then
@@ -87,7 +123,7 @@ local function Update(_, dt)
   if dist < 25 then
     arrow:Hide()
     label:SetText(t.label)
-    sub:SetText("|cff" .. (Hex("good") or "40ff40") .. "You're here|r")
+    sub:SetText("|cff" .. (Hex("good") or "40ff40") .. (t.arrive or "You're here") .. "|r")
     return
   end
   local north = dx * b.nx + dy * b.ny
@@ -104,7 +140,7 @@ local function Update(_, dt)
   else SetColor(arrow, Hex("mid") or "ffd200") end
 
   label:SetText(t.label)
-  sub:SetText(string.format("%d yd", floor(dist + 0.5)))
+  sub:SetText(string.format("%d yd", floor(dist + 0.5)) .. (t.note and ("  -  " .. t.note) or ""))
 end
 
 local function Build()
