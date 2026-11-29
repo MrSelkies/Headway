@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.1
+- Gear advice now allows for level: below 10 starter gear is never a priority, and slots that stay empty early (back, head, shoulder, neck, rings) don't count until items for them show up.
+- No more long auction house detours: an AH stop is added only when one is within about 6 minutes on foot, or your hearth goes straight to one.
+
 ## 2.2.0
 - New: compass arrow at the top of the screen pointing to your next stop (or your pin), with distance. Shift-drag to move; `/qr arrow` or Options to toggle; keybinding available.
 
