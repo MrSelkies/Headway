@@ -72,6 +72,22 @@ function QR.SetIcon(tex, key)
 end
 
 ------------------------------------------------------------------------------------------
+-- The game's own interface sounds, so Quest Route sounds like the rest of the UI.
+------------------------------------------------------------------------------------------
+
+local SOUNDS = {
+  click = "IG_MAINMENU_OPTION", checkOn = "IG_MAINMENU_OPTION_CHECKBOX_ON", checkOff = "IG_MAINMENU_OPTION_CHECKBOX_OFF",
+  open = "IG_QUEST_LOG_OPEN", close = "IG_QUEST_LOG_CLOSE", fold = "U_CHAT_SCROLL_BUTTON",
+  menu = "IG_MAINMENU_OPEN", pin = "MAP_PING",
+}
+function QR.UISound(kind)
+  if QR.Opt and QR.Opt("uiSounds") == false then return end
+  local key = SOUNDS[kind or "click"]
+  local id = key and SOUNDKIT and SOUNDKIT[key]
+  if id and PlaySound then pcall(PlaySound, id) end
+end
+
+------------------------------------------------------------------------------------------
 -- Frames: flat backdrop, icon buttons
 ------------------------------------------------------------------------------------------
 
@@ -97,7 +113,7 @@ function QR.IconButton(parent, icon, tip, onClick, size)
   b.tex = t
   QR.iconButtons = QR.iconButtons or {}
   QR.iconButtons[#QR.iconButtons + 1] = b
-  b:SetScript("OnClick", onClick)
+  b:SetScript("OnClick", function(...) QR.UISound("click"); onClick(...) end)
   b:SetScript("OnEnter", function(self)
     self.tex:SetVertexColor(1, 0.95, 0.75)
     if tip then
@@ -168,7 +184,7 @@ local function NewRow(parent)
   row.pin.tex:SetAllPoints()
   row.pin.tex:SetTexture(ICONS .. "pin")
   row.pin:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-  row.pin:SetScript("OnClick", function(self, button) QR.TogglePin(self.data, button) end)
+  row.pin:SetScript("OnClick", function(self, button) QR.UISound("pin"); QR.TogglePin(self.data, button) end)
   row.pin:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:AddLine(QR.IsPinActive(self.data) and "Click: remove this pin" or "Click: pin this spot on your map")
@@ -284,6 +300,7 @@ function QR.ToggleCard(key, accent, view)
   QuestRouteDB.cards = QuestRouteDB.cards or {}
   if QR.cardAnimating then return end
   local closing = not QR.CardCollapsed(key, accent)
+  QR.UISound("fold")
   local smooth = view and QR.AnimateCard and not (QR.Opt and QR.Opt("motion") == false)
   if not smooth then
     QuestRouteDB.cards[key] = closing
@@ -732,6 +749,7 @@ function QR.Dropdown(anchor, items, current, onSelect, width, atCursor)
   if menu:IsShown() and menu.anchor == anchor then CloseMenu() return end
   QR.SkinFlat(menu, T.winBg, T.winBorder, 0.97)
   menu.anchor = anchor
+  QR.UISound("menu")
   width = width or 210
   local y = -5
   for i, it in ipairs(items) do
@@ -765,7 +783,7 @@ function QR.Dropdown(anchor, items, current, onSelect, width, atCursor)
     local h = 20 + ((it.desc and it.desc ~= "") and ((row.desc:GetStringHeight() or 11) + 2) or 0)
     row:SetSize(width - 8, h)
     local value = it.value
-    row:SetScript("OnClick", function() CloseMenu(); onSelect(value) end)
+    row:SetScript("OnClick", function() QR.UISound("click"); CloseMenu(); onSelect(value) end)
     row:Show()
     y = y - h
   end

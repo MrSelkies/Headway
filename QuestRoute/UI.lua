@@ -309,6 +309,9 @@ end
 
 local function Refresh()
   if not AnyShown() then return end
+  QR.lastRefreshTime = GetTime and GetTime() or 0
+  local here = QR.PlayerPosition and QR.PlayerPosition()
+  QR.lastRefreshPos = (here and here.x) and { cont = here.cont, x = here.x, y = here.y } or nil
   local ok, result = pcall(QR.Compute)
   if not ok then
     local err = { { text = "|cffff5555Quest Route error:|r " .. tostring(result) },
@@ -361,16 +364,42 @@ local function RequestRefresh()
 end
 QR.RequestRefresh = RequestRefresh
 
-local tickerRate
+-- Refresh when something changes, not on a timer. Game events (quest progress, XP, bags, gear,
+-- zones, landing) already ask for a refresh; this light watcher adds the two things events miss:
+-- moving a fair distance, and arriving at or leaving the next stop. A slow safety refresh covers
+-- anything time-based (hearth cooldown, pace).
+QR.watchRules = { moved = 60, arrive = 45, safety = 30 }
+local lastIn
+local function Watch()
+  if not AnyShown() then return end
+  local now = GetTime and GetTime() or 0
+  local need = now - (QR.lastRefreshTime or 0) >= QR.watchRules.safety
+  local p = QR.PlayerPosition and QR.PlayerPosition()
+  if p and p.x then
+    local lp = QR.lastRefreshPos
+    if not lp or lp.cont ~= p.cont then need = true
+    else
+      local dx, dy = p.x - lp.x, p.y - lp.y
+      if dx * dx + dy * dy >= QR.watchRules.moved ^ 2 then need = true end
+    end
+    local s = QR.last and QR.last.route and QR.last.route.stops and QR.last.route.stops[1]
+    if s and s.x and s.cont == p.cont then
+      local inNow = (p.x - s.x) ^ 2 + (p.y - s.y) ^ 2 <= QR.watchRules.arrive ^ 2
+      if inNow ~= lastIn then need = true end
+      lastIn = inNow
+    end
+  end
+  if need then Refresh() end
+end
+
+QR.WatchTick = Watch
 local function UpdateTicker()
-  local rate = (QR.Opt and QR.Opt("refresh")) or 5
-  if ticker and (not AnyShown() or tickerRate ~= rate) then
+  if ticker and not AnyShown() then
     ticker:Cancel()
     ticker = nil
   end
   if AnyShown() and not ticker then
-    ticker = C_Timer.NewTicker(rate, Refresh) -- distances change as you move
-    tickerRate = rate
+    ticker = C_Timer.NewTicker(1, Watch) -- a cheap position check, not a full refresh
   end
 end
 
@@ -618,7 +647,7 @@ local function BuildMain()
     QuestRouteDB.mode = "full"
     Refresh(); UpdateTicker()
   end)
-  main:SetScript("OnHide", function() UpdateTicker() end)
+  main:SetScript("OnHide", function() UpdateTicker(); if QR.UISound and not (QR.context and QR.context.cinematic) then QR.UISound("close") end end)
   main:Hide()
 end
 
@@ -724,6 +753,7 @@ function QR.ShowMain()
   local was = main:IsShown()
   main:Show()
   if not was and QR.FadeIn then QR.FadeIn(main) end
+  if not was and QR.UISound then QR.UISound("open") end
 end
 
 function QR.ShowCompact()

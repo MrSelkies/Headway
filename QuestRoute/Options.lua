@@ -27,6 +27,7 @@ QR.defaults = {
   townSummary = true,      -- errands toast when you enter a town
   sessionGoal = true,      -- goal at login, recap when resting
   motion = true,           -- gentle fades and arrow easing
+  uiSounds = true,         -- the game's own interface sounds on clicks
   accent = "gold",
   focusView = true,        -- next stop in full, later stops as one line each
   showToasts = true,       -- a short toast when you finish a stop or level up
@@ -101,7 +102,11 @@ local function Check(parent, key, text, x, y, tip)
   cb:SetPoint("TOPLEFT", x, y)
   cb:SetSize(24, 24)
   local label = Label(parent, text, x + 28, y - 5)
-  cb:SetScript("OnClick", function(self) QR.SetOpt(key, self:GetChecked() and true or false) end)
+  cb:SetScript("OnClick", function(self)
+    local on = self:GetChecked() and true or false
+    if QR.UISound then QR.UISound(on and "checkOn" or "checkOff") end
+    QR.SetOpt(key, on)
+  end)
   if tip then
     cb:SetScript("OnEnter", function(self)
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:AddLine(tip, 1, 1, 1, true); GameTooltip:Show()
@@ -171,7 +176,6 @@ local function Build()
   Cycle(frame, "fontSize", "Text size", L + 4, y, { "small", "normal", "large" }, { "Small", "Normal", "Large" }); y = y - 28
   Check(frame, "palette_cb", "Color-blind friendly colors", L, y,
     "Uses colors that stay distinct with common kinds of color blindness. Difficulty is always written out in words too."); y = y - 26
-  Stepper(frame, "refresh", "Refresh every (seconds)", L + 4, y, 3, 15, 1); y = y - 28
   Stepper(frame, "bgAlpha", "Window opacity (%)", L + 4, y, 50, 100, 5); y = y - 28
   Stepper(frame, "uiScale", "Window size (%)", L + 4, y, 70, 160, 5); y = y - 28
   Check(frame, "focusView", "Focus on the next stop", L, y,
@@ -184,6 +188,7 @@ local function Build()
   Check(frame, "fadeInCombat", "Fade windows in combat", L, y,
     "The window and tracker fade back while you fight and return when combat ends. The arrow stays."); y = y - 26
   Check(frame, "motion", "Gentle motion", L, y, "Fades for rows and windows, and an arrow that eases as it turns."); y = y - 26
+  Check(frame, "uiSounds", "Interface sounds", L, y, "The game's own click sounds on buttons, menus, cards and pins."); y = y - 26
   Check(frame, "pauseInInstances", "Pause in dungeons and battlegrounds", L, y,
     "Inside, the arrow and trail rest and the tracker shows where you'll go afterwards."); y = y - 26
   Check(frame, "hideForPanels", "Step aside for mailbox, auction house, bank", L, y,
