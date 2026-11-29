@@ -101,7 +101,7 @@ function QR.PickupCandidates(st, items)
   local out = {}
   local skipPvP = QR.Opt("skipPvP")
   for qid in pairs(set) do
-    if not inLog[qid] and not (skipPvP and QR.IsPvPQuest(qid)) then
+    if not inLog[qid] and not (skipPvP and QR.IsPvPQuest(qid)) and (not QR.QuestForMe or QR.QuestForMe(qid)) then
       local req = QR.dbGet("Quest", qid, "requiredLevel") or 0
       local qLevel = QR.dbGet("Quest", qid, "questLevel") or req
       local zos = QR.dbGet("Quest", qid, "zoneOrSort")

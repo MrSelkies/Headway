@@ -43,6 +43,28 @@ local function ForMe(qid)
   return true
 end
 
+-- Can this character get the quest at all? Race and class requirements, and a quest giver
+-- who isn't hostile: many Alliance quests (and Horde ones) are marked only by who hands them out.
+local myFaction
+function QR.QuestForMe(qid)
+  if not ForMe(qid) then return false end
+  if myFaction == nil then
+    local f = UnitFactionGroup and UnitFactionGroup("player")
+    myFaction = f == "Alliance" and "A" or f == "Horde" and "H" or false
+  end
+  if not myFaction then return true end
+  local sb = QR.dbGet("Quest", qid, "startedBy")
+  if type(sb) ~= "table" then return true end
+  local npcs, objs, items = sb[1], sb[2], sb[3]
+  if (objs and next(objs)) or (items and next(items)) then return true end -- objects and items: anyone
+  if not (npcs and next(npcs)) then return true end
+  for _, npc in pairs(npcs) do
+    local fr = QR.dbGet("Npc", npc, "friendlyToFaction")
+    if fr == nil or fr == "AH" or fr == myFaction then return true end
+  end
+  return false
+end
+
 local function Done(qid)
   local q = rawget(_G, "Questie") and Questie.db and Questie.db.char and Questie.db.char.complete
   return q and q[qid] or false

@@ -57,7 +57,7 @@ function QR.ZoneAdvice(st)
   end
   local set = AvailableSet()
   for qid in pairs(set or {}) do
-    if not inLog[qid] and not (QR.IsPvPQuest and QR.IsPvPQuest(qid)) then
+    if not inLog[qid] and not (QR.IsPvPQuest and QR.IsPvPQuest(qid)) and (not QR.QuestForMe or QR.QuestForMe(qid)) then
       local req = QR.dbGet("Quest", qid, "requiredLevel") or 0
       local ql = QR.dbGet("Quest", qid, "questLevel") or req
       if ql and ql > 0 and req <= st.level then
