@@ -1,6 +1,7 @@
-# Publishes QuestRoute-<version>.zip to this repo's Releases page whenever the version in
-# QuestRoute/QuestRoute.toc changes on main. Addon managers such as WowUp install and update
-# from these releases. Versions that already have a release are skipped. Release notes come
+# Publishes QuestRoute-<version>.zip whenever the version in QuestRoute/QuestRoute.toc changes
+# on main: to this repo's Releases page (WowUp installs from there), and to CurseForge when the
+# TOC has an X-Curse-Project-ID and the CF_API_KEY secret is set (the CurseForge app installs
+# from there). Versions that already have a release are skipped. Release notes come
 # from CHANGELOG.md. It can also be run by hand from the Actions tab ("Run workflow").
 name: Release
 
@@ -12,6 +13,9 @@ on:
 
 permissions:
   contents: write
+
+env:
+  CF_GAME_VERSION: "1.60.1"   # WoW Forever patch the files are tagged for on CurseForge
 
 jobs:
   release:
@@ -61,3 +65,27 @@ jobs:
             --target "$GITHUB_SHA" \
             --title "Quest Route $V" \
             --notes-file release-notes.md
+
+      - name: Upload to CurseForge
+        if: steps.check.outputs.skip != 'true'
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+        run: |
+          PROJECT=$(grep -m1 '^## X-Curse-Project-ID:' QuestRoute/QuestRoute.toc | sed 's/## X-Curse-Project-ID: *//' | tr -d '\r ')
+          if [ -z "$CF_API_KEY" ] || [ -z "$PROJECT" ]; then
+            echo "No CF_API_KEY secret or X-Curse-Project-ID; skipping CurseForge."; exit 0
+          fi
+          V="${{ steps.v.outputs.version }}"
+          IDS=$(curl -sf -H "X-Api-Token: $CF_API_KEY" https://wow.curseforge.com/api/game/versions \
+                | jq -c --arg n "$CF_GAME_VERSION" '[.[] | select(.name == $n) | .id]')
+          echo "CurseForge game version ids for $CF_GAME_VERSION: $IDS"
+          if [ "$IDS" = "[]" ] || [ -z "$IDS" ]; then
+            echo "Couldn't find game version $CF_GAME_VERSION on CurseForge"; exit 1
+          fi
+          META=$(jq -n --rawfile log notes.md --arg name "Quest Route $V" --argjson ids "$IDS" \
+                 '{changelog: $log, changelogType: "markdown", displayName: $name, gameVersions: $ids, releaseType: "release"}')
+          curl -sf -H "X-Api-Token: $CF_API_KEY" \
+               --form-string "metadata=$META" -F "file=@QuestRoute-$V.zip" \
+               "https://wow.curseforge.com/api/projects/$PROJECT/upload-file"
+          echo
+          echo "Uploaded Quest Route $V to CurseForge project $PROJECT"

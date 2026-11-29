@@ -6,6 +6,8 @@ It's read-only and suggestion-only: it never moves, clicks, accepts, turns in, a
 
 ## Install
 
+**With the CurseForge app (auto-updates):** search for Quest Route once it's published there.
+
 **With WowUp (auto-updates):** WowUp → Get Addons → Install from URL → paste this repository's URL. Then right-click Quest Route in My Addons and tick **Auto Update**.
 
 **By hand:** download `QuestRoute-x.y.z.zip` from [Releases](../../releases/latest) and unzip it into `World of Warcraft\_forever_\Interface\AddOns`, so you end up with `AddOns\QuestRoute\QuestRoute.toc`. Restart WoW.
