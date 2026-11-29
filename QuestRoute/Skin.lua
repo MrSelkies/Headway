@@ -179,11 +179,14 @@ local function NewRow(parent)
   row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   row:SetScript("OnClick", function(self, button)
     if button == "RightButton" then
-      if self.stop and QR.SkipStop then GameTooltip:Hide(); QR.SkipStop(self.stop) end
+      GameTooltip:Hide()
+      if self.stop then QR.StopMenu(self.stop, self.pin and self.pin.data)
+      elseif self.quest then QR.QuestMenu(self.quest, self.ownerStop) end
       return
     end
     if self.onClick then self.onClick(self)
-    elseif self.quest then QR.OpenQuest(self.quest, IsShiftKeyDown and IsShiftKeyDown())
+    elseif self.quest and IsShiftKeyDown and IsShiftKeyDown() then QR.LinkInChat(QR.QuestLink(self.quest))
+    elseif self.quest then QR.OpenQuest(self.quest, false)
     elseif self.stop and self.focusSig then
       QR.focusOpen[self.focusSig] = not QR.focusOpen[self.focusSig] or nil
       if QR.Relayout then QR.Relayout() end
@@ -200,7 +203,7 @@ local function NewRow(parent)
       end
       GameTooltip:AddLine(" ")
       if self.focusSig then GameTooltip:AddLine("Click: " .. (QR.focusOpen[self.focusSig] and "close" or "open") .. " this stop", 0.6, 0.6, 0.6) end
-      GameTooltip:AddLine("Right-click: skip this stop for this session", 0.6, 0.6, 0.6)
+      GameTooltip:AddLine("Right-click: pin, map, link or skip", 0.6, 0.6, 0.6)
       GameTooltip:Show()
       return
     end
@@ -213,8 +216,9 @@ local function NewRow(parent)
         GameTooltip:AddLine("Click: show where to pick it up on the map", 0.8, 0.8, 0.8)
       else
         GameTooltip:AddLine("Click: open in your quest log", 0.8, 0.8, 0.8)
-        GameTooltip:AddLine("Shift-click: show it on the map", 0.8, 0.8, 0.8)
       end
+      GameTooltip:AddLine("Shift-click: link in chat", 0.8, 0.8, 0.8)
+      GameTooltip:AddLine("Right-click: more", 0.8, 0.8, 0.8)
       GameTooltip:Show()
     end
   end)
@@ -230,7 +234,7 @@ local function ResetRow(row)
   row.text:ClearAllPoints()
   row.right:ClearAllPoints()
   row.icon:ClearAllPoints()
-  row.quest, row.onClick, row.stop, row.stopTitle, row.focusSig = nil, nil, nil, nil, nil
+  row.quest, row.onClick, row.stop, row.stopTitle, row.focusSig, row.ownerStop = nil, nil, nil, nil, nil, nil
 end
 
 local function SetPin(row, pin, x)
@@ -544,6 +548,7 @@ function QR.LayoutRows(view, rows, width, opts)
         h = h + 6
       end
       row.quest = r.quest
+      row.ownerStop = r.ownerStop
       Place(row, cx, cw, math.max(h, 18))
 
     elseif kind == "note" or kind == "meta" or kind == "summary" then
@@ -722,7 +727,7 @@ local function BuildMenu()
   menu:SetScript("OnHide", function() if catcher then catcher:Hide() end end)
 end
 
-function QR.Dropdown(anchor, items, current, onSelect, width)
+function QR.Dropdown(anchor, items, current, onSelect, width, atCursor)
   if not menu then BuildMenu() end
   if menu:IsShown() and menu.anchor == anchor then CloseMenu() return end
   QR.SkinFlat(menu, T.winBg, T.winBorder, 0.97)
@@ -740,6 +745,7 @@ function QR.Dropdown(anchor, items, current, onSelect, width)
       row.check:SetTexture(ICONS .. "check")
       row.label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
       row.label:SetPoint("TOPLEFT", 24, -4); row.label:SetJustifyH("LEFT")
+      row.labelX = 24
       row.desc = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
       row.desc:SetPoint("TOPLEFT", row.label, "BOTTOMLEFT", 0, -1); row.desc:SetJustifyH("LEFT")
       if row.desc.SetWordWrap then row.desc:SetWordWrap(true) end
@@ -769,7 +775,77 @@ function QR.Dropdown(anchor, items, current, onSelect, width)
   local ps = UIParent.GetEffectiveScale and UIParent:GetEffectiveScale() or 1
   menu:SetScale((as or 1) / ((ps and ps > 0) and ps or 1))
   menu:ClearAllPoints()
-  menu:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -3)
+  if atCursor then menu:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, 0)
+  else menu:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -3) end
+  if menu.SetClampedToScreen then menu:SetClampedToScreen(true) end
   catcher:Show()
   menu:Show()
+end
+
+-- A right-click menu at the mouse. items = { { label, desc, fn } }
+local cursorAnchor
+function QR.ContextMenu(items, width)
+  if not cursorAnchor then
+    cursorAnchor = CreateFrame("Frame", nil, UIParent)
+    cursorAnchor:SetSize(1, 1)
+  end
+  local x, y = 0, 0
+  if GetCursorPosition then x, y = GetCursorPosition() end
+  local sc = UIParent.GetEffectiveScale and UIParent:GetEffectiveScale() or 1
+  cursorAnchor:ClearAllPoints()
+  cursorAnchor:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", x / sc, y / sc)
+  local list = {}
+  for i, it in ipairs(items) do list[i] = { value = i, label = it.label, desc = it.desc } end
+  QR.CloseDropdown()
+  QR.Dropdown(cursorAnchor, list, nil, function(i) if items[i] and items[i].fn then items[i].fn() end end, width or 200, true)
+end
+
+-- A chat link for a quest, like Shift-clicking it in the quest log.
+function QR.QuestLink(q)
+  if not (q and q.id) then return nil end
+  return string.format("|cffffff00|Hquest:%d:%d|h[%s]|h|r", q.id, q.level or 0, q.title or ("Quest " .. q.id))
+end
+
+function QR.LinkInChat(text)
+  if not text or text == "" then return end
+  local ok = false
+  if ChatEdit_GetActiveWindow and ChatEdit_GetActiveWindow() and ChatEdit_InsertLink then ok = pcall(ChatEdit_InsertLink, text) end
+  if not ok and ChatFrame_OpenChat then pcall(ChatFrame_OpenChat, text) end
+end
+
+-- What a right-click on a stop offers.
+function QR.StopMenu(stop, pin)
+  local items = {}
+  local quests = {}
+  for _, it in ipairs(stop.items or {}) do if it.q and it.q.id then quests[#quests + 1] = it.q end end
+  if pin then
+    items[#items + 1] = { label = QR.IsPinActive(pin) and "Remove pin" or "Pin on map", desc = "A waypoint you can follow.",
+      fn = function() QR.TogglePin(pin, "LeftButton") end }
+  end
+  if quests[1] then
+    items[#items + 1] = { label = "Show on map", fn = function()
+      QR.OpenQuest({ id = quests[1].id, title = quests[1].title, where = pin, notInLog = quests[1].pickup }, true) end }
+    items[#items + 1] = { label = #quests == 1 and "Link quest in chat" or ("Link " .. #quests .. " quests in chat"), fn = function()
+      local links = {}
+      for _, q in ipairs(quests) do links[#links + 1] = QR.QuestLink(q) end
+      QR.LinkInChat(table.concat(links, " "))
+    end }
+  end
+  items[#items + 1] = { label = "Skip this stop", desc = "For this session. A row in the route brings it back.",
+    fn = function() QR.SkipStop(stop) end }
+  QR.ContextMenu(items, 210)
+end
+
+-- What a right-click on a quest offers.
+function QR.QuestMenu(quest, ownerStop)
+  local items = {}
+  if not quest.notInLog then
+    items[#items + 1] = { label = "Open in quest log", fn = function() QR.OpenQuest(quest, false) end }
+  end
+  items[#items + 1] = { label = "Show on map", fn = function() QR.OpenQuest(quest, true) end }
+  items[#items + 1] = { label = "Link in chat", fn = function() QR.LinkInChat(QR.QuestLink(quest)) end }
+  if ownerStop then
+    items[#items + 1] = { label = "Skip its stop", desc = "For this session.", fn = function() QR.SkipStop(ownerStop) end }
+  end
+  QR.ContextMenu(items, 190)
 end

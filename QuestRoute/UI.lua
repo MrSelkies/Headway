@@ -386,6 +386,7 @@ function QR.ToggleMapLines()
 end
 
 function QR.OnOptionsChanged()
+  if QR.ApplyContext then pcall(QR.ApplyContext) end
   if QR.ApplyAccent then pcall(QR.ApplyAccent) end
   if QR.styleButton and QR.styleButton.Update then QR.styleButton.Update() end
   for _, name in ipairs({ "QuestRouteFrame", "QuestRouteCompact", "QuestRouteCopy", "QuestRouteAlts" }) do

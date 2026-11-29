@@ -167,7 +167,7 @@ local function StopRows(rows, s, prefix, withTravel, verdict, bind)
   local where = s.zx and s.uiMap and { uiMap = s.uiMap, zx = s.zx, zy = s.zy } or nil
   for _, it in ipairs(s.items or {}) do
     local q = it.q
-    local click = { id = q.id, title = q.title, where = where, notInLog = q.pickup }
+    local click = { id = q.id, title = q.title, where = where, notInLog = q.pickup, level = q.level }
     if q.bucket == "turnin" and q.projected then
       rows[#rows + 1] = { text = "   " .. C(GREEN, "TURN IN") .. C(GREY, " (once it's done)") .. "  " .. QuestLabel(q, true) .. (q.npc and ("  > " .. q.npc) or ""),
         quest = click, kind = "item", icon = "turnin", label = QuestLabel(q, true),
@@ -238,6 +238,12 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   local rows = {}
   local function add(text, pin, quest) rows[#rows + 1] = { text = text or "", pin = pin, quest = quest } end
   verdict.gearSlots = WeakSlotLabels(st.gear)
+
+  local pausedIn = QR.InstancePaused and QR.InstancePaused()
+  if pausedIn then
+    rows[#rows + 1] = { kind = "meta", icon = "clock", text = C(GOLD, "Route paused") .. " while you're in " .. pausedIn ..
+      C(GREY, ". It picks up where you left off when you're back outside.") }
+  end
 
   -- Anything rated HIGH goes first, so it's the first thing you see.
   local highDungeons = {}
@@ -357,7 +363,7 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     local n0 = #rows
     StopRows(rows, s, i .. ". ", true, verdict, st.bind)
     rows[n0 + 1].stopIndex = i
-    for j = n0 + 2, #rows do rows[j].detailOf = i; rows[j].detailSig = s.sig end
+    for j = n0 + 2, #rows do rows[j].detailOf = i; rows[j].detailSig = s.sig; rows[j].ownerStop = s end
   end
   local nskip = QR.skipped and QR.skipped.count or 0
   if nskip > 0 then
@@ -574,6 +580,13 @@ end
 function QR.RenderCompact(st, r, tinfo, verdict, dungeons)
   UsePalette()
   local rows = {}
+  local pausedIn = QR.InstancePaused and QR.InstancePaused()
+  if pausedIn then
+    rows[#rows + 1] = { kind = "note", icon = "clock", text = C(GOLD, "Route paused") .. C(GREY, " - " .. pausedIn) }
+    local s1 = r.stops[1]
+    if s1 then rows[#rows + 1] = { kind = "note", icon = "next", text = C(GREY, "Afterwards: ") .. Where(QR.MapName(s1.uiMap), s1.zx, s1.zy) } end
+    return rows
+  end
   local here = QR.ArrivalChecklist and QR.ArrivalChecklist()
   if here then
     HereRows(rows, here, r.stops[1])

@@ -19,6 +19,8 @@ QR.defaults = {
   useGearScout = true,     -- use GearScout's item scores when it's installed
   planTurnins = true,
   routeStyle = "efficient", -- efficient / chill / group
+  pauseInInstances = true, -- pause the route inside dungeons and battlegrounds
+  hideForPanels = true,    -- tracker and arrow step aside for the mailbox, auction house and bank
   fadeInCombat = true,     -- windows fade back in combat
   combatAlpha = 20,
   npcTooltips = true,      -- "Quest Route: turn in 2 here" on NPC tooltips
@@ -159,6 +161,7 @@ local function Build()
   bar:SetColorTexture(T.bar[1], T.bar[2], T.bar[3], 1)
   local close = QR.IconButton(frame, "close", "Close", function() frame:Hide() end, 14)
   close:SetPoint("TOPRIGHT", -7, -6)
+  frame.closeBtn = close
   Label(frame, "Quest Route options", 10, -7, "GameFontNormal")
 
   -- Two columns: how it looks on the left, what goes into the route on the right.
@@ -180,7 +183,11 @@ local function Build()
     { "Gold", "Class", "Blue", "Green", "Purple", "Teal" }); y = y - 28
   Check(frame, "fadeInCombat", "Fade windows in combat", L, y,
     "The window and tracker fade back while you fight and return when combat ends. The arrow stays."); y = y - 26
-  Check(frame, "motion", "Gentle motion", L, y, "Fades for rows and windows, and an arrow that eases as it turns."); y = y - 32
+  Check(frame, "motion", "Gentle motion", L, y, "Fades for rows and windows, and an arrow that eases as it turns."); y = y - 26
+  Check(frame, "pauseInInstances", "Pause in dungeons and battlegrounds", L, y,
+    "Inside, the arrow and trail rest and the tracker shows where you'll go afterwards."); y = y - 26
+  Check(frame, "hideForPanels", "Step aside for mailbox, auction house, bank", L, y,
+    "The tracker and arrow hide while those windows are open."); y = y - 32
 
   Label(frame, "Map and arrow", L, y, "GameFontNormalSmall"); y = y - 20
   Check(frame, "showMapRoute", "Draw the route on the world map", L, y,
@@ -245,5 +252,66 @@ end
 
 function QR.ShowOptions()
   if not frame then Build() end
+  if frame.embedded then QR.UnembedOptions() end
   frame:Show()
 end
+
+------------------------------------------------------------------------------------------
+-- Esc > Options > AddOns > Quest Route: the same settings, inside the game's own panel.
+------------------------------------------------------------------------------------------
+
+local panel
+local savedPoint
+
+-- Move the options window into the game's settings panel while that page is open.
+local function Embed()
+  if not frame then Build() end
+  if frame.embedded then frame:Show() return end
+  savedPoint = { frame:GetPoint(1) }
+  frame.embedded = true
+  frame:SetParent(panel)
+  frame:ClearAllPoints()
+  frame:SetPoint("TOPLEFT", panel, "TOPLEFT", 4, -4)
+  frame:SetFrameStrata(panel:GetFrameStrata() or "HIGH")
+  frame:SetFrameLevel((panel:GetFrameLevel() or 1) + 5)
+  local w = panel:GetWidth() or 0
+  local fw = frame:GetWidth() or 680
+  frame:SetScale((w > 100 and w < fw + 8) and ((w - 8) / fw) or 1)
+  frame:SetMovable(false)
+  if frame.closeBtn then frame.closeBtn:Hide() end
+  frame:Show()
+end
+
+function QR.UnembedOptions()
+  if not (frame and frame.embedded) then return end
+  frame.embedded = false
+  frame:Hide()
+  frame:SetParent(UIParent)
+  frame:SetScale(1)
+  frame:SetFrameStrata("DIALOG")
+  frame:SetMovable(true)
+  if frame.closeBtn then frame.closeBtn:Show() end
+  frame:ClearAllPoints()
+  if savedPoint and savedPoint[1] then frame:SetPoint(unpack(savedPoint)) else frame:SetPoint("CENTER") end
+end
+
+function QR.RegisterSettingsPanel()
+  if panel then return end
+  panel = CreateFrame("Frame", "QuestRouteSettingsPanel")
+  panel.name = "Quest Route"
+  panel:SetScript("OnShow", function() pcall(Embed) end)
+  panel:SetScript("OnHide", function() pcall(QR.UnembedOptions) end)
+  if Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory then
+    local ok, cat = pcall(Settings.RegisterCanvasLayoutCategory, panel, "Quest Route")
+    if ok and cat then
+      pcall(Settings.RegisterAddOnCategory, cat)
+      QR.settingsCategory = cat
+      return
+    end
+  end
+  if InterfaceOptions_AddCategory then pcall(InterfaceOptions_AddCategory, panel) end
+end
+
+local reg = CreateFrame("Frame")
+reg:RegisterEvent("PLAYER_LOGIN")
+reg:SetScript("OnEvent", function() pcall(QR.RegisterSettingsPanel) end)

@@ -594,3 +594,83 @@ ev:SetScript("OnEvent", function(_, event)
     pcall(QR.MaybeShowRecap)
   end
 end)
+
+------------------------------------------------------------------------------------------
+-- Context: pause inside dungeons and battlegrounds, step aside for cutscenes and for big
+-- panels (mailbox, auction house, bank). Everything comes back as it was afterwards.
+------------------------------------------------------------------------------------------
+
+QR.context = { instance = nil, cinematic = false, panels = {} }
+
+-- The dungeon or battleground you're in (name), or nil out in the world.
+function QR.InstancePaused()
+  if QR.Opt and QR.Opt("pauseInInstances") == false then return nil end
+  return QR.context.instance
+end
+
+local function PanelOpen()
+  if QR.Opt and QR.Opt("hideForPanels") == false then return false end
+  for _, on in pairs(QR.context.panels) do if on then return true end end
+  return false
+end
+
+-- Should Quest Route's extras (arrow, trail, tracker) step aside right now?
+function QR.ContextHides(what)
+  if QR.context.cinematic then return true end
+  if what == "arrow" or what == "trail" then return QR.InstancePaused() ~= nil or PanelOpen() end
+  if what == "compact" then return PanelOpen() end
+  return false
+end
+
+local suspended = {}
+local function Suspend(f, hide)
+  if not f then return end
+  if hide and f:IsShown() then suspended[f] = true; f:Hide()
+  elseif not hide and suspended[f] then suspended[f] = nil; f:Show() end
+end
+
+function QR.ApplyContext()
+  local cine = QR.context.cinematic
+  Suspend(_G.QuestRouteFrame, cine)
+  Suspend(_G.QuestRouteCompact, cine or QR.ContextHides("compact"))
+  if QR.UpdateArrowVisibility then pcall(QR.UpdateArrowVisibility) end
+  if QR.RouteDrawingChanged then pcall(QR.RouteDrawingChanged) end
+end
+
+local function CheckInstance()
+  local inInstance, kind = false, nil
+  if IsInInstance then inInstance, kind = IsInInstance() end
+  local name
+  if inInstance and kind ~= "none" then
+    name = (GetInstanceInfo and GetInstanceInfo()) or (GetRealZoneText and GetRealZoneText()) or "a dungeon"
+  end
+  if name ~= QR.context.instance then
+    QR.context.instance = name
+    QR.ApplyContext()
+    if QR.RequestRefresh then QR.RequestRefresh() end
+  end
+end
+QR.CheckInstance = CheckInstance
+
+local PANEL_EVENTS = {
+  MAIL_SHOW = { "mail", true }, MAIL_CLOSED = { "mail", false },
+  AUCTION_HOUSE_SHOW = { "ah", true }, AUCTION_HOUSE_CLOSED = { "ah", false },
+  BANKFRAME_OPENED = { "bank", true }, BANKFRAME_CLOSED = { "bank", false },
+}
+local ctx = CreateFrame("Frame")
+for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "CINEMATIC_START", "CINEMATIC_STOP",
+  "PLAY_MOVIE", "STOP_MOVIE", "MAIL_SHOW", "MAIL_CLOSED", "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED",
+  "BANKFRAME_OPENED", "BANKFRAME_CLOSED" }) do pcall(ctx.RegisterEvent, ctx, e) end
+ctx:SetScript("OnEvent", function(_, event)
+  if event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
+    pcall(CheckInstance)
+  elseif event == "CINEMATIC_START" or event == "PLAY_MOVIE" then
+    QR.context.cinematic = true; QR.ApplyContext()
+  elseif event == "CINEMATIC_STOP" or event == "STOP_MOVIE" then
+    QR.context.cinematic = false; QR.ApplyContext()
+  elseif PANEL_EVENTS[event] then
+    local p = PANEL_EVENTS[event]
+    QR.context.panels[p[1]] = p[2]
+    QR.ApplyContext()
+  end
+end)

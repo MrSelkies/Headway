@@ -76,6 +76,7 @@ function QR.ArrowTarget()
 end
 
 function QR.ArrowWanted()
+  if QR.ContextHides and QR.ContextHides("arrow") then return false end
   return QR.Opt and QR.Opt("showArrow") and true or false
 end
 

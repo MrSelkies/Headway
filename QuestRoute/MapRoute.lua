@@ -298,6 +298,7 @@ local function UpdateTrail()
   for i = 1, dotN do dots[i]:Hide(); dots[i].edge:Hide() end
   dotN = 0
   if not (QR.Opt("showMinimapTrail") and Minimap and Minimap:IsVisible()) then return end
+  if QR.ContextHides and QR.ContextHides("trail") then return end
   local p = QR.PlayerPosition()
   if not (p and p.x and p.mapID) then return end
   if UnitOnTaxi and UnitOnTaxi("player") then return end
