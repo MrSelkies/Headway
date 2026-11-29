@@ -353,14 +353,9 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     (nStops == 0 and "nothing routable" or (nStops .. (nStops == 1 and " stop" or " stops") .. (done > 0 and " to go" or ""))))
   if done > 0 and nStops > 0 then rows[#rows].progress = done / (done + nStops) end
   if #r.stops == 0 then add("  Nothing routable right now.") end
-  local here = QR.ArrivalChecklist and QR.ArrivalChecklist()
   for i, s in ipairs(r.stops) do
     local n0 = #rows
-    if i == 1 and here then
-      HereRows(rows, here, s, Where(QR.MapName(s.uiMap), s.zx, s.zy))
-    else
-      StopRows(rows, s, i .. ". ", true, verdict, st.bind)
-    end
+    StopRows(rows, s, i .. ". ", true, verdict, st.bind)
     rows[n0 + 1].stopIndex = i
     for j = n0 + 2, #rows do rows[j].detailOf = i; rows[j].detailSig = s.sig end
   end
