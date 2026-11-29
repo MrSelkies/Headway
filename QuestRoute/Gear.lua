@@ -22,6 +22,15 @@ QR.gearRules = {
   high = 5,             -- weighted score that means "gear first"
   medium = 2.5,         -- weighted score that means "upgrade at your next city stop"
   deathWindow = 3600,   -- seconds: deaths this recent count as a sign you're under-geared
+  starterLevel = 10,    -- below this, starter gear is normal: never a gear priority
+  whiteOkBelow = 12,    -- white/grey items are normal below this level
+  ahMaxDistance = 2500, -- yards (about 6 minutes on foot): farther than this, no AH stop is added
+}
+
+-- Slots that usually stay empty (or white) until a certain level: don't count them before then.
+QR.gearSlotFromLevel = {
+  ["Back"] = 10, ["Head"] = 15, ["Shoulder"] = 15,
+  ["Neck"] = 20, ["Ring 1"] = 20, ["Ring 2"] = 20,
 }
 
 QR.ahCities = {
@@ -59,7 +68,11 @@ function QR.GearCheck(level)
     if not (slot == 17 and twoHand) then
       local link = GetInventoryItemLink and GetInventoryItemLink("player", slot)
       local entry = { slot = slot, label = label, weight = weight, link = link }
-      if not link then
+      local notYet = level < (QR.gearSlotFromLevel[label] or 0)
+      if notYet then
+        entry.state = "ok" -- nothing to expect in this slot yet
+        if link then entry.name = link:match("%[(.-)%]") or "?" end
+      elseif not link then
         entry.state = "empty"
         empty[#empty + 1] = label
         score = score + weight * QR.gearRules.emptyFactor
@@ -67,7 +80,7 @@ function QR.GearCheck(level)
         entry.name = link:match("%[(.-)%]") or "?"
         entry.quality = GetInventoryItemQuality and GetInventoryItemQuality("player", slot)
         entry.req = RequiredLevel(link)
-        if entry.quality and entry.quality <= 1 then
+        if entry.quality and entry.quality <= 1 and level >= QR.gearRules.whiteOkBelow then
           entry.state = "poor"
           poor[#poor + 1] = label .. " (" .. entry.name .. ")"
           score = score + weight * QR.gearRules.poorFactor
@@ -139,7 +152,10 @@ function QR.GearVerdict(st, route)
   end
 
   local level, reasons = "low", {}
-  if g.score >= rules.high or (g.score >= rules.medium and deaths >= 2) then
+  local starter = (st.level or 1) < rules.starterLevel
+  if starter then
+    level = "low"
+  elseif g.score >= rules.high or (g.score >= rules.medium and deaths >= 2) then
     level = "high"
   elseif g.score >= rules.medium or deaths >= 2 then
     level = "medium"
@@ -165,15 +181,30 @@ function QR.GearVerdict(st, route)
     reasons[#reasons + 1] = hard .. " hard (orange) quest" .. (hard == 1 and "" or "s") .. " on the route"
   end
 
+  -- Is an auction house close enough to be worth the trip? (Or does your hearth go to one?)
+  local ah, ahFar
+  if level == "high" and not atAH then
+    ah = QR.NearestAuctionHouse(st)
+    local hs = QR.HearthStatus and QR.HearthStatus() or {}
+    local hearthToAH = st.bind and QR.ahCities[st.bind] and hs.ready
+    if not ah or ((ah.distance or 1e9) > rules.ahMaxDistance and not hearthToAH) then
+      ahFar, ah = true, nil
+    end
+  end
+
   local advice
-  if level == "high" then
+  if starter then
+    advice = "Starter gear is normal at this level. Quest rewards and vendors will cover it."
+  elseif level == "high" and ahFar then
+    advice = "Gear is your priority, but no auction house is close. Upgrade next time you're in a city; until then, pick quests with gear rewards."
+  elseif level == "high" then
     advice = "Gear first: an auction house trip now will speed up everything after it."
   elseif level == "medium" then
     advice = "Keep questing, but buy upgrades at your next city stop."
   else
     advice = "Keep questing; quest rewards will cover your gear."
   end
-  if atAH and weakTotal > 0 then
+  if atAH and weakTotal > 0 and not starter then
     if level == "high" then
       advice = "Gear first, and you're next to an auction house: upgrade before you leave."
     else
@@ -181,10 +212,9 @@ function QR.GearVerdict(st, route)
     end
   end
 
+  if starter then reasons = {} end
   local verdict = { level = level, advice = advice, reasons = reasons, atAH = atAH, deaths = deaths }
-  if level == "high" then
-    verdict.ah = QR.NearestAuctionHouse(st)
-  end
+  if level == "high" then verdict.ah = ah end
   return verdict
 end
 
