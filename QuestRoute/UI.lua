@@ -330,7 +330,7 @@ local function Refresh()
   if QR.CheckAutoAdvance then pcall(QR.CheckAutoAdvance, result) end
   if QR.SaveCharacter then pcall(QR.SaveCharacter, false, result) end
   if main and main:IsShown() then
-    mainStatus:SetText(date("%H:%M"))
+    mainStatus:SetText("") -- the title bar stays clean; errors still show here
   end
   QR.Relayout()
 end
