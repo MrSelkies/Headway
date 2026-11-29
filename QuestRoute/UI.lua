@@ -370,7 +370,13 @@ local function UpdateTicker()
   end
 end
 
+function QR.UIScale() return ((QR.Opt and QR.Opt("uiScale")) or 100) / 100 end
+
 function QR.OnOptionsChanged()
+  for _, name in ipairs({ "QuestRouteFrame", "QuestRouteCompact", "QuestRouteCopy", "QuestRouteAlts" }) do
+    local f = _G[name]
+    if f and f.SetScale then f:SetScale(QR.UIScale()) end
+  end
   for _, f in ipairs({ main, compact }) do
     if f and f.SetBackdropColor then
       local c = QR.Theme.winBg
@@ -399,6 +405,7 @@ local BACKDROP = {
 local function MakeFrame(name, w, h, key, defaultPoint)
   local f = CreateFrame("Frame", name, UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   f:SetSize(w, h)
+  f:SetScale(QR.UIScale())
   f:SetFrameStrata("MEDIUM")
   f:SetMovable(true)
   f:SetClampedToScreen(true)

@@ -9,6 +9,7 @@ QR.defaults = {
   refresh = 5,             -- seconds between automatic refreshes while a window is open
   showArrow = true,        -- compass arrow at the top of the screen
   bgAlpha = 94,            -- window background opacity, percent
+  uiScale = 100,           -- size of the Quest Route windows, percent
   budget = 0,              -- minutes you have (0 = no limit): trims the route to the best XP per minute
   showMapRoute = true,     -- draw the route on the world map
   showMinimapTrail = true, -- dotted trail on the minimap toward the next stops
@@ -132,7 +133,7 @@ end
 
 local function Build()
   frame = CreateFrame("Frame", "QuestRouteOptions", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  frame:SetSize(400, 600)
+  frame:SetSize(400, 628)
   frame:SetPoint("CENTER")
   frame:SetFrameStrata("DIALOG")
   frame:SetMovable(true); frame:EnableMouse(true); frame:RegisterForDrag("LeftButton")
@@ -153,7 +154,8 @@ local function Build()
   Check(frame, "palette_cb", "Color-blind friendly colors", 20, y,
     "Uses colors that stay distinct with common kinds of color blindness. Difficulty is always written out in words too."); y = y - 26
   Stepper(frame, "refresh", "Refresh every (seconds)", 24, y, 3, 15, 1); y = y - 28
-  Stepper(frame, "bgAlpha", "Window opacity (%)", 24, y, 50, 100, 5); y = y - 32
+  Stepper(frame, "bgAlpha", "Window opacity (%)", 24, y, 50, 100, 5); y = y - 28
+  Stepper(frame, "uiScale", "Window size (%)", 24, y, 70, 160, 5); y = y - 32
 
   Label(frame, "Route", 20, y, "GameFontNormalSmall"); y = y - 20
   Check(frame, "showPickups", "Add nearby quests to pick up", 20, y); y = y - 26
