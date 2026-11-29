@@ -502,8 +502,9 @@ function QR.QuestPoints(q)
   if not q.id then return {}, nil end
   local sig = q.complete and "C" or "I"
   for _, o in ipairs(q.objectives) do sig = sig .. (o.finished and "1" or "0") end
+  if QR.LearnedCount then sig = sig .. "L" .. QR.LearnedCount(q.id) end
   local c = QR.locCache[q.id]
-  if c and c.sig == sig and c.ready then return c.points, c.npc end
+  if c and c.sig == sig and c.ready then return c.points, c.npc, c.learnedOnly end
 
   local raw, npc = {}, nil
   if q.complete then
@@ -514,9 +515,18 @@ function QR.QuestPoints(q)
     end
   end
   local pts = Finalize(raw)
+  -- No Questie data for it: use spots learned while playing, if any.
+  local learnedOnly = false
+  if #pts == 0 and QR.LearnedPoints then
+    local lp = QR.LearnedPoints(q.id, q.complete)
+    if lp then
+      pts, learnedOnly = lp, true
+      if q.complete and not npc then npc = "turn-in spot (learned)" end
+    end
+  end
   local ready = LQ() ~= nil and (#pts == 0 or pts[1].x ~= nil)
-  QR.locCache[q.id] = { sig = sig, points = pts, npc = npc, ready = ready }
-  return pts, npc
+  QR.locCache[q.id] = { sig = sig, points = pts, npc = npc, ready = ready, learnedOnly = learnedOnly }
+  return pts, npc, learnedOnly
 end
 
 -- The spot for a quest: the spawn nearest to `from`, averaged with its close neighbours.
@@ -644,6 +654,10 @@ function QR.Value(q, bucket, st)
     v = v * 1.25
   end
   if q.reward then v = v + 0.5 end
+  if QR.ChainBonus and q.id and st then
+    local ok, b = pcall(QR.ChainBonus, q, st)
+    if ok and b then v = v + b end
+  end
   return v
 end
 
@@ -654,8 +668,9 @@ function QR.BuildRoute(st)
     local b = QR.Classify(q, st.level, st.gear)
     q.bucket = b
     if b == "turnin" or b == "active" then
-      local pts, npc = QR.QuestPoints(q)
+      local pts, npc, learned = QR.QuestPoints(q)
       q.npc = npc
+      q.learned = learned or nil
       local spot = QR.PickSpot(pts, st.player)
       if QR.RewardUpgrade then q.reward = QR.RewardUpgrade(q.id, st) end
       if spot and spot.x then

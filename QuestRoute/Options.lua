@@ -8,6 +8,7 @@ QR.defaults = {
   palette = "standard",    -- standard / colorblind
   refresh = 5,             -- seconds between automatic refreshes while a window is open
   showArrow = true,        -- compass arrow at the top of the screen
+  budget = 0,              -- minutes you have (0 = no limit): trims the route to the best XP per minute
   showMapRoute = true,     -- draw the route on the world map
   showMinimapTrail = true, -- dotted trail on the minimap toward the next stops
   autoAdvance = true,      -- move the pin to the next stop when you reach the pinned one

@@ -514,6 +514,14 @@ local function BuildMain()
   optBtn:SetPoint("LEFT", altsBtn, "RIGHT", 4, 0)
   mainStatus = main:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   mainStatus:SetPoint("TOPLEFT", 18, -18)
+  local budgetBtn
+  budgetBtn = Button(main, QR.BudgetLabel(), 100, function()
+    QR.CycleBudget()
+    budgetBtn:SetText(QR.BudgetLabel())
+    Refresh()
+  end)
+  budgetBtn:SetPoint("TOPRIGHT", -34, -12)
+  QR.budgetButton = budgetBtn
 
   mainScroll = CreateFrame("ScrollFrame", "QuestRouteScroll", main, "UIPanelScrollFrameTemplate")
   mainScroll:SetPoint("TOPLEFT", 16, -36)
@@ -700,6 +708,17 @@ SlashCmdList.QUESTROUTE = function(msg)
     QR.ShowMain()
   elseif msg == "copy" or msg == "export" then
     ShowCopy()
+  elseif msg:match("^budget") then
+    local arg = msg:match("^budget%s+(%S+)")
+    local n = tonumber(arg or "")
+    if arg == "off" or n == 0 then QR.SetOpt("budget", 0)
+    elseif n and n > 0 then QR.SetOpt("budget", math.floor(n))
+    else Say("Usage: /qr budget 45  (minutes)  or  /qr budget off") return end
+    if QR.budgetButton then QR.budgetButton:SetText(QR.BudgetLabel()) end
+    Say((QR.Opt("budget") or 0) > 0 and ("Planning for " .. QR.Opt("budget") .. " minutes.") or "No time limit.")
+    Refresh()
+  elseif msg == "mark" or msg == "mark turnin" then
+    QR.MarkCommand(msg == "mark turnin" and "turnin" or nil)
   elseif msg == "maproute" or msg == "map" then
     QR.SetOpt("showMapRoute", not QR.Opt("showMapRoute"))
     Say("Route on the world map " .. (QR.Opt("showMapRoute") and "on." or "off."))
@@ -722,7 +741,7 @@ SlashCmdList.QUESTROUTE = function(msg)
   elseif msg == "minimap" then
     if QR.ToggleMinimapButton then QR.ToggleMinimapButton() end
   elseif msg == "help" then
-    Say("/qr (toggle)  /qr compact  /qr full  /qr copy  /qr alts  /qr options  /qr arrow  /qr maproute  /qr trail  /qr minimap  /qr refresh  /qr reset")
+    Say("/qr (toggle)  /qr compact  /qr full  /qr copy  /qr alts  /qr options  /qr budget 45  /qr mark  /qr arrow  /qr maproute  /qr trail  /qr minimap  /qr refresh  /qr reset")
   else
     if AnyShown() then HideAll() else QR.ShowMain() end
   end
@@ -761,7 +780,7 @@ for _, e in ipairs({
   "PLAYER_LOGIN", "QUEST_LOG_UPDATE", "PLAYER_LEVEL_UP", "PLAYER_XP_UPDATE", "PLAYER_EQUIPMENT_CHANGED",
   "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "TAXIMAP_OPENED",
   "HEARTHSTONE_BOUND", "PLAYER_DEAD", "PLAYER_CONTROL_GAINED", "GROUP_ROSTER_UPDATE", "GUILD_ROSTER_UPDATE",
-  "CHAT_MSG_ADDON", "TRAINER_SHOW", "PLAYER_LOGOUT", "PLAYER_ENTERING_WORLD", "UPDATE_INVENTORY_DURABILITY", "BAG_UPDATE",
+  "CHAT_MSG_ADDON", "TRAINER_SHOW", "QUEST_TURNED_IN", "PLAYER_LOGOUT", "PLAYER_ENTERING_WORLD", "UPDATE_INVENTORY_DURABILITY", "BAG_UPDATE",
 }) do
   events:RegisterEvent(e)
 end
@@ -781,6 +800,7 @@ events:SetScript("OnEvent", function(_, event, ...)
         if QR.ClearPickupCache then QR.ClearPickupCache() end
         if QR.BuildDungeonIndex then pcall(QR.BuildDungeonIndex, RequestRefresh) end
         if QR.BuildRewardIndex then pcall(QR.BuildRewardIndex, RequestRefresh) end
+        if QR.BuildChainIndex then pcall(QR.BuildChainIndex, function() QR.ClearCache(); RequestRefresh() end) end
         RequestRefresh()
         pcall(QR.PartyRequest)
       end)
@@ -808,12 +828,15 @@ events:SetScript("OnEvent", function(_, event, ...)
     C_Timer.After(0.2, function() pcall(QR.OnXPUpdate) end)
   elseif event == "TRAINER_SHOW" then
     pcall(QR.OnTrainerShow)
+  elseif event == "QUEST_TURNED_IN" then
+    pcall(QR.OnQuestTurnedIn, ...)
   elseif event == "PLAYER_LOGOUT" then
     if not QR.last then pcall(function() QR.last = QR.Compute() end) end
     pcall(QR.SaveCharacter, true)
     return
   elseif event == "QUEST_LOG_UPDATE" then
     pcall(QR.PartyBroadcast)
+    pcall(QR.OnQuestProgress)
   elseif event == "GROUP_ROSTER_UPDATE" then
     pcall(QR.PartyPrune)
     pcall(QR.PartyBroadcast, true)

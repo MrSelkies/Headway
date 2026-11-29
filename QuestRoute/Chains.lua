@@ -1,0 +1,145 @@
+-- Quest Route: quest chains. Shows what finishing a quest unlocks, and values a quest by the
+-- follow-ups it opens: the next quest in its chain (Questie's nextQuestInChain) and quests that
+-- list it as a prerequisite (preQuestSingle / preQuestGroup), for your race and class only.
+
+local _, ns = ...
+local QR = ns.QR
+
+QR.chainRules = {
+  depth = 3,        -- how many steps down the chain to count
+  maxQuests = 8,    -- at most this many follow-ups counted
+  bonus = 0.25,     -- share of the follow-ups' value added to a quest's own
+  bonusCap = 1.5,
+}
+
+local unlocks          -- prerequisite quest -> { quests that need it }
+local building = false
+local cache = {}
+
+local function band(a, b)
+  if bit and bit.band then return bit.band(a, b) end
+  local r, p = 0, 1
+  while a > 0 and b > 0 do
+    if a % 2 == 1 and b % 2 == 1 then r = r + p end
+    a, b, p = math.floor(a / 2), math.floor(b / 2), p * 2
+  end
+  return r
+end
+
+local raceBit, classBit
+local function ForMe(qid)
+  if not raceBit then
+    -- (not "UnitRace and UnitRace(...)": an `and` keeps only the first value, and the ID is the third)
+    local raceID, classID
+    if UnitRace then raceID = select(3, UnitRace("player")) end
+    if UnitClass then classID = select(3, UnitClass("player")) end
+    raceBit = raceID and 2 ^ (raceID - 1) or false
+    classBit = classID and 2 ^ (classID - 1) or false
+  end
+  local rr = QR.dbGet("Quest", qid, "requiredRaces")
+  if raceBit and type(rr) == "number" and rr > 0 and band(rr, raceBit) == 0 then return false end
+  local rc = QR.dbGet("Quest", qid, "requiredClasses")
+  if classBit and type(rc) == "number" and rc > 0 and band(rc, classBit) == 0 then return false end
+  return true
+end
+
+local function Done(qid)
+  local q = rawget(_G, "Questie") and Questie.db and Questie.db.char and Questie.db.char.complete
+  return q and q[qid] or false
+end
+
+-- Build the prerequisite index in small chunks so it never stalls the game.
+function QR.BuildChainIndex(onDone)
+  if unlocks or building then return end
+  local lib = rawget(_G, "LibQuestieDB")
+  if not (lib and lib.Quest and lib.Quest.GetAllIds) then return end
+  local ok, ids = pcall(lib.Quest.GetAllIds)
+  if not ok or type(ids) ~= "table" then return end
+  building = true
+  local list = {}
+  for _, id in pairs(ids) do list[#list + 1] = id end
+  local idx, map = 1, {}
+  local function step()
+    local stop = math.min(idx + 800, #list)
+    for i = idx, stop do
+      local id = list[i]
+      for _, key in ipairs({ "preQuestSingle", "preQuestGroup" }) do
+        local pre = QR.dbGet("Quest", id, key)
+        if type(pre) == "table" then
+          for _, p in pairs(pre) do
+            p = math.abs(p)
+            map[p] = map[p] or {}
+            table.insert(map[p], id)
+          end
+        end
+      end
+    end
+    idx = stop + 1
+    if idx <= #list then
+      C_Timer.After(0, step)
+    else
+      unlocks, building = map, false
+      cache = {}
+      if onDone then onDone() end
+    end
+  end
+  step()
+end
+
+local function FollowUps(qid)
+  local out, seen = {}, {}
+  local nxt = QR.dbGet("Quest", qid, "nextQuestInChain")
+  if type(nxt) == "number" and nxt > 0 then out[#out + 1] = nxt; seen[nxt] = true end
+  for _, id in ipairs((unlocks and unlocks[qid]) or {}) do
+    if not seen[id] then out[#out + 1] = id; seen[id] = true end
+  end
+  local keep = {}
+  for _, id in ipairs(out) do
+    if not Done(id) and ForMe(id) and QR.dbGet("Quest", id, "name") then keep[#keep + 1] = id end
+  end
+  return keep
+end
+
+-- What finishing `qid` leads to: the first follow-up, and the XP of up to `maxQuests`
+-- follow-ups within `depth` steps.
+function QR.QuestChain(qid, level)
+  if not qid then return nil end
+  local key = qid .. ":" .. (level or 0)
+  if cache[key] ~= nil then return cache[key] or nil end
+  local rules = QR.chainRules
+  local total, count, first = 0, 0, nil
+  local seen = { [qid] = true }
+  local frontier = { qid }
+  for _ = 1, rules.depth do
+    local nextFrontier = {}
+    for _, id in ipairs(frontier) do
+      for _, f in ipairs(FollowUps(id)) do
+        if not seen[f] and count < rules.maxQuests then
+          seen[f] = true
+          count = count + 1
+          local xp = QR.QuestXP and QR.QuestXP(f, level) or 0
+          total = total + (xp or 0)
+          if not first then
+            first = { id = f, name = QR.dbGet("Quest", f, "name"), level = QR.dbGet("Quest", f, "questLevel"), xp = xp }
+          end
+          nextFrontier[#nextFrontier + 1] = f
+        end
+      end
+    end
+    frontier = nextFrontier
+    if #frontier == 0 then break end
+  end
+  local res = count > 0 and { first = first, count = count, total = total } or false
+  cache[key] = res
+  return res or nil
+end
+
+function QR.ChainBonus(q, st)
+  local ch = QR.QuestChain(q.id, st.level)
+  q.chain = ch
+  if not (ch and ch.total > 0 and st.xpMax and st.xpMax > 0) then return 0 end
+  local rules = QR.chainRules
+  return math.min(rules.bonusCap, rules.bonus * ch.total / (st.xpMax * 0.05))
+end
+
+function QR.ClearChainCache() cache = {} end

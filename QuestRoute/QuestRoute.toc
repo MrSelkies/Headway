@@ -15,8 +15,12 @@ Travel.lua
 Gear.lua
 Services.lua
 Pickup.lua
+Learn.lua
+Chains.lua
 Dungeon.lua
 Abandon.lua
+Zones.lua
+Budget.lua
 Party.lua
 Alts.lua
 Render.lua

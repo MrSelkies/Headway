@@ -19,7 +19,8 @@ function QR.SaveCharacter(force, result)
   QuestRouteDB = QuestRouteDB or {}
   QuestRouteDB.chars = QuestRouteDB.chars or {}
   local key, name, realm = Key()
-  local _, classFile = UnitClass and UnitClass("player")
+  local classFile
+  if UnitClass then classFile = select(2, UnitClass("player")) end
   local c = QuestRouteDB.chars[key] or {}
   c.name, c.realm = name, realm
   c.class = UnitClass and UnitClass("player") or "?"

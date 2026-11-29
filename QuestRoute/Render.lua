@@ -23,6 +23,7 @@ local function QuestLabel(q, extras)
   if extras then
     if q.xp and q.xp > 0 then s = s .. C(GREY, "  +" .. QR.FormatNumber(q.xp) .. " xp") end
     if q.shared and #q.shared > 0 then s = s .. C(GREEN, "  with " .. table.concat(q.shared, ", ")) end
+    if q.learned then s = s .. C(GREY, "  (spot learned from your play)") end
   end
   return s
 end
@@ -117,6 +118,15 @@ local function StopRows(rows, s, prefix, withTravel, verdict, bind)
     end
     local rl = RewardLine(q)
     if rl then rows[#rows + 1] = { text = rl } end
+    local ch = q.chain
+    if ch and ch.first and ch.first.name then
+      local t = "      " .. C(GOLD, "Leads to: ") .. ch.first.name
+      if ch.first.xp and ch.first.xp > 0 then t = t .. C(GREY, "  +" .. QR.FormatNumber(ch.first.xp) .. " xp") end
+      if ch.count > 1 then
+        t = t .. C(GREY, string.format("  (%d follow-ups worth ~%s xp)", ch.count, QR.FormatNumber(ch.total)))
+      end
+      rows[#rows + 1] = { text = t }
+    end
   end
 end
 
@@ -168,6 +178,9 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     paceText = "  -  pace " .. QR.FormatNumber(pace.perHour) .. " xp/hour, next level in ~" .. QR.FormatTime(pace.toLevel)
   end
   local timeText = (tinfo.routeTime and tinfo.routeTime > 0) and (", about " .. QR.FormatTime(tinfo.routeTime)) or ""
+  if tinfo.routeTime and tinfo.routeTime > 60 and routeXP > 0 then
+    timeText = timeText .. string.format(" (~%s xp/hour)", QR.FormatNumber(math.floor(routeXP / tinfo.routeTime * 3600 / 100 + 0.5) * 100))
+  end
   if routeXP > 0 and st.xpMax > 0 then
     add("Route XP: ~" .. QR.FormatNumber(routeXP) .. string.format(" (%.1f levels)", routeXP / st.xpMax) .. timeText .. C(GREY, paceText))
   elseif paceText ~= "" then
@@ -202,6 +215,12 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   if verdict.level == "high" then
     add(C(ORANGE, "Gear is holding you back: see GEAR at the bottom."))
   end
+  if r.budget then
+    local b = r.budget
+    add(C(GOLD, "Time budget: ") .. b.minutes .. " min" .. C(GREY, string.format("  -  %d stop%s fit%s", b.stops,
+      b.stops == 1 and "" or "s", b.cutCount > 0 and (", " .. b.cutCount .. " saved for next time (below)") or ", the whole route")))
+  end
+  if r.zones and r.zones.moveOn and r.zones.advice then add(C(ORANGE, "Zone: ") .. r.zones.advice) end
   add("")
 
   add(C(GOLD, "SUGGESTED ORDER"))
@@ -215,7 +234,26 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     for _, s in ipairs(list) do StopRows(rows, s, "- ", false, verdict) end
   end
   stopSection("OUT OF THE WAY", "small reward for a long trip; fit in when passing", r.outOfWay or {})
+  if r.budget and r.cut and #r.cut > 0 then
+    stopSection("DOESN'T FIT IN " .. r.budget.minutes .. " MIN", "the least XP for the time they take; next session", r.cut)
+  end
   stopSection("OTHER CONTINENT", "when you next travel there", r.elsewhere or {})
+
+  -- Zones: how much is left here, and where the most is waiting
+  local z = r.zones
+  if z and z.current and z.current.name then
+    add("")
+    add(C(GOLD, "ZONES") .. "  " .. C(GREY, "quests at your level: in your log plus ones you can pick up"))
+    local c = z.current
+    add(string.format("   %s (you're here): %d at your level%s", c.name, c.good,
+      c.green > 0 and (", " .. c.green .. " turning green") or ""))
+    if z.advice and not z.moveOn then add("   " .. C(GREY, z.advice)) end
+    if #z.next > 0 then
+      local parts = {}
+      for _, e in ipairs(z.next) do parts[#parts + 1] = e.name .. " " .. e.good end
+      add("   Next: " .. table.concat(parts, "  -  "))
+    end
+  end
 
   local function section(title, list, note, showRemaining)
     if #list == 0 then return end
@@ -239,7 +277,7 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   QR.RenderDungeons(rows, st, r, dungeons, indexReady)
   section("GROUP / ELITE", r.buckets.group, "bring friends", true)
   section("LATER", r.buckets.later, "too high for now", false)
-  section("NO LOCATION DATA", r.buckets.nodata, "check Questie's map", true)
+  section("NO LOCATION DATA", r.buckets.nodata, "learned as you make progress, or select it in your quest log and type /qr mark", true)
   QR.RenderAbandon(rows, abandon)
 
   -- Gear
@@ -430,10 +468,18 @@ function QR.Compute()
     })
   end
   local tinfo = QR.AdviseLegs(r.stops, st)
+  if QR.ApplyBudget then
+    local ok, t2 = pcall(QR.ApplyBudget, r, st, tinfo, QR.Opt and QR.Opt("budget") or 0)
+    if ok and t2 then tinfo = t2 end
+  end
   local dungeons, indexReady = {}, true
   if QR.DungeonAnalysis then
     local ok, d, ready = pcall(QR.DungeonAnalysis, st, verdict)
     if ok then dungeons, indexReady = d or {}, ready end
+  end
+  if QR.ZoneAdvice then
+    local ok, z = pcall(QR.ZoneAdvice, st)
+    if ok then r.zones = z end
   end
   local abandon
   if QR.AbandonAnalysis then
