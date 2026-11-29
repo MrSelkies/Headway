@@ -275,96 +275,17 @@ end
 -- Row layout shared by both windows
 ------------------------------------------------------------------------------------------
 
-local function GetRow(pool, parent, i, font)
-  local row = pool[i]
-  if not row then
-    row = CreateFrame("Frame", nil, parent)
-    row.text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    row.text:SetPoint("TOPLEFT", 0, 0)
-    row.text:SetJustifyH("LEFT")
-    row.text:SetJustifyV("TOP")
-    row.pin = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
-    row.pin:SetSize(48, 18)
-    row.pin:SetPoint("TOPRIGHT", 0, 2)
-    row.pin:SetText("Pin")
-    row.pin:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    row.pin:SetScript("OnClick", function(self, button) QR.TogglePin(self.data, button) end)
-    row.pin:SetScript("OnEnter", function(self)
-      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-      GameTooltip:AddLine(QR.IsPinActive(self.data) and "Click: remove this pin" or "Click: pin this spot on your map")
-      GameTooltip:AddLine("Right-click: remove any Quest Route pin", 0.8, 0.8, 0.8)
-      GameTooltip:Show()
-    end)
-    row.pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
-
-    row.hl = row:CreateTexture(nil, "BACKGROUND")
-    row.hl:SetAllPoints()
-    row.hl:SetColorTexture(1, 1, 1, 0.08)
-    row.hl:Hide()
-    row:SetScript("OnMouseUp", function(self, button)
-      if self.quest and button == "LeftButton" then QR.OpenQuest(self.quest, IsShiftKeyDown and IsShiftKeyDown()) end
-    end)
-    row:SetScript("OnEnter", function(self)
-      if not self.quest then return end
-      self.hl:Show()
-      GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
-      GameTooltip:AddLine(self.quest.title or "Quest")
-      if self.quest.notInLog then
-        GameTooltip:AddLine("Click: show where to pick it up on the map", 0.8, 0.8, 0.8)
-      else
-        GameTooltip:AddLine("Click: open in your quest log", 0.8, 0.8, 0.8)
-        GameTooltip:AddLine("Shift-click: show it on the map", 0.8, 0.8, 0.8)
-      end
-      GameTooltip:Show()
-    end)
-    row:SetScript("OnLeave", function(self)
-      self.hl:Hide()
-      GameTooltip:Hide()
-    end)
-    pool[i] = row
-  end
-  return row
-end
-
-local function Layout(pool, parent, rows, width, font)
-  local y = 0
-  for i, r in ipairs(rows) do
-    local row = GetRow(pool, parent, i, font)
-    row:ClearAllPoints()
-    row:SetPoint("TOPLEFT", parent, "TOPLEFT", 2, -y)
-    row:SetWidth(width)
-    local fontObj = font and _G[font]
-    if fontObj and row.text.SetFontObject then row.text:SetFontObject(fontObj) end
-    row.text:SetWidth(r.pin and (width - 54) or width)
-    row.text:SetText((r.text and r.text ~= "") and r.text or " ")
-    local h = math.max(row.text:GetStringHeight() or 12, 12)
-    if r.pin then
-      row.pin.data = r.pin
-      row.pin:SetText(QR.IsPinActive(r.pin) and "Unpin" or "Pin")
-      row.pin:Show()
-      h = math.max(h, 18)
-    else
-      row.pin.data = nil
-      row.pin:Hide()
-    end
-    row.quest = r.quest
-    row:EnableMouse(r.quest ~= nil)
-    row:SetHeight(h)
-    row:Show()
-    y = y + h + 3
-  end
-  for i = #rows + 1, #pool do pool[i]:Hide() end
-  return y
+-- Rows are drawn by Skin.lua (cards, stops, icons). A "view" keeps that window's frame pools.
+local function Layout(view, parent, rows, width, _, opts)
+  view.rows = view.rows or {}
+  view.cards = view.cards or {}
+  view.parent = parent
+  return QR.LayoutRows(view, rows, width, opts)
 end
 
 function QR.UpdatePinButtons()
-  for _, pool in ipairs({ mainRows, compactRows }) do
-    for _, row in ipairs(pool) do
-      if row.pin and row.pin.data and row:IsShown() then
-        row.pin:SetText(QR.IsPinActive(row.pin.data) and "Unpin" or "Pin")
-      end
-    end
-  end
+  QR.RefreshPinIcons(mainRows.rows)
+  QR.RefreshPinIcons(compactRows.rows)
 end
 
 ------------------------------------------------------------------------------------------
@@ -373,9 +294,10 @@ end
 
 local function MainWidth()
   if not main then return 430 end
-  return math.max(260, (main:GetWidth() or 500) - 70)
+  return math.max(260, (main:GetWidth() or 500) - 46)
 end
 
+local COMPACT_W = 250
 local function CompactFont()
   local f = QR.Opt and QR.Opt("fontSize") or "normal"
   return f == "large" and "GameFontHighlight" or "GameFontHighlightSmall"
@@ -392,11 +314,11 @@ local function Refresh()
     local err = { { text = "|cffff5555Quest Route error:|r " .. tostring(result) },
       { text = "Please copy this message when reporting the problem." } }
     if main and main:IsShown() then
-      mainChild:SetHeight(Layout(mainRows, mainChild, err, MainWidth(), QR.FontObject()) + 10)
+      mainChild:SetHeight(Layout(mainRows, mainChild, err, MainWidth()) + 10)
       mainStatus:SetText("Error")
     end
     if compact and compact:IsShown() then
-      compact:SetHeight(Layout(compactRows, compact.body, err, 300, CompactFont()) + 50)
+      compact:SetHeight(Layout(compactRows, compact.body, err, COMPACT_W) + 44)
     end
     return
   end
@@ -405,16 +327,25 @@ local function Refresh()
   if QR.CheckAutoAdvance then pcall(QR.CheckAutoAdvance, result) end
   if QR.SaveCharacter then pcall(QR.SaveCharacter, false, result) end
   if main and main:IsShown() then
-    mainChild:SetHeight(Layout(mainRows, mainChild, result.rows, MainWidth(), QR.FontObject()) + 10)
-    mainStatus:SetText("Updated " .. date("%H:%M:%S"))
+    mainStatus:SetText(date("%H:%M"))
+  end
+  QR.Relayout()
+end
+QR.Refresh = Refresh
+
+-- Redraw from the last result without recalculating (folding a card, resizing, options).
+function QR.Relayout()
+  local result = QR.last
+  if not result then return end
+  if main and main:IsShown() then
+    mainChild:SetHeight(Layout(mainRows, mainChild, result.rows, MainWidth(), nil, { routeLimit = true }) + 10)
   end
   if compact and compact:IsShown() then
     local rows = QR.RenderCompact(result.st, result.route, result.travel, result.verdict, result.dungeons)
-    local h = Layout(compactRows, compact.body, rows, 300, CompactFont())
-    compact:SetHeight(h + 54)
+    local h = Layout(compactRows, compact.body, rows, COMPACT_W)
+    compact:SetHeight(h + 44)
   end
 end
-QR.Refresh = Refresh
 
 local function RequestRefresh()
   if pending or not AnyShown() then return end
@@ -440,6 +371,12 @@ local function UpdateTicker()
 end
 
 function QR.OnOptionsChanged()
+  for _, f in ipairs({ main, compact }) do
+    if f and f.SetBackdropColor then
+      local c = QR.Theme.winBg
+      f:SetBackdropColor(c[1], c[2], c[3], QR.WindowAlpha())
+    end
+  end
   if QR.RouteDrawingChanged then QR.RouteDrawingChanged() end
   if QR.UpdateArrowVisibility then QR.UpdateArrowVisibility() end
   UpdateTicker()
@@ -480,9 +417,21 @@ local function MakeFrame(name, w, h, key, defaultPoint)
   else
     f:SetPoint(defaultPoint[1], UIParent, defaultPoint[1], defaultPoint[2], defaultPoint[3])
   end
-  if f.SetBackdrop then f:SetBackdrop(BACKDROP) end
-  local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
-  close:SetPoint("TOPRIGHT", -4, -4)
+  local T = QR.Theme
+  QR.SkinFlat(f, T.winBg, T.winBorder, QR.WindowAlpha())
+  local bar = f:CreateTexture(nil, "BACKGROUND", nil, 1)
+  bar:SetPoint("TOPLEFT", 1, -1)
+  bar:SetPoint("TOPRIGHT", -1, -1)
+  bar:SetHeight(26)
+  bar:SetColorTexture(T.bar[1], T.bar[2], T.bar[3], 1)
+  local line = f:CreateTexture(nil, "BORDER")
+  line:SetPoint("TOPLEFT", bar, "BOTTOMLEFT")
+  line:SetPoint("TOPRIGHT", bar, "BOTTOMRIGHT")
+  line:SetHeight(1)
+  line:SetColorTexture(0.24, 0.2, 0.12, 1)
+  local close = QR.IconButton(f, "close", "Close", function() f:Hide() end, 14)
+  close:SetPoint("TOPRIGHT", -7, -6)
+  f.closeBtn = close
   return f
 end
 
@@ -497,35 +446,57 @@ end
 local ShowCopy -- defined below
 
 local function BuildMain()
-  main = MakeFrame("QuestRouteFrame", 500, 540, "pos", { "RIGHT", -80, 0 })
+  main = MakeFrame("QuestRouteFrame", 470, 560, "pos", { "RIGHT", -80, 0 })
+  local logo = main:CreateTexture(nil, "ARTWORK")
+  logo:SetSize(18, 18)
+  logo:SetPoint("TOPLEFT", 6, -4)
+  logo:SetTexture("Interface\\AddOns\\QuestRoute\\Media\\logo")
   local title = main:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  title:SetPoint("TOP", 0, -14)
+  title:SetPoint("LEFT", logo, "RIGHT", 6, 0)
   title:SetText("Quest Route")
-
-  local refresh = Button(main, "Refresh", 76, function() QR.ClearCache(); Refresh() end)
-  refresh:SetPoint("BOTTOMLEFT", 14, 12)
-  local compactBtn = Button(main, "Compact", 76, function() main:Hide(); QR.ShowCompact() end)
-  compactBtn:SetPoint("LEFT", refresh, "RIGHT", 4, 0)
-  local copyBtn = Button(main, "Copy for Claude", 116, function() ShowCopy() end)
-  copyBtn:SetPoint("LEFT", compactBtn, "RIGHT", 4, 0)
-  local altsBtn = Button(main, "Alts", 50, function() QR.ShowAlts() end)
-  altsBtn:SetPoint("LEFT", copyBtn, "RIGHT", 4, 0)
-  local optBtn = Button(main, "Options", 70, function() QR.ShowOptions() end)
-  optBtn:SetPoint("LEFT", altsBtn, "RIGHT", 4, 0)
   mainStatus = main:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  mainStatus:SetPoint("TOPLEFT", 18, -18)
-  local budgetBtn
-  budgetBtn = Button(main, QR.BudgetLabel(), 100, function()
+  mainStatus:SetPoint("LEFT", title, "RIGHT", 8, -1)
+
+  -- icon buttons, right to left from the close button
+  local prev = main.closeBtn
+  local function add(icon, tip, fn)
+    local b = QR.IconButton(main, icon, tip, fn, 16)
+    b:SetPoint("RIGHT", prev, "LEFT", -7, 0)
+    prev = b
+    return b
+  end
+  add("options", "Options", function() QR.ShowOptions() end)
+  add("alts", "Your characters", function() QR.ShowAlts() end)
+  add("copy", "Copy for Claude", function() ShowCopy() end)
+  add("compact", "Compact tracker", function() main:Hide(); QR.ShowCompact() end)
+  add("refresh", "Refresh", function() QR.ClearCache(); Refresh() end)
+
+  -- time budget: a small flat button in the title bar
+  local budgetBtn = CreateFrame("Button", nil, main, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  budgetBtn:SetSize(78, 16)
+  budgetBtn:SetPoint("RIGHT", prev, "LEFT", -9, 0)
+  QR.SkinFlat(budgetBtn, QR.Theme.bar, QR.Theme.cardBorder)
+  budgetBtn.text = budgetBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  budgetBtn.text:SetPoint("CENTER", 0, 0)
+  budgetBtn.text:SetText(QR.BudgetLabel())
+  budgetBtn.SetText = function(self, t) self.text:SetText(t) end
+  budgetBtn:SetScript("OnClick", function(self)
     QR.CycleBudget()
-    budgetBtn:SetText(QR.BudgetLabel())
+    self:SetText(QR.BudgetLabel())
     Refresh()
   end)
-  budgetBtn:SetPoint("TOPRIGHT", -34, -12)
+  budgetBtn:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+    GameTooltip:AddLine("Time budget")
+    GameTooltip:AddLine("Click to cycle: keeps the stops with the most XP per minute that fit.", 0.8, 0.8, 0.8, true)
+    GameTooltip:Show()
+  end)
+  budgetBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
   QR.budgetButton = budgetBtn
 
   mainScroll = CreateFrame("ScrollFrame", "QuestRouteScroll", main, "UIPanelScrollFrameTemplate")
-  mainScroll:SetPoint("TOPLEFT", 16, -36)
-  mainScroll:SetPoint("BOTTOMRIGHT", -34, 42)
+  mainScroll:SetPoint("TOPLEFT", 10, -34)
+  mainScroll:SetPoint("BOTTOMRIGHT", -28, 10)
   mainChild = CreateFrame("Frame", nil, mainScroll)
   mainChild:SetSize(MainWidth() + 6, 10)
   mainScroll:SetScrollChild(mainChild)
@@ -542,7 +513,7 @@ local function BuildMain()
   end
   local grip = CreateFrame("Button", nil, main)
   grip:SetSize(16, 16)
-  grip:SetPoint("BOTTOMRIGHT", -8, 8)
+  grip:SetPoint("BOTTOMRIGHT", -2, 2)
   grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
   grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
   grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
@@ -560,7 +531,7 @@ local function BuildMain()
   main:SetScript("OnSizeChanged", function()
     mainChild:SetWidth(MainWidth() + 6)
     if QR.last and QR.last.rows and main:IsShown() then
-      mainChild:SetHeight(Layout(mainRows, mainChild, QR.last.rows, MainWidth(), QR.FontObject()) + 10)
+      mainChild:SetHeight(Layout(mainRows, mainChild, QR.last.rows, MainWidth(), nil, { routeLimit = true }) + 10)
     end
   end)
 
@@ -575,17 +546,26 @@ local function BuildMain()
 end
 
 local function BuildCompact()
-  compact = MakeFrame("QuestRouteCompact", 330, 160, "compactPos", { "TOPRIGHT", -220, -220 })
+  compact = MakeFrame("QuestRouteCompact", 270, 140, "compactPos", { "TOPRIGHT", -220, -220 })
+  local logo = compact:CreateTexture(nil, "ARTWORK")
+  logo:SetSize(16, 16)
+  logo:SetPoint("TOPLEFT", 6, -5)
+  logo:SetTexture("Interface\\AddOns\\QuestRoute\\Media\\logo")
   local title = compact:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  title:SetPoint("TOPLEFT", 14, -12)
-  title:SetText("Quest Route: next stops")
+  title:SetPoint("LEFT", logo, "RIGHT", 5, 0)
+  title:SetText("Next stop")
+  local prev = compact.closeBtn
+  local function add(icon, tip, fn)
+    local b = QR.IconButton(compact, icon, tip, fn, 15)
+    b:SetPoint("RIGHT", prev, "LEFT", -6, 0)
+    prev = b
+  end
+  add("expand", "Full window", function() compact:Hide(); QR.ShowMain() end)
+  add("copy", "Copy for Claude", function() ShowCopy() end)
+  add("pin", "Pin the next stop", function() QR.PinNext() end)
   compact.body = CreateFrame("Frame", nil, compact)
-  compact.body:SetPoint("TOPLEFT", 12, -28)
-  compact.body:SetSize(306, 10)
-  local full = Button(compact, "Full list", 70, function() compact:Hide(); QR.ShowMain() end)
-  full:SetPoint("BOTTOMLEFT", 12, 10)
-  local copyBtn = Button(compact, "Copy for Claude", 110, function() ShowCopy() end)
-  copyBtn:SetPoint("LEFT", full, "RIGHT", 4, 0)
+  compact.body:SetPoint("TOPLEFT", 10, -34)
+  compact.body:SetSize(COMPACT_W, 10)
   compact:SetScript("OnShow", function()
     QuestRouteDB = QuestRouteDB or {}
     QuestRouteDB.mode = "compact"
@@ -601,6 +581,7 @@ local function BuildCopy()
   local title = copyFrame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   title:SetPoint("TOP", 0, -14)
   title:SetText("Copy for Claude: Ctrl+C (already selected), then paste into chat. Esc to close.")
+  title:ClearAllPoints(); title:SetPoint("TOPLEFT", 10, -7)
   local sf = CreateFrame("ScrollFrame", "QuestRouteCopyScroll", copyFrame, "UIPanelScrollFrameTemplate")
   sf:SetPoint("TOPLEFT", 16, -36)
   sf:SetPoint("BOTTOMRIGHT", -34, 16)
@@ -628,8 +609,8 @@ function QR.ShowAlts()
   if not altsFrame then
     altsFrame = MakeFrame("QuestRouteAlts", 440, 420, "altsPos", { "CENTER", 0, 0 })
     local title = altsFrame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    title:SetPoint("TOP", 0, -14)
-    title:SetText("Quest Route: your characters")
+    title:SetPoint("TOPLEFT", 10, -7)
+    title:SetText("Your characters")
     local sf = CreateFrame("ScrollFrame", "QuestRouteAltsScroll", altsFrame, "UIPanelScrollFrameTemplate")
     sf:SetPoint("TOPLEFT", 16, -36)
     sf:SetPoint("BOTTOMRIGHT", -34, 16)

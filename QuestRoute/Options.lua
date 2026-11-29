@@ -8,6 +8,7 @@ QR.defaults = {
   palette = "standard",    -- standard / colorblind
   refresh = 5,             -- seconds between automatic refreshes while a window is open
   showArrow = true,        -- compass arrow at the top of the screen
+  bgAlpha = 94,            -- window background opacity, percent
   budget = 0,              -- minutes you have (0 = no limit): trims the route to the best XP per minute
   showMapRoute = true,     -- draw the route on the world map
   showMinimapTrail = true, -- dotted trail on the minimap toward the next stops
@@ -131,30 +132,28 @@ end
 
 local function Build()
   frame = CreateFrame("Frame", "QuestRouteOptions", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  frame:SetSize(400, 574)
+  frame:SetSize(400, 600)
   frame:SetPoint("CENTER")
   frame:SetFrameStrata("DIALOG")
   frame:SetMovable(true); frame:EnableMouse(true); frame:RegisterForDrag("LeftButton")
   frame:SetScript("OnDragStart", frame.StartMoving)
   frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
-  if frame.SetBackdrop then
-    frame:SetBackdrop({
-      bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
-      edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
-      tile = true, tileSize = 32, edgeSize = 32,
-      insets = { left = 8, right = 8, top = 8, bottom = 8 },
-    })
-  end
-  local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
-  close:SetPoint("TOPRIGHT", -4, -4)
-  Label(frame, "Quest Route options", 20, -16, "GameFontNormal")
+  local T = QR.Theme
+  QR.SkinFlat(frame, T.winBg, T.winBorder, 0.97)
+  local bar = frame:CreateTexture(nil, "BACKGROUND", nil, 1)
+  bar:SetPoint("TOPLEFT", 1, -1); bar:SetPoint("TOPRIGHT", -1, -1); bar:SetHeight(26)
+  bar:SetColorTexture(T.bar[1], T.bar[2], T.bar[3], 1)
+  local close = QR.IconButton(frame, "close", "Close", function() frame:Hide() end, 14)
+  close:SetPoint("TOPRIGHT", -7, -6)
+  Label(frame, "Quest Route options", 10, -7, "GameFontNormal")
 
   local y = -44
   Label(frame, "Display", 20, y, "GameFontNormalSmall"); y = y - 20
   Cycle(frame, "fontSize", "Text size", 24, y, { "small", "normal", "large" }, { "Small", "Normal", "Large" }); y = y - 28
   Check(frame, "palette_cb", "Color-blind friendly colors", 20, y,
     "Uses colors that stay distinct with common kinds of color blindness. Difficulty is always written out in words too."); y = y - 26
-  Stepper(frame, "refresh", "Refresh every (seconds)", 24, y, 3, 15, 1); y = y - 32
+  Stepper(frame, "refresh", "Refresh every (seconds)", 24, y, 3, 15, 1); y = y - 28
+  Stepper(frame, "bgAlpha", "Window opacity (%)", 24, y, 50, 100, 5); y = y - 32
 
   Label(frame, "Route", 20, y, "GameFontNormalSmall"); y = y - 20
   Check(frame, "showPickups", "Add nearby quests to pick up", 20, y); y = y - 26

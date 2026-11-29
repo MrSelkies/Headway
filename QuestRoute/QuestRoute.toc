@@ -1,5 +1,6 @@
 ## Interface: 16001
 ## Title: Quest Route
+## IconTexture: Interface\AddOns\QuestRoute\Media\logo
 ## Notes: Suggests a leveling route from your quest log, level, location and gear, with travel and gear advice. Read-only: it never acts for you. /qr
 ## Author: Sam (built with Claude)
 ## Version: 2.3.0
@@ -23,6 +24,7 @@ Zones.lua
 Budget.lua
 Party.lua
 Alts.lua
+Skin.lua
 Render.lua
 Arrow.lua
 MapRoute.lua

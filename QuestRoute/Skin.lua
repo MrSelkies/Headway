@@ -1,0 +1,537 @@
+-- Quest Route: the look. Flat dark panels with thin gold borders, foldable cards, numbered stop
+-- badges, icons instead of words, and small progress bars. Lays out the structured rows that
+-- Render.lua produces (each row still carries plain text for the Copy for Claude export).
+
+local _, ns = ...
+local QR = ns.QR
+
+local ICONS = "Interface\\AddOns\\QuestRoute\\Media\\Icons\\"
+
+local T = {
+  winBg = { 0.055, 0.07, 0.10 }, winBorder = { 0.55, 0.44, 0.18 }, bar = { 0.085, 0.105, 0.15 },
+  cardBg = { 0.075, 0.095, 0.13, 0.97 }, cardBorder = { 0.34, 0.28, 0.13 },
+  stopHi = { 0.13, 0.16, 0.23, 1 }, slate = { 0.17, 0.19, 0.26 },
+  gold = { 0.94, 0.77, 0.35 }, text = { 0.91, 0.88, 0.80 }, dim = { 0.62, 0.60, 0.54 },
+  blue = { 0.34, 0.71, 0.91 }, warn = { 0.90, 0.62, 0.0 }, good = { 0.45, 0.85, 0.45 },
+}
+QR.Theme = T
+
+local function Hex(h) return tonumber(h:sub(1, 2), 16) / 255, tonumber(h:sub(3, 4), 16) / 255, tonumber(h:sub(5, 6), 16) / 255 end
+local function Pal(key)
+  local p = QR.Palette and QR.Palette()
+  if p and p[key] then return Hex(p[key]) end
+end
+
+------------------------------------------------------------------------------------------
+-- Icons: the game's own art where it exists, our glyphs (tinted) otherwise
+------------------------------------------------------------------------------------------
+
+local GAME = {
+  turnin = "Interface\\GossipFrame\\ActiveQuestIcon",
+  pickup = "Interface\\GossipFrame\\AvailableQuestIcon",
+  hearth = "Interface\\Icons\\INV_Misc_Rune_01",
+  fly = "Interface\\Icons\\Ability_Mount_Wyvern_01",
+  trainer = "Interface\\Icons\\INV_Misc_Book_09",
+  repair = "Interface\\Icons\\Trade_BlackSmithing",
+  vendor = "Interface\\Icons\\INV_Misc_Coin_01",
+  ah = "Interface\\Icons\\INV_Misc_Coin_02",
+  gear = "Interface\\Icons\\INV_Chest_Chain",
+  dungeon = "Interface\\Icons\\INV_Misc_Key_03",
+  reward = "Interface\\Icons\\INV_Box_01",
+}
+local GLYPH_TINT = {
+  walk = "dim", objective = "gold", chain = "dim", next = "dim", clock = "gold", star = "gold", trend = "gold",
+  log = "dim", zone = "warn", alert = "warn", abandon = "warn", party = "good", dot = "gold",
+}
+local FALLBACK = { fly = "next", dungeon = "objective", reward = "star", hearth = "dot", gear = "objective",
+  trainer = "dot", repair = "dot", vendor = "dot", ah = "dot", turnin = "objective", pickup = "objective" }
+
+local function Tint(tex, name)
+  local c = T[name] or T.dim
+  if name == "warn" then local r, g, b = Pal("warn"); if r then tex:SetVertexColor(r, g, b) return end end
+  if name == "good" then local r, g, b = Pal("good"); if r then tex:SetVertexColor(r, g, b) return end end
+  tex:SetVertexColor(c[1], c[2], c[3])
+end
+
+function QR.SetIcon(tex, key)
+  if not key then tex:Hide() return end
+  tex:Show()
+  local path = GAME[key]
+  if path then
+    local ok = tex:SetTexture(path)
+    if ok ~= false then
+      tex:SetVertexColor(1, 1, 1)
+      if path:find("\\Icons\\", 1, true) then tex:SetTexCoord(0.08, 0.92, 0.08, 0.92) else tex:SetTexCoord(0, 1, 0, 1) end
+      return
+    end
+    key = FALLBACK[key] or "dot"
+  end
+  tex:SetTexture(ICONS .. key)
+  tex:SetTexCoord(0, 1, 0, 1)
+  Tint(tex, GLYPH_TINT[key] or "dim")
+end
+
+------------------------------------------------------------------------------------------
+-- Frames: flat backdrop, icon buttons
+------------------------------------------------------------------------------------------
+
+local FLAT = { bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1,
+  insets = { left = 1, right = 1, top = 1, bottom = 1 } }
+
+function QR.SkinFlat(f, bg, border, alpha)
+  if not f.SetBackdrop then return end
+  f:SetBackdrop(FLAT)
+  f:SetBackdropColor(bg[1], bg[2], bg[3], alpha or bg[4] or 1)
+  f:SetBackdropBorderColor(border[1], border[2], border[3], 1)
+end
+
+function QR.WindowAlpha() return (QR.Opt and QR.Opt("bgAlpha") or 94) / 100 end
+
+function QR.IconButton(parent, icon, tip, onClick, size)
+  local b = CreateFrame("Button", nil, parent)
+  b:SetSize(size or 18, size or 18)
+  local t = b:CreateTexture(nil, "ARTWORK")
+  t:SetAllPoints()
+  t:SetTexture(ICONS .. icon)
+  t:SetVertexColor(T.gold[1], T.gold[2], T.gold[3])
+  b.tex = t
+  b:SetScript("OnClick", onClick)
+  b:SetScript("OnEnter", function(self)
+    self.tex:SetVertexColor(1, 0.95, 0.75)
+    if tip then
+      GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+      GameTooltip:AddLine(type(tip) == "function" and tip() or tip)
+      GameTooltip:Show()
+    end
+  end)
+  b:SetScript("OnLeave", function(self)
+    self.tex:SetVertexColor(T.gold[1], T.gold[2], T.gold[3])
+    GameTooltip:Hide()
+  end)
+  return b
+end
+
+------------------------------------------------------------------------------------------
+-- Fonts follow the text-size option
+------------------------------------------------------------------------------------------
+
+local function Fonts()
+  local size = QR.Opt and QR.Opt("fontSize") or "normal"
+  if size == "small" then
+    return { title = "GameFontNormalSmall", body = "GameFontHighlightSmall", small = "GameFontHighlightSmall", meta = "GameFontDisableSmall" }
+  elseif size == "large" then
+    return { title = "GameFontNormalLarge", body = "GameFontHighlightLarge", small = "GameFontHighlight", meta = "GameFontHighlightSmall" }
+  end
+  return { title = "GameFontNormal", body = "GameFontHighlight", small = "GameFontHighlightSmall", meta = "GameFontDisableSmall" }
+end
+QR.SkinFonts = Fonts
+
+------------------------------------------------------------------------------------------
+-- Rows
+------------------------------------------------------------------------------------------
+
+local function FS(parent, layer)
+  local f = parent:CreateFontString(nil, layer or "OVERLAY", "GameFontHighlight")
+  f:SetJustifyH("LEFT")
+  f:SetJustifyV("TOP")
+  if f.SetWordWrap then f:SetWordWrap(true) end
+  return f
+end
+
+local function NewRow(parent)
+  local row = CreateFrame("Button", nil, parent)
+  row.bg = row:CreateTexture(nil, "BACKGROUND")
+  row.bg:SetAllPoints()
+  row.hl = row:CreateTexture(nil, "BORDER")
+  row.hl:SetAllPoints()
+  row.hl:SetColorTexture(1, 1, 1, 0.06)
+  row.hl:Hide()
+  row.icon = row:CreateTexture(nil, "ARTWORK")
+  row.badge = row:CreateTexture(nil, "ARTWORK")
+  row.badge:SetTexture(ICONS .. "disc")
+  row.badgeText = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  row.badgeText:SetPoint("CENTER", row.badge, "CENTER", 0, 0)
+  row.text = FS(row)
+  row.right = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  row.right:SetJustifyH("RIGHT")
+  row.chev = row:CreateTexture(nil, "ARTWORK")
+  row.barBg = row:CreateTexture(nil, "ARTWORK")
+  row.barFill = row:CreateTexture(nil, "ARTWORK", nil, 1)
+  row.barRest = row:CreateTexture(nil, "ARTWORK", nil, 2)
+  row.pin = CreateFrame("Button", nil, row)
+  row.pin:SetSize(16, 16)
+  row.pin.tex = row.pin:CreateTexture(nil, "ARTWORK")
+  row.pin.tex:SetAllPoints()
+  row.pin.tex:SetTexture(ICONS .. "pin")
+  row.pin:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  row.pin:SetScript("OnClick", function(self, button) QR.TogglePin(self.data, button) end)
+  row.pin:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(QR.IsPinActive(self.data) and "Click: remove this pin" or "Click: pin this spot on your map")
+    GameTooltip:AddLine("Right-click: remove any Quest Route pin", 0.8, 0.8, 0.8)
+    GameTooltip:Show()
+  end)
+  row.pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  row:RegisterForClicks("LeftButtonUp")
+  row:SetScript("OnClick", function(self)
+    if self.onClick then self.onClick(self)
+    elseif self.quest then QR.OpenQuest(self.quest, IsShiftKeyDown and IsShiftKeyDown()) end
+  end)
+  row:SetScript("OnEnter", function(self)
+    if not (self.quest or self.onClick) then return end
+    self.hl:Show()
+    if self.quest then
+      GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
+      GameTooltip:AddLine(self.quest.title or "Quest")
+      if self.quest.notInLog then
+        GameTooltip:AddLine("Click: show where to pick it up on the map", 0.8, 0.8, 0.8)
+      else
+        GameTooltip:AddLine("Click: open in your quest log", 0.8, 0.8, 0.8)
+        GameTooltip:AddLine("Shift-click: show it on the map", 0.8, 0.8, 0.8)
+      end
+      GameTooltip:Show()
+    end
+  end)
+  row:SetScript("OnLeave", function(self) self.hl:Hide(); GameTooltip:Hide() end)
+  return row
+end
+
+local function ResetRow(row)
+  row.bg:SetColorTexture(0, 0, 0, 0)
+  for _, k in ipairs({ "icon", "badge", "badgeText", "right", "chev", "barBg", "barFill", "barRest" }) do row[k]:Hide() end
+  row.pin:Hide()
+  row.pin.data = nil
+  row.text:ClearAllPoints()
+  row.right:ClearAllPoints()
+  row.icon:ClearAllPoints()
+  row.quest, row.onClick = nil, nil
+end
+
+local function SetPin(row, pin, x)
+  if not pin then return 0 end
+  row.pin.data = pin
+  row.pin:ClearAllPoints()
+  row.pin:SetPoint("TOPRIGHT", row, "TOPRIGHT", x or -2, -1)
+  local active = QR.IsPinActive(pin)
+  local c = active and T.blue or T.dim
+  row.pin.tex:SetVertexColor(c[1], c[2], c[3])
+  row.pin:Show()
+  return 20
+end
+
+function QR.RefreshPinIcons(pool)
+  for _, row in ipairs(pool or {}) do
+    if row.pin and row.pin.data and row:IsShown() then
+      local c = QR.IsPinActive(row.pin.data) and T.blue or T.dim
+      row.pin.tex:SetVertexColor(c[1], c[2], c[3])
+    end
+  end
+end
+
+local function TextHeight(fs, fallback)
+  local h = fs:GetStringHeight()
+  return (h and h > 0) and h or (fallback or 12)
+end
+
+local function Strip(s) return (s or ""):gsub("^%s+", "") end
+
+------------------------------------------------------------------------------------------
+-- Cards: folded state is remembered per card
+------------------------------------------------------------------------------------------
+
+QR.cardOpenByDefault = { priority = true, route = true }
+
+function QR.CardCollapsed(key)
+  local db = QuestRouteDB and QuestRouteDB.cards
+  if db and db[key] ~= nil then return db[key] end
+  return not QR.cardOpenByDefault[key]
+end
+
+function QR.ToggleCard(key)
+  QuestRouteDB = QuestRouteDB or {}
+  QuestRouteDB.cards = QuestRouteDB.cards or {}
+  QuestRouteDB.cards[key] = not QR.CardCollapsed(key)
+  if QR.Relayout then QR.Relayout() end
+end
+
+local ROUTE_LIMIT = 3
+
+------------------------------------------------------------------------------------------
+-- Layout: view = { rows = pool, cards = pool, parent = frame }
+------------------------------------------------------------------------------------------
+
+function QR.LayoutRows(view, rows, width, opts)
+  opts = opts or {}
+  local F = Fonts()
+  local parent = view.parent
+  local n, nc, y = 0, 0, 0
+  local card, cardTop, cardKey, inCard = nil, 0, nil, false
+  local stopsInCard = 0
+
+  local function Row()
+    n = n + 1
+    local row = view.rows[n]
+    if not row then row = NewRow(parent); view.rows[n] = row end
+    ResetRow(row)
+    row:ClearAllPoints()
+    row:SetFrameLevel((parent:GetFrameLevel() or 1) + 3)
+    row:Show()
+    return row
+  end
+
+  local function Place(row, x, w, h)
+    row:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -y)
+    row:SetSize(w, h)
+    row:EnableMouse(row.quest ~= nil or row.onClick ~= nil or false)
+    y = y + h
+  end
+
+  local function CardBox()
+    nc = nc + 1
+    local c = view.cards[nc]
+    if not c then
+      c = CreateFrame("Frame", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+      view.cards[nc] = c
+    end
+    c:ClearAllPoints()
+    c:SetFrameLevel((parent:GetFrameLevel() or 1) + 1)
+    c:Show()
+    return c
+  end
+
+  local x0, inner = 0, width
+  local i = 1
+  while i <= #rows do
+    local r = rows[i]
+    local kind = r.kind
+    local cx = inCard and 8 or 0
+    local cw = inCard and (width - 16) or width
+
+    if kind == "card" then
+      -- header
+      card = CardBox()
+      cardTop, cardKey, inCard, stopsInCard = y, r.key, true, 0
+      local border = T.cardBorder
+      if r.accent == "warn" then local rr, gg, bb = Pal("warn"); border = rr and { rr, gg, bb } or T.warn end
+      QR.SkinFlat(card, T.cardBg, border)
+      card:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -y)
+      card:SetWidth(width)
+      local collapsed = QR.CardCollapsed(r.key)
+      local row = Row()
+      row.text:SetFontObject(_G[F.title] or GameFontNormal)
+      local tx = 8
+      if r.accent == "warn" then
+        row.icon:SetSize(14, 14); row.icon:SetPoint("TOPLEFT", 8, -5); QR.SetIcon(row.icon, "alert"); tx = 27
+      end
+      row.text:SetPoint("TOPLEFT", tx, -5)
+      row.text:SetWidth(math.max(60, width * 0.5))
+      row.text:SetText(r.title or Strip(QR.StripColors(r.text or "")))
+      if r.accent == "warn" then local rr, gg, bb = Pal("warn"); if rr then row.text:SetTextColor(rr, gg, bb) end
+      else row.text:SetTextColor(T.gold[1], T.gold[2], T.gold[3]) end
+      row.chev:SetSize(12, 12)
+      row.chev:SetPoint("TOPRIGHT", -8, -6)
+      row.chev:SetTexture(ICONS .. (collapsed and "chevron_down" or "chevron_up"))
+      row.chev:SetVertexColor(T.dim[1], T.dim[2], T.dim[3])
+      row.chev:Show()
+      if r.summary then
+        row.right:SetFontObject(_G[F.meta] or GameFontDisableSmall)
+        row.right:SetPoint("TOPRIGHT", -24, -6)
+        row.right:SetWidth(math.max(40, width * 0.55 - 30))
+        row.right:SetText(r.summary)
+        row.right:Show()
+      end
+      local key = r.key
+      row.onClick = function() QR.ToggleCard(key) end
+      Place(row, 0, width, 24)
+      if collapsed then
+        while i <= #rows and rows[i].kind ~= "cardend" do i = i + 1 end
+        i = i - 1 -- land on the cardend next loop
+      end
+
+    elseif kind == "cardend" then
+      if card and opts.routeLimit and cardKey == "route" and QuestRouteDB and QuestRouteDB.routeAll and stopsInCard > ROUTE_LIMIT then
+        local row = Row()
+        row.text:SetFontObject(_G[F.meta] or GameFontDisableSmall)
+        row.text:SetPoint("TOPLEFT", 8, -4)
+        row.text:SetWidth(width - 40)
+        row.text:SetText("Show fewer stops")
+        row.chev:SetSize(10, 10); row.chev:SetPoint("TOPRIGHT", -8, -5)
+        row.chev:SetTexture(ICONS .. "chevron_up"); row.chev:SetVertexColor(T.dim[1], T.dim[2], T.dim[3]); row.chev:Show()
+        row.onClick = function() QuestRouteDB.routeAll = false; if QR.Relayout then QR.Relayout() end end
+        Place(row, 8, width - 16, 20)
+      end
+      if card then
+        y = y + 4
+        card:SetHeight(y - cardTop)
+        card, inCard = nil, false
+        y = y + 6
+      end
+
+    elseif kind == "gap" then
+      y = y + 6
+
+    elseif kind == "stop" then
+      stopsInCard = stopsInCard + 1
+      local limit = opts.routeLimit and cardKey == "route" and not (QuestRouteDB and QuestRouteDB.routeAll)
+      if limit and stopsInCard > ROUTE_LIMIT then
+        -- fold the rest of the route behind a "more" row
+        local more = 0
+        local j = i
+        while j <= #rows and rows[j].kind ~= "cardend" do
+          if rows[j].kind == "stop" then more = more + 1 end
+          j = j + 1
+        end
+        local row = Row()
+        row.text:SetFontObject(_G[F.meta] or GameFontDisableSmall)
+        row.text:SetPoint("TOP", 0, -4)
+        row.text:SetJustifyH("CENTER")
+        row.text:SetWidth(cw)
+        row.text:SetText(more .. " more stop" .. (more == 1 and "" or "s"))
+        row.chev:SetSize(10, 10); row.chev:SetPoint("TOPRIGHT", -8, -5)
+        row.chev:SetTexture(ICONS .. "chevron_down"); row.chev:SetVertexColor(T.dim[1], T.dim[2], T.dim[3]); row.chev:Show()
+        row.onClick = function()
+          QuestRouteDB = QuestRouteDB or {}; QuestRouteDB.routeAll = true
+          if QR.Relayout then QR.Relayout() end
+        end
+        Place(row, cx, cw, 20)
+        row.text:SetJustifyH("LEFT")
+        i = j - 1
+      else
+        local row = Row()
+        local isBadge = r.num ~= nil
+        local tx = 4
+        if isBadge then
+          row.badge:SetSize(18, 18)
+          row.badge:SetPoint("TOPLEFT", 4, -3)
+          if r.highlight then
+            row.badge:SetVertexColor(T.gold[1], T.gold[2], T.gold[3])
+            row.badgeText:SetTextColor(0.1, 0.08, 0.02)
+            row.bg:SetColorTexture(T.stopHi[1], T.stopHi[2], T.stopHi[3], T.stopHi[4])
+          else
+            row.badge:SetVertexColor(T.slate[1], T.slate[2], T.slate[3])
+            row.badgeText:SetTextColor(T.gold[1], T.gold[2], T.gold[3])
+          end
+          row.badgeText:SetText(r.num)
+          row.badge:Show(); row.badgeText:Show()
+          tx = 28
+        elseif r.icon then
+          row.icon:SetSize(16, 16); row.icon:SetPoint("TOPLEFT", 4, -3); QR.SetIcon(row.icon, r.icon); tx = 26
+        end
+        local pinW = SetPin(row, r.pin, -4)
+        local rightW = 0
+        if r.right then
+          row.right:SetFontObject(_G[F.meta] or GameFontDisableSmall)
+          row.right:SetPoint("TOPRIGHT", -(6 + pinW), -6)
+          row.right:SetText(r.right)
+          row.right:SetWidth(0)
+          rightW = math.min((row.right:GetStringWidth() or 60) + 8, cw * 0.4)
+          row.right:SetWidth(rightW)
+          row.right:Show()
+        end
+        row.text:SetFontObject(_G[F.body] or GameFontHighlight)
+        row.text:SetTextColor(T.text[1], T.text[2], T.text[3])
+        row.text:SetPoint("TOPLEFT", tx, -5)
+        row.text:SetWidth(math.max(40, cw - tx - rightW - pinW - 8))
+        row.text:SetText(r.title or Strip(r.text))
+        local h = math.max(24, TextHeight(row.text, 13) + 10)
+        Place(row, cx, cw, h)
+      end
+
+    elseif kind == "item" then
+      local row = Row()
+      local indent = (stopsInCard > 0 and cardKey ~= "priority") and 28 or 6
+      if not inCard then indent = 6 end
+      row.icon:SetSize(14, 14)
+      row.icon:SetPoint("TOPLEFT", indent, -2)
+      QR.SetIcon(row.icon, r.icon or "objective")
+      local pinW = SetPin(row, r.pin, -4)
+      row.text:SetFontObject(_G[F.small] or GameFontHighlightSmall)
+      row.text:SetTextColor(T.text[1], T.text[2], T.text[3])
+      row.text:SetPoint("TOPLEFT", indent + 20, -2)
+      row.text:SetWidth(math.max(40, cw - indent - 24 - pinW))
+      local txt = r.label and (r.label .. (r.detail and ("  |cff9a9484" .. r.detail .. "|r") or "")) or Strip(r.text)
+      row.text:SetText(txt)
+      local h = TextHeight(row.text, 12) + 5
+      if r.progress then
+        row.barBg:SetPoint("TOPLEFT", indent + 20, -(h))
+        row.barBg:SetSize(math.min(140, cw - indent - 40), 3)
+        row.barBg:SetColorTexture(T.slate[1], T.slate[2], T.slate[3], 1)
+        row.barBg:Show()
+        row.barFill:SetPoint("TOPLEFT", row.barBg, "TOPLEFT")
+        row.barFill:SetSize(math.max(0.01, math.min(140, cw - indent - 40) * math.min(1, r.progress)), 3)
+        row.barFill:SetColorTexture(T.gold[1], T.gold[2], T.gold[3], 1)
+        if r.progress > 0 then row.barFill:Show() end
+        h = h + 6
+      end
+      row.quest = r.quest
+      Place(row, cx, cw, math.max(h, 18))
+
+    elseif kind == "note" or kind == "meta" or kind == "summary" then
+      local row = Row()
+      local indent = (kind == "note" and stopsInCard > 0 and inCard) and 28 or (inCard and 6 or 2)
+      local tx = indent
+      local icon = r.icon or (kind == "summary" and "star") or nil
+      if icon then
+        row.icon:SetSize(12, 12); row.icon:SetPoint("TOPLEFT", indent, -2); QR.SetIcon(row.icon, icon); tx = indent + 17
+      end
+      row.text:SetFontObject(_G[F.meta] or GameFontDisableSmall)
+      if kind == "summary" or (kind == "meta" and not r.warn) then row.text:SetTextColor(T.dim[1], T.dim[2], T.dim[3])
+      else row.text:SetTextColor(T.text[1] * 0.85, T.text[2] * 0.85, T.text[3] * 0.85) end
+      row.text:SetPoint("TOPLEFT", tx, -2)
+      local pinW = SetPin(row, r.pin, -4)
+      row.text:SetWidth(math.max(40, cw - tx - pinW - 4))
+      row.text:SetText(Strip(r.text))
+      Place(row, cx, cw, TextHeight(row.text, 11) + 5)
+
+    elseif kind == "xp" then
+      local row = Row()
+      row.text:SetFontObject(_G[F.title] or GameFontNormal)
+      row.text:SetTextColor(T.text[1], T.text[2], T.text[3])
+      row.text:SetPoint("TOPLEFT", 2, -2)
+      row.text:SetWidth(cw * 0.6)
+      row.text:SetText("Level " .. (r.level or "?") .. (r.class and ("  |cff9a9484" .. r.class .. "|r") or ""))
+      row.right:SetFontObject(_G[F.meta] or GameFontDisableSmall)
+      row.right:SetPoint("TOPRIGHT", -2, -4)
+      row.right:SetWidth(cw * 0.45)
+      row.right:SetText((r.xpPct or 0) .. "%" .. ((r.restedPct or 0) > 0 and ("  -  rested " .. r.restedPct .. "%") or ""))
+      row.right:Show()
+      local bw = cw - 4
+      row.barBg:SetPoint("TOPLEFT", 2, -21)
+      row.barBg:SetSize(bw, 7)
+      row.barBg:SetColorTexture(T.slate[1], T.slate[2], T.slate[3], 1)
+      row.barBg:Show()
+      local p = math.max(0, math.min(1, r.pct or 0))
+      row.barFill:SetPoint("TOPLEFT", row.barBg, "TOPLEFT")
+      row.barFill:SetSize(math.max(0.01, bw * p), 7)
+      row.barFill:SetColorTexture(T.gold[1], T.gold[2], T.gold[3], 1)
+      row.barFill:Show()
+      local rest = math.max(0, math.min(1 - p, r.rested or 0))
+      if rest > 0 then
+        row.barRest:SetPoint("TOPLEFT", row.barBg, "TOPLEFT", bw * p, 0)
+        row.barRest:SetSize(bw * rest, 7)
+        row.barRest:SetColorTexture(T.blue[1], T.blue[2], T.blue[3], 0.45)
+        row.barRest:Show()
+      end
+      Place(row, cx, cw, 33)
+
+    else
+      -- plain text line (dungeon reasons, gear details, and so on)
+      local row = Row()
+      local indent = inCard and 6 or 2
+      if inCard and stopsInCard > 0 then indent = 28 end
+      row.text:SetFontObject(_G[F.small] or GameFontHighlightSmall)
+      row.text:SetTextColor(T.text[1] * 0.9, T.text[2] * 0.9, T.text[3] * 0.9)
+      row.text:SetPoint("TOPLEFT", indent, -2)
+      local pinW = SetPin(row, r.pin, -4)
+      row.text:SetWidth(math.max(40, cw - indent - pinW - 4))
+      row.text:SetText((r.text and r.text ~= "") and Strip(r.text) or " ")
+      row.quest = r.quest
+      Place(row, cx, cw, TextHeight(row.text, 12) + 4)
+    end
+    i = i + 1
+  end
+  if card then card:SetHeight(y - cardTop + 4); y = y + 4 end
+  for k = n + 1, #view.rows do view.rows[k]:Hide() end
+  for k = nc + 1, #view.cards do view.cards[k]:Hide() end
+  return y
+end
