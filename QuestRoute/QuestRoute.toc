@@ -3,7 +3,7 @@
 ## IconTexture: Interface\AddOns\QuestRoute\Media\logo
 ## Notes: Suggests a leveling route from your quest log, level, location and gear, with travel and gear advice. Read-only: it never acts for you. /qr
 ## Author: Sam (built with Claude)
-## Version: 2.4.0
+## Version: 2.5.0
 ## OptionalDeps: Questie, QuestieDB, TomTom, GearScout
 ## X-Curse-Project-ID: 1839220
 ## SavedVariables: QuestRouteDB

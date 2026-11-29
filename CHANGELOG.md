@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.5.0
+**Works with GearScout**
+- When GearScout (1.0+) is installed, its per-spec item scores replace Quest Route's own gear checks. Quests whose rewards are real upgrades rank higher and show how much better they are.
+- Dungeons list how many slots have upgrades for you and which bosses drop them. Upgrades already in your bags show under High priority.
+- Turn it off in Options ("Use GearScout for gear"). Without GearScout nothing changes.
+
+**New**
+- Skip a stop: right-click any stop to drop it for this session. A row in the route brings skipped stops back.
+- Level-up marker: "Level 19 around here" on the stop where you'll level. If that level brings new spells and a trainer is close, a trainer stop is added right after it.
+- Hover a stop to see when you'll get there, how, time spent there, XP, XP per minute and what's there.
+
+**Fixes**
+- Dungeon advice says "too easy now" (not "too high") for dungeons you've moved past.
+- A long grind that's on your route isn't also suggested for abandoning unless your log is nearly full.
+- Stops reached by flight or hearth show "fly, ~2 min" instead of a walking distance.
+
 ## 2.4.0
 **New look**
 - Dark, flat window with a thin gold border and a title bar holding the logo and icon buttons (refresh, compact, copy for Claude, characters, options, close).
