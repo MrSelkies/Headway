@@ -25,6 +25,7 @@ Works best with [Questie](https://github.com/Questie/Questie) installed. TomTom 
 - Knows capital cities are only walkable through their gates and elevators, and learns where they are
 - Shows XP per quest, route XP, estimated route time, XP/hour and time to level
 - A compass arrow at the top of the screen points to your next stop
+- Your route is drawn on the world map (works with OpenMap), with a dotted trail on the minimap
 
 **Gear and dungeons**
 - HIGH PRIORITY banner for anything urgent
@@ -43,7 +44,7 @@ Works best with [Questie](https://github.com/Questie/Questie) installed. TomTom 
 
 ## Commands
 
-`/qr` toggle · `/qr compact` · `/qr full` · `/qr copy` · `/qr alts` · `/qr options` · `/qr arrow` · `/qr minimap` · `/qr refresh` · `/qr reset` · `/qr clickdebug`
+`/qr` toggle · `/qr compact` · `/qr full` · `/qr copy` · `/qr alts` · `/qr options` · `/qr arrow` · `/qr maproute` · `/qr trail` · `/qr minimap` · `/qr refresh` · `/qr reset` · `/qr clickdebug`
 
 ## Releasing (for maintainers)
 

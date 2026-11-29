@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.3.0
+- New: your route is drawn on the world map: numbered stops joined in order, walking legs in gold, flights dashed in blue, and an H where your hearth lands. Works with Blizzard's map and with OpenMap.
+- New: a dotted gold trail on the minimap leads to your next stops (works with rotating minimaps).
+- Toggle both in Options, or with `/qr maproute` and `/qr trail`.
+
 ## 2.2.2
 - First release on CurseForge. No gameplay changes.
 
