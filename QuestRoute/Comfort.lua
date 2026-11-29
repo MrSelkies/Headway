@@ -367,6 +367,55 @@ function QR.CheckInLines(result)
   return lines
 end
 
+-- A greeting for the top of the check-in: picked at random, never the same twice in a row.
+QR.greetings = {
+  any = {
+    "Welcome back, %s", "Good to see you, %s", "Ready when you are, %s", "Back in Azeroth, %s",
+    "Let's get you leveled, %s", "The road awaits, %s", "Another adventure, %s?", "Your quests missed you, %s",
+    "Hearthstone packed, %s?", "Let's make some progress, %s", "Onward, %s", "Adventure calls, %s",
+    "Right where you left off, %s", "The world kept turning, %s", "Let's see what today brings, %s",
+  },
+  morning = { "Good morning, %s", "Early start, %s?", "Rise and quest, %s" },
+  afternoon = { "Good afternoon, %s", "Afternoon run, %s?" },
+  evening = { "Good evening, %s", "Evening session, %s?" },
+  night = { "Burning the midnight oil, %s?", "Late-night run, %s?", "The night is young, %s" },
+  Horde = { "Lok'tar, %s!", "Throm-ka, %s", "Strength and honor, %s", "For the Horde, %s!" },
+  Alliance = { "Light be with you, %s", "For the Alliance, %s!", "Well met, %s" },
+  WARRIOR = { "Steel yourself, %s" }, PALADIN = { "Light guide you, %s" }, HUNTER = { "Happy hunting, %s" },
+  ROGUE = { "Stay in the shadows, %s" }, PRIEST = { "Walk in the Light, %s" }, SHAMAN = { "The elements greet you, %s" },
+  MAGE = { "The arcane awaits, %s" }, WARLOCK = { "Your demons are restless, %s" }, DRUID = { "Nature welcomes you back, %s" },
+}
+
+function QR.PickGreeting(result)
+  local st = result and result.st or {}
+  local name = st.name or ((UnitName and UnitName("player")) or "adventurer")
+  local pool = {}
+  local function add(list, weight) for _ = 1, (weight or 1) do for _, g in ipairs(list or {}) do pool[#pool + 1] = g end end end
+  local G = QR.greetings
+  add(G.any)
+  local hour = tonumber(date and date("%H") or 12) or 12
+  if hour >= 5 and hour < 12 then add(G.morning, 2) elseif hour < 18 and hour >= 12 then add(G.afternoon, 2)
+  elseif hour >= 18 and hour < 23 then add(G.evening, 2) else add(G.night, 2) end
+  add(G[st.faction or ""])
+  local _, classFile = UnitClass and UnitClass("player")
+  add(G[classFile or ""], 2)
+  -- a little context goes a long way
+  local xpMax = st.xpMax or 0
+  if xpMax > 0 and (st.xp or 0) / xpMax >= 0.85 then
+    for _ = 1, 4 do pool[#pool + 1] = "Almost there, %s: level " .. ((st.level or 0) + 1) .. " is close" end
+  elseif xpMax > 0 and (st.rested or 0) / xpMax >= 0.5 then
+    for _ = 1, 3 do pool[#pool + 1] = "Well rested, %s!" end
+  end
+  local last = QuestRouteDB and QuestRouteDB.lastGreeting
+  local pick
+  for _ = 1, 6 do
+    pick = pool[math.random(#pool)]
+    if pick ~= last then break end
+  end
+  if QuestRouteDB then QuestRouteDB.lastGreeting = pick end
+  return pick:format(name)
+end
+
 -- Once, after the first plan of the session (and on /qr checkin).
 function QR.ShowCheckIn(result, force)
   result = result or QR.last
@@ -375,8 +424,10 @@ function QR.ShowCheckIn(result, force)
   local st = result.st or {}
   local ok, lines = pcall(QR.CheckInLines, result)
   if not ok then lines = {} end
-  QR.ShowToast("Today's route" .. (st.name and ("|cff9a9484  -  " .. st.name .. ", level " .. (st.level or "?") .. "|r") or ""),
-    table.concat(lines, "\n"), "star", QR.Theme.gold, "goal")
+  local okG, greeting = pcall(QR.PickGreeting, result)
+  if not okG then greeting = "Today's route" end
+  table.insert(lines, 1, GREYC .. "Today's route  -  level " .. (st.level or "?") .. (st.class and (" " .. st.class) or "") .. "|r")
+  QR.ShowToast(greeting, table.concat(lines, "\n"), "star", QR.Theme.gold, "goal")
 end
 
 -- Waits (up to QR.checkInWait seconds after login) for the data that fills it in: Questie's
