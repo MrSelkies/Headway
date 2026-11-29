@@ -49,3 +49,7 @@ Works best with [Questie](https://github.com/Questie/Questie) installed. TomTom 
 ## Releasing (for maintainers)
 
 Bump `## Version:` in `QuestRoute/QuestRoute.toc`, add a section to `CHANGELOG.md`, and push to `main`. GitHub Actions builds the zip and publishes the release automatically.
+
+## Works with GearScout
+
+If [GearScout](https://github.com/Sixyn/GearScout) (1.0 or later) is installed, Quest Route uses its per-spec item scores: quest rewards that are real upgrades rank higher on the route (and show how much better they are), dungeons show which slots and bosses have upgrades for you, and upgrades already in your bags appear under High priority. Turn it off in Options with "Use GearScout for gear". Without GearScout, Quest Route uses its own gear checks.

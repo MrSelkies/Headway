@@ -16,6 +16,7 @@ QR.defaults = {
   autoAdvance = true,      -- move the pin to the next stop when you reach the pinned one
   partySync = true,        -- share quest progress with party members who also run Quest Route
   showPickups = true,      -- add nearby quests you can pick up to the route
+  useGearScout = true,     -- use GearScout's item scores when it's installed
   skipPvP = true,          -- never suggest PvP or battleground quests as pick-ups
   maxPickups = 8,
   serviceStops = true,     -- trainer / repair / vendor stops
@@ -133,7 +134,7 @@ end
 
 local function Build()
   frame = CreateFrame("Frame", "QuestRouteOptions", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  frame:SetSize(400, 628)
+  frame:SetSize(400, 654)
   frame:SetPoint("CENTER")
   frame:SetFrameStrata("DIALOG")
   frame:SetMovable(true); frame:EnableMouse(true); frame:RegisterForDrag("LeftButton")
@@ -163,6 +164,8 @@ local function Build()
     "Pick-up suggestions leave out quests Questie marks as PvP, battleground quests, and quests that would flag you for PvP."); y = y - 26
   Stepper(frame, "maxPickups", "Most pick-ups to add", 24, y, 0, 15, 1); y = y - 28
   Check(frame, "serviceStops", "Add trainer, repair and vendor stops", 20, y); y = y - 26
+  Check(frame, "useGearScout", "Use GearScout for gear (when installed)", 20, y,
+    "Quest rewards, dungeon gear and upgrades in your bags are scored by GearScout for your spec."); y = y - 26
   Check(frame, "showMapRoute", "Draw the route on the world map", 20, y,
     "Numbered stops joined in order: walking legs solid, flights dashed, H where your hearth lands."); y = y - 26
   Check(frame, "showMinimapTrail", "Dotted trail on the minimap", 20, y,

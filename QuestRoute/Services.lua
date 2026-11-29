@@ -231,6 +231,10 @@ end
 
 -- For one quest: the reward that fills your weakest matching slot, if any.
 function QR.RewardUpgrade(qid, st)
+  if QR.GSReward then
+    local gs = QR.GSReward(qid)
+    if gs ~= nil then return gs or nil end -- GearScout decides when it's installed
+  end
   if not (rewardIndex and qid and st.gear) then return nil end
   local items = rewardIndex[qid]
   if not items then return nil end

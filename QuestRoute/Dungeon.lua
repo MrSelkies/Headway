@@ -236,7 +236,8 @@ function QR.DungeonAnalysis(st, gearVerdict)
     local fits = level >= minL - 1 and level <= maxL + 2
     if #logQuests > 0 or fits then
       local avail = fits and AvailableQuests(area, level, inLog) or {}
-      if #logQuests > 0 or #avail > 0 then
+      local gd = fits and QR.GSDungeon and QR.GSDungeon(info.name, area) or nil
+      if #logQuests > 0 or #avail > 0 or gd then
         local r = { name = info.name, area = area, minL = minL, maxL = maxL, log = logQuests, avail = avail, reasons = {} }
 
         local value, graySoon, grayNow = 0, 0, 0
@@ -253,6 +254,9 @@ function QR.DungeonAnalysis(st, gearVerdict)
           if not a.notYet and a.color ~= "red" then value = value + rules.pickupFactor * (QR.colorFactor[a.color] or 1) end
         end
 
+        -- Gear upgrades for you there (GearScout) make it worth more.
+        local gearBonus = QR.GSDungeonBonus and QR.GSDungeonBonus(gd) or 0
+        value = value + gearBonus
         local guildies, guildNames = GuildmatesInRange(minL, maxL)
         local score = value
         if graySoon > 0 then score = score + 1 end
@@ -289,6 +293,12 @@ function QR.DungeonAnalysis(st, gearVerdict)
 
         if #logQuests > 0 then
           r.reasons[#r.reasons + 1] = #logQuests .. " quest" .. (#logQuests == 1 and "" or "s") .. " for it in your log"
+        end
+        if gd then
+          r.reasons[#r.reasons + 1] = "gear upgrades for " .. gd.slots .. " slot" .. (gd.slots == 1 and "" or "s") ..
+            (gd.bestPct and string.format(" (best +%d%%)", math.floor(gd.bestPct + 0.5)) or "") ..
+            (#gd.bosses > 0 and (": " .. table.concat(gd.bosses, ", ")) or "") .. ", by GearScout"
+          r.gear = gd
         end
         local ready, later = 0, 0
         for _, a in ipairs(avail) do

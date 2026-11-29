@@ -43,6 +43,12 @@ end
 local function RewardLine(q)
   local rw = q.reward
   if not rw then return nil end
+  if rw.gs then
+    local what = rw.pct and string.format("+%d%% for your %s", math.floor(rw.pct + 0.5), rw.slot)
+      or ("fills your empty " .. rw.slot .. " slot")
+    if rw.later then what = what .. ", usable at level " .. rw.later end
+    return "      " .. C(GREEN, "Reward: ") .. rw.name .. C(GREY, "  (" .. what .. ", by GearScout)")
+  end
   local what = rw.state == "empty" and "fills your empty " .. rw.slot .. " slot"
     or ("replaces your " .. (rw.state == "poor" and "white/gray " or "outdated ") .. rw.slot)
   return "      " .. C(GREEN, "Reward: ") .. rw.name .. C(GREY, "  (" .. what .. ")")
@@ -186,11 +192,18 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   for _, d in ipairs(dungeons or {}) do
     if d.level == "high" then highDungeons[#highDungeons + 1] = d end
   end
-  if verdict.level == "high" or #highDungeons > 0 then
-    local n = (verdict.level == "high" and 1 or 0) + #highDungeons
+  local bagUps = QR.GSBagUpgrades and QR.GSBagUpgrades() or {}
+  verdict.bagUpgrades = bagUps
+  if verdict.level == "high" or #highDungeons > 0 or #bagUps > 0 then
+    local n = (verdict.level == "high" and 1 or 0) + #highDungeons + #bagUps
     CardOpen(rows, "priority", "High priority", C(ORANGE, "HIGH PRIORITY"), n .. (n == 1 and " thing" or " things") .. " to act on", "warn")
     if verdict.level == "high" then
       rows[#rows + 1] = { text = "   " .. C(GOLD, "Gear: ") .. (verdict.advice or "") .. C(GREY, "  (details in GEAR below)"),
+        kind = "item", icon = "gear" }
+    end
+    for _, b in ipairs(bagUps) do
+      local how = b.pct and string.format("+%d%% for your %s", math.floor(b.pct + 0.5), b.slot) or ("fills your empty " .. b.slot .. " slot")
+      rows[#rows + 1] = { text = "   " .. C(GOLD, "Equip from your bags: ") .. b.name .. C(GREY, "  (" .. how .. ", by GearScout)"),
         kind = "item", icon = "gear" }
     end
     for _, d in ipairs(highDungeons) do
@@ -349,6 +362,14 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   if #g.outdated > 0 then add("   Outdated: " .. table.concat(g.outdated, ", ")) end
   if verdict.level ~= "low" then
     add("   " .. C(GREY, "Gold on hand: " .. QR.FormatMoney(st.money) .. ". Cheap greens are enough; the weapon matters most."))
+  end
+  if QR.GS and QR.GS() then
+    local okR, role = pcall(QR.GS().GetRole)
+    if not okR then role = nil end
+    add("   " .. C(GREY, "Quest rewards and dungeon gear are scored by GearScout" .. (role and (" for your " .. role .. " stats") or "") ..
+      ". Type /gs for its full list."))
+  elseif QR.GSInstalled and QR.GSInstalled() and QR.Opt("useGearScout") ~= false then
+    add("   " .. C(GREY, "GearScout is still scanning; its scores will show here shortly."))
   end
   CardClose(rows)
   return rows

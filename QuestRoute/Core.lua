@@ -861,7 +861,7 @@ function QR.Value(q, bucket, st)
     q.shared = shared
     v = v * 1.25
   end
-  if q.reward then v = v + 0.5 end
+  if q.reward then v = v + (QR.RewardValue and QR.RewardValue(q.reward) or 0.5) end
   if QR.ChainBonus and q.id and st then
     local ok, b = pcall(QR.ChainBonus, q, st)
     if ok and b then v = v + b end
