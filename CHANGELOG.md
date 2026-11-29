@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.5.1
+- The arrow follows the first leg of the trip. When the plan flies, it points to the flight master ("then fly to Ratchet") and says "Talk to the flight master" when you're there. When the plan hearths, it says "Use your Hearthstone". After you land or hearth, it points to the stop.
+
 ## 2.5.0
 **Works with GearScout**
 - When GearScout (1.0+) is installed, its per-spec item scores replace Quest Route's own gear checks. Quests whose rewards are real upgrades rank higher and show how much better they are.
