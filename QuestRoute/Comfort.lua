@@ -257,6 +257,15 @@ function QR.CheckInLines(result)
   end
   for _, p in ipairs(pri) do lines[#lines + 1] = "|cffff9b30Priority|r  " .. p end
 
+  -- Dungeons you could do at your level (the high ones are already under Priority)
+  local WORD = { high = "worth a group", medium = "join if one's going", low = "if a group invites you" }
+  local dl = {}
+  for _, d in ipairs(result.dungeons or {}) do
+    local worth = d.level == "medium" or (d.level == "low" and ((d.log and #d.log > 0) or d.gear))
+    if worth and #dl < 3 then dl[#dl + 1] = d.name .. GREYC .. " (" .. WORD[d.level] .. ")|r" end
+  end
+  if #dl > 0 then lines[#lines + 1] = Line("Dungeons", table.concat(dl, ", ")) end
+
   -- XP and time
   local routeXP = 0
   for _, s in ipairs(stops) do
@@ -370,10 +379,31 @@ function QR.ShowCheckIn(result, force)
     table.concat(lines, "\n"), "star", QR.Theme.gold, "goal")
 end
 
+-- Waits (up to QR.checkInWait seconds after login) for the data that fills it in: Questie's
+-- dungeon index and, when GearScout is installed, its first scan. Otherwise the check-in would miss
+-- dungeons and gear that the window shows a few seconds later.
+QR.checkInWait = 30
+
+function QR.CheckInReady(result)
+  if result.dungeonsReady == false then return false end
+  if QR.DungeonIndexReady and not QR.DungeonIndexReady() then return false end
+  if QR.GSInstalled and QR.GSInstalled() and not (QR.Opt and QR.Opt("useGearScout") == false) and not QR.GS() then return false end
+  return true
+end
+
 function QR.MaybeShowGoal(result)
   if S.goalShown or not (result and result.route) then return end
   if QR.Opt and QR.Opt("sessionGoal") == false then S.goalShown = true return end
   if #(result.route.stops or {}) == 0 then return end
+  local waited = (GetTime and GetTime() or 0) - (S.start or 0)
+  if not QR.CheckInReady(result) and waited < QR.checkInWait then
+    -- not yet: try again on a later refresh (and make sure there is one)
+    if not S.retry and C_Timer and C_Timer.After then
+      S.retry = true
+      C_Timer.After(3, function() S.retry = false; if QR.RequestRefresh then QR.RequestRefresh() end end)
+    end
+    return
+  end
   S.goalShown = true
   QR.ShowCheckIn(result)
 end

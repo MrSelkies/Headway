@@ -694,5 +694,6 @@ function QR.Compute()
     if ok then abandon = a end
   end
   local rows = QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
-  return { st = st, route = r, travel = tinfo, verdict = verdict, rows = rows, dungeons = dungeons, abandon = abandon }
+  return { st = st, route = r, travel = tinfo, verdict = verdict, rows = rows, dungeons = dungeons, abandon = abandon,
+    dungeonsReady = indexReady }
 end
