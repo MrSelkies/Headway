@@ -22,7 +22,7 @@ QR.helpText = {
     "Right-click a quest for more. Hover anything for details.",
   } },
   { "Title bar", {
-    "Style: Efficient, Chill (no long grinds) or Group (elites and dungeons).",
+    "Style: Standard, Chill (no long grinds) or Group (elites and dungeons).",
     "Time: how long you have. The route keeps the stops worth the most XP per minute.",
     "Icons: reload UI, refresh the route, compact tracker, copy for Claude, your characters, options, this guide.",
   } },

@@ -220,13 +220,13 @@ local function Build()
     "Quest rewards, dungeon gear and upgrades in your bags are scored by GearScout for your spec."); y = y - 26
   Check(frame, "talentAdvice", "Talent suggestions while leveling", R, y,
     "Which talent to take next, from leveling builds that combine several guides. Shown beside the talent window, at level-ups and in the check-in. You always spend the points yourself. /qr talents for the full list."); y = y - 26
-  Cycle(frame, "routeStyle", "Route style", R + 4, y, { "efficient", "chill", "group" }, { "Efficient", "Chill", "Group" }); y = y - 28
+  Cycle(frame, "routeStyle", "Route style", R + 4, y, { "efficient", "chill", "group" }, { "Standard", "Chill", "Group" }); y = y - 28
   Check(frame, "npcTooltips", "Hints on NPC tooltips", R, y, "\"Quest Route: turn in 2 here\" when you hover an NPC on the route."); y = y - 26
   Check(frame, "questLogHints", "Route notes under the quest log", R, y, "What the route plans for the quest you select."); y = y - 26
   Check(frame, "townSummary", "Errands when entering a town", R, y, "A short note of what's on the route in the town you just entered."); y = y - 26
   Check(frame, "sessionGoal", "Session goal and recap", R, y, "Today's route when you log in; how it went when you rest after a while."); y = y - 26
   Check(frame, "sessionPicker", "Ask what kind of session at login", R + 16, y,
-    "Efficient, chill, a dungeon, or a short session, with a preview of each. Off: a summary instead. /qr session opens it any time."); y = y - 26
+    "Standard, chill, a dungeon, or a short session, with a preview of each. Off: a summary instead. /qr session opens it any time."); y = y - 26
   Check(frame, "partySync", "Share quest progress with my party", R, y,
     "Only with party members who also run Quest Route, through the game's addon channel. Nothing is sent outside your group."); y = y - 32
 

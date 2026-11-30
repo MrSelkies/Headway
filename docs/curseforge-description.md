@@ -12,7 +12,7 @@ Log in and pick how you want to play today: **efficient leveling**, **chill ques
 - **Walk, fly or hearth** for every leg, plus advice on where to set your hearth
 - Real routes between zones: passes, lifts and bridges, not straight over mountains
 - Nearby pick-ups, trainer, repair and vendor stops, and new flight paths on the way
-- **Route styles** (Efficient, Chill, Group) and a **time budget** (30–120 minutes)
+- **Route styles** (Standard, Chill, Group) and a **time budget** (30–120 minutes)
 - Where you'll level, when new spells are due, quest chains, and when to change zones
 
 ## It shows you the way

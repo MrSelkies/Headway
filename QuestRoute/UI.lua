@@ -622,13 +622,13 @@ local function BuildMain()
   styleBtn.text = styleBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   styleBtn.text:SetPoint("CENTER", 0, 0)
   local STYLES = {
-    { value = "efficient", label = "Efficient", desc = "The most XP for your time." },
+    { value = "efficient", label = "Standard", desc = "Recommended. The usual route: the most XP for your time." },
     { value = "chill", label = "Chill", desc = "Leaves out long grinds and hard quests; fewer pick-ups." },
     { value = "group", label = "Group", desc = "Elite quests go on the route and dungeons rank higher." },
   }
-  local NAMES = { efficient = "Efficient", chill = "Chill", group = "Group" }
+  local NAMES = { efficient = "Standard", chill = "Chill", group = "Group" }
   styleBtn:SetWidth(74)
-  local function label() styleBtn.text:SetText(NAMES[QR.Opt("routeStyle") or "efficient"] or "Efficient") end
+  local function label() styleBtn.text:SetText(NAMES[QR.Opt("routeStyle") or "efficient"] or "Standard") end
   styleBtn.Update = label
   chevron(styleBtn)
   label()
@@ -643,7 +643,7 @@ local function BuildMain()
   styleBtn:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
     GameTooltip:AddLine("Route style")
-    GameTooltip:AddLine("Efficient: the most XP for your time.", 0.8, 0.8, 0.8)
+    GameTooltip:AddLine("Standard (recommended): the most XP for your time.", 0.8, 0.8, 0.8)
     GameTooltip:AddLine("Chill: leaves out long grinds and hard quests, fewer pick-ups.", 0.8, 0.8, 0.8)
     GameTooltip:AddLine("Group: elites go on the route and dungeons rank higher.", 0.8, 0.8, 0.8)
     GameTooltip:Show()
