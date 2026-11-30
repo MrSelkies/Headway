@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.8.1
+- New minimap button tooltip: the version number, your next stop and how to get there, today's route (stops, time, levels, where you'll ding), high-priority items, this session's progress, and the click actions laid out in two columns.
+
 ## 2.8.0
 **Choose your session**
 - At login, a session picker: efficient leveling, chill questing, a dungeon, or a short session (30/45/60 min). Each shows a live preview of stops, time, XP and levels.
