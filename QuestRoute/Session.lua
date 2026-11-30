@@ -1,0 +1,302 @@
+-- Quest Route: the session picker. At login, a dialog asks what kind of session you want today:
+-- efficient leveling, chill questing, a dungeon, or a short session. Each choice shows a live
+-- preview, and picking one sets the route up for it. Read-only: it changes Quest Route's own
+-- settings, a map pin and a chat line you can copy, never anything about your character.
+
+local _, ns = ...
+local QR = ns.QR
+
+local GOLDC, GREYC, ORANGEC, GREENC = "|cfff0c45a", "|cff9a9484", "|cffff9b30", "|cff7fd67f"
+
+------------------------------------------------------------------------------------------
+-- Previews: what the route would look like with another style or time budget
+------------------------------------------------------------------------------------------
+
+local function Summarize(result)
+  local r, t = result.route, result.travel or {}
+  local xp = 0
+  for _, s in ipairs(r.stops or {}) do
+    for _, it in ipairs(s.items or {}) do
+      if it.q.bucket ~= "pickup" and not it.q.projected and it.q.xp then xp = xp + it.q.xp end
+    end
+  end
+  return { stops = #(r.stops or {}), time = t.routeTime or 0, xp = xp }
+end
+
+-- Works the plan out with other settings for a moment, then puts everything back as it was.
+function QR.PreviewRoute(style, budget)
+  QuestRouteDB = QuestRouteDB or {}
+  QuestRouteDB.opts = QuestRouteDB.opts or {}
+  local o = QuestRouteDB.opts
+  local s0, b0 = o.routeStyle, o.budget
+  o.routeStyle, o.budget = style, budget or 0
+  if QR.ClearRouteCache then QR.ClearRouteCache() end
+  local ok, res = pcall(QR.Compute)
+  o.routeStyle, o.budget = s0, b0
+  if QR.ClearRouteCache then QR.ClearRouteCache() end
+  if not ok or not res then return nil end
+  return Summarize(res)
+end
+
+local function Stats(p)
+  if not p then return "" end
+  local xp = p.xp >= 1000 and string.format("+%.1fk xp", p.xp / 1000) or ("+" .. p.xp .. " xp")
+  return p.stops .. " stops  -  ~" .. QR.FormatTime(p.time) .. (p.xp > 0 and ("  -  " .. xp) or "")
+end
+
+-- The best dungeon to suggest, if any is worth it.
+local function DungeonPick(result)
+  for _, d in ipairs(result.dungeons or {}) do
+    if d.level == "high" or d.level == "medium" then return d end
+  end
+  return nil
+end
+
+------------------------------------------------------------------------------------------
+-- A ready-to-copy line for the LookingForGroup channel (you paste and send it yourself)
+------------------------------------------------------------------------------------------
+
+function QR.LFGLine(d)
+  local st = QR.last and QR.last.st or {}
+  local names = {}
+  for _, q in ipairs(d.log or {}) do if #names < 3 then names[#names + 1] = q.title end end
+  local role = ""
+  local api = QR.GS and QR.GS()
+  if api then
+    local ok, r = pcall(api.GetRole)
+    if ok and r then role = " (" .. r .. ")" end
+  end
+  return "LFG " .. d.name .. ", level " .. (st.level or "?") .. " " .. (st.class or "") .. role ..
+    (#names > 0 and (", have quests: " .. table.concat(names, ", ")) or "")
+end
+
+local copyBox
+function QR.ShowLFGLine(text)
+  if not copyBox then
+    copyBox = CreateFrame("Frame", "QuestRouteLFG", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    copyBox:SetSize(520, 78)
+    copyBox:SetPoint("TOP", UIParent, "TOP", 0, -260)
+    copyBox:SetFrameStrata("DIALOG")
+    QR.SkinFlat(copyBox, QR.Theme.winBg, QR.Theme.winBorder, 0.97)
+    copyBox.title = copyBox:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    copyBox.title:SetPoint("TOPLEFT", 12, -9)
+    copyBox.title:SetText("Find a group: copy this line (Ctrl+C), then paste it in the LookingForGroup channel")
+    copyBox.edit = CreateFrame("EditBox", nil, copyBox, "InputBoxTemplate")
+    copyBox.edit:SetSize(490, 22)
+    copyBox.edit:SetPoint("TOPLEFT", 16, -32)
+    copyBox.edit:SetAutoFocus(true)
+    copyBox.edit:SetScript("OnEscapePressed", function() copyBox:Hide() end)
+    copyBox.edit:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
+    local close = QR.IconButton(copyBox, "close", "Close", function() copyBox:Hide() end, 12)
+    close:SetPoint("TOPRIGHT", -6, -6)
+    copyBox.hint = copyBox:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    copyBox.hint:SetPoint("BOTTOMLEFT", 14, 8)
+    copyBox.hint:SetText("Type /4 (or the channel's number) in chat, paste, and press Enter. Esc closes this.")
+  end
+  copyBox.edit:SetText(text or "")
+  copyBox:Show()
+  copyBox.edit:SetFocus()
+  copyBox.edit:HighlightText()
+end
+
+------------------------------------------------------------------------------------------
+-- The dialog
+------------------------------------------------------------------------------------------
+
+local dlg
+local cards = {}
+
+local function Choose(kind, arg, result)
+  QuestRouteDB = QuestRouteDB or {}
+  QuestRouteDB.lastSession = kind
+  if dlg then dlg:Hide() end
+  local d = DungeonPick(result or QR.last or {})
+  if kind == "efficient" or kind == "chill" then
+    QR.SetOpt("budget", 0)
+    QR.SetOpt("routeStyle", kind)
+  elseif kind == "short" then
+    QR.SetOpt("routeStyle", "efficient")
+    QR.SetOpt("budget", arg or 45)
+    QuestRouteDB.lastShort = arg
+  elseif kind == "dungeon" and d then
+    QR.SetOpt("budget", 0)
+    QR.SetOpt("routeStyle", "group")
+    QuestRouteDB.cards = QuestRouteDB.cards or {}
+    QuestRouteDB.cards.dungeons = false -- open the Dungeons card
+    if d.entrance and QR.SetWaypoint then pcall(QR.SetWaypoint, d.entrance) end
+    QR.ShowLFGLine(QR.LFGLine(d))
+  end
+  if QR.budgetButton and QR.BudgetLabel then QR.budgetButton:SetText(QR.BudgetLabel()) end
+  if QR.styleButton and QR.styleButton.Update then QR.styleButton.Update() end
+  if QR.ClearRouteCache then QR.ClearRouteCache() end
+  if QR.Refresh then QR.Refresh() end
+  local p = QR.last and Summarize(QR.last)
+  local names = { efficient = "Efficient leveling", chill = "Chill questing", short = (arg or 45) .. "-minute session",
+    dungeon = d and (d.name .. " run") or "Dungeon run" }
+  if QR.ShowToast then QR.ShowToast(names[kind] or "Session set", p and Stats(p) or "", "check", QR.Theme.gold, "stop") end
+end
+
+local function Card(parent, i)
+  local c = cards[i]
+  if c then return c end
+  c = CreateFrame("Button", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  c:SetSize(484, 50)
+  local T = QR.Theme
+  QR.SkinFlat(c, T.cardBg, T.cardBorder)
+  c.icon = c:CreateTexture(nil, "ARTWORK")
+  c.icon:SetSize(26, 26); c.icon:SetPoint("LEFT", 12, 0)
+  c.title = c:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  c.title:SetPoint("TOPLEFT", 50, -9); c.title:SetJustifyH("LEFT")
+  c.desc = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  c.desc:SetPoint("TOPLEFT", c.title, "BOTTOMLEFT", 0, -3); c.desc:SetJustifyH("LEFT")
+  c.desc:SetWidth(270)
+  c.stats = c:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  c.stats:SetPoint("RIGHT", -12, 0); c.stats:SetJustifyH("RIGHT")
+  c.hl = c:CreateTexture(nil, "BACKGROUND", nil, 2)
+  c.hl:SetPoint("TOPLEFT", 1, -1); c.hl:SetPoint("BOTTOMRIGHT", -1, 1)
+  c.hl:SetColorTexture(1, 1, 1, 0.06); c.hl:Hide()
+  c:SetScript("OnEnter", function(self) self.hl:Show() end)
+  c:SetScript("OnLeave", function(self) self.hl:Hide() end)
+  c.chips = {}
+  cards[i] = c
+  return c
+end
+
+function QR.ShowSessionPicker(result)
+  result = result or QR.last
+  if not (result and result.route) then return end
+  local st = result.st or {}
+  local T = QR.Theme
+  if not dlg then
+    dlg = CreateFrame("Frame", "QuestRouteSession", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    dlg:SetWidth(516)
+    dlg:SetPoint("TOP", UIParent, "TOP", 0, -120)
+    dlg:SetFrameStrata("DIALOG")
+    dlg:SetMovable(true); dlg:EnableMouse(true); dlg:RegisterForDrag("LeftButton")
+    dlg:SetScript("OnDragStart", dlg.StartMoving)
+    dlg:SetScript("OnDragStop", dlg.StopMovingOrSizing)
+    dlg.icon = dlg:CreateTexture(nil, "ARTWORK")
+    dlg.icon:SetSize(30, 30); dlg.icon:SetPoint("TOPLEFT", 14, -14)
+    dlg.icon:SetTexture("Interface\\AddOns\\QuestRoute\\Media\\logo")
+    dlg.greet = dlg:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    dlg.greet:SetPoint("TOPLEFT", dlg.icon, "TOPRIGHT", 10, -1); dlg.greet:SetJustifyH("LEFT")
+    dlg.status = dlg:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    dlg.status:SetPoint("TOPLEFT", dlg.greet, "BOTTOMLEFT", 0, -4); dlg.status:SetJustifyH("LEFT")
+    dlg.status:SetWidth(440)
+    if dlg.status.SetWordWrap then dlg.status:SetWordWrap(true) end
+    dlg.ask = dlg:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    dlg.close = QR.IconButton(dlg, "close", "Not now", function() dlg:Hide() end, 14)
+    dlg.close:SetPoint("TOPRIGHT", -8, -8)
+    dlg.later = CreateFrame("Button", nil, dlg, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    dlg.later:SetSize(90, 20)
+    QR.SkinFlat(dlg.later, T.bar, T.cardBorder)
+    dlg.later.text = dlg.later:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    dlg.later.text:SetPoint("CENTER"); dlg.later.text:SetText("Not now")
+    dlg.later:SetScript("OnClick", function() QR.UISound("click"); dlg:Hide() end)
+    dlg.askCheck = CreateFrame("CheckButton", nil, dlg, "UICheckButtonTemplate")
+    dlg.askCheck:SetSize(22, 22)
+    dlg.askLabel = dlg:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    dlg.askLabel:SetPoint("LEFT", dlg.askCheck, "RIGHT", 2, 0)
+    dlg.askLabel:SetText("Ask me at login")
+    dlg.askCheck:SetScript("OnClick", function(self) QR.SetOpt("sessionPicker", self:GetChecked() and true or false) end)
+    tinsert(UISpecialFrames, "QuestRouteSession")
+  end
+  QR.SkinFlat(dlg, T.winBg, T.gold, 0.97)
+
+  -- greeting and a one-line status
+  local okG, greeting = pcall(QR.PickGreeting, result)
+  dlg.greet:SetText(okG and greeting or "Welcome back")
+  local bits = { "Level " .. (st.level or "?") .. " " .. (st.class or "") }
+  local xpMax = st.xpMax or 0
+  if xpMax > 0 then bits[#bits + 1] = math.floor((st.xp or 0) / xpMax * 100) .. "% through it" end
+  if xpMax > 0 and (st.rested or 0) / xpMax >= 0.05 then bits[#bits + 1] = math.floor(st.rested / xpMax * 100) .. "% rested" end
+  for _, s in ipairs(result.route.stops or {}) do
+    if s.ding then bits[#bits + 1] = "level " .. s.ding .. " in ~" .. QR.FormatTime(s.eta or 0) break end
+  end
+  local status = GREYC .. table.concat(bits, "  -  ") .. "|r"
+  local v = result.verdict
+  if v and v.level == "high" then status = status .. "\n" .. ORANGEC .. "Priority|r  Gear: " .. (v.advice or "") end
+  for _, b in ipairs(QR.GSBagUpgrades and QR.GSBagUpgrades() or {}) do
+    status = status .. "\n" .. ORANGEC .. "Priority|r  Equip " .. b.name .. " from your bags"
+  end
+  dlg.status:SetText(status)
+
+  local y = -(14 + 26 + 6 + (dlg.status:GetStringHeight() or 14) + 16)
+  dlg.ask:ClearAllPoints()
+  dlg.ask:SetPoint("TOPLEFT", 16, y)
+  dlg.ask:SetText("What kind of session?")
+  y = y - 22
+
+  -- the choices, with live previews
+  local cur = (QR.Opt and QR.Opt("routeStyle")) or "efficient"
+  local pEff = (cur == "efficient" and (QR.Opt("budget") or 0) == 0) and Summarize(result) or QR.PreviewRoute("efficient", 0)
+  local pChill = QR.PreviewRoute("chill", 0)
+  local d = DungeonPick(result)
+  local choices = {
+    { kind = "efficient", icon = "trend", title = "Efficient leveling", desc = "The most XP for your time.", stats = Stats(pEff) },
+    { kind = "chill", icon = "star", title = "Chill questing", desc = "No long grinds or hard quests; fewer pick-ups.", stats = Stats(pChill) },
+  }
+  if d then
+    local why = {}
+    if d.log and #d.log > 0 then why[#why + 1] = #d.log .. " quest" .. (#d.log == 1 and "" or "s") .. " for it" end
+    if d.gear and d.gear.slots then why[#why + 1] = "gear for " .. d.gear.slots .. " slot" .. (d.gear.slots == 1 and "" or "s") end
+    if d.avail and #d.avail > 0 then why[#why + 1] = #d.avail .. " to pick up" end
+    choices[#choices + 1] = { kind = "dungeon", icon = "dungeon", title = "Dungeon: " .. d.name,
+      desc = (d.level == "high" and "Worth forming a group" or "Worth joining if a group's going") .. (#why > 0 and (": " .. table.concat(why, ", ")) or "") .. ".",
+      stats = d.minL .. "-" .. d.maxL }
+  end
+  choices[#choices + 1] = { kind = "short", icon = "clock", title = "Short on time?", desc = "Keeps the stops worth the most XP per minute.", chips = { 30, 45, 60 } }
+
+  local last = QuestRouteDB and QuestRouteDB.lastSession
+  for i, ch in ipairs(choices) do
+    local c = Card(dlg, i)
+    c:ClearAllPoints()
+    c:SetPoint("TOPLEFT", 16, y)
+    QR.SetIcon(c.icon, ch.icon)
+    c.title:SetText(ch.title .. ((ch.kind == last) and (GREYC .. "  (last time)|r") or ""))
+    c.desc:SetText(ch.desc)
+    c.stats:SetText(ch.stats or "")
+    local border = (ch.kind == last) and T.gold or T.cardBorder
+    c:SetBackdropBorderColor(border[1], border[2], border[3], 1)
+    for _, chip in ipairs(c.chips) do chip:Hide() end
+    if ch.chips then
+      c:SetScript("OnClick", nil)
+      for k, m in ipairs(ch.chips) do
+        local chip = c.chips[k]
+        if not chip then
+          chip = CreateFrame("Button", nil, c, BackdropTemplateMixin and "BackdropTemplate" or nil)
+          chip:SetSize(52, 22)
+          QR.SkinFlat(chip, T.bar, T.cardBorder)
+          chip.text = chip:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+          chip.text:SetPoint("CENTER")
+          chip:SetScript("OnEnter", function(self) self:SetBackdropBorderColor(T.gold[1], T.gold[2], T.gold[3], 1) end)
+          chip:SetScript("OnLeave", function(self) self:SetBackdropBorderColor(T.cardBorder[1], T.cardBorder[2], T.cardBorder[3], 1) end)
+          c.chips[k] = chip
+        end
+        chip:ClearAllPoints()
+        chip:SetPoint("RIGHT", c, "RIGHT", -12 - (#ch.chips - k) * 58, 0)
+        chip.text:SetText(m .. " min")
+        chip:SetScript("OnClick", function() QR.UISound("click"); Choose("short", m, result) end)
+        chip:Show()
+      end
+    else
+      local kind = ch.kind
+      c:SetScript("OnClick", function() QR.UISound("click"); Choose(kind, nil, result) end)
+    end
+    c:Show()
+    y = y - 56
+  end
+  for i = #choices + 1, #cards do cards[i]:Hide() end
+
+  y = y - 6
+  dlg.askCheck:ClearAllPoints(); dlg.askCheck:SetPoint("TOPLEFT", 14, y)
+  dlg.askCheck:SetChecked(not (QR.Opt and QR.Opt("sessionPicker") == false))
+  dlg.later:ClearAllPoints(); dlg.later:SetPoint("TOPRIGHT", -16, y)
+  dlg:SetHeight(-y + 34)
+  local base = (QR.UIScale and QR.UIScale()) or 1
+  dlg:SetScale(base * (QR.checkInScale or 1.3) * 0.85)
+  dlg:SetAlpha(0)
+  dlg:Show()
+  if QR.FadeTo then QR.FadeTo(dlg, 1, 0.25) else dlg:SetAlpha(1) end
+  QR.UISound("open")
+end

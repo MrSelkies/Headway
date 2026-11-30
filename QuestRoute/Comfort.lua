@@ -515,7 +515,11 @@ function QR.MaybeShowGoal(result)
     return
   end
   S.goalShown = true
-  QR.ShowCheckIn(result)
+  if QR.ShowSessionPicker and not (QR.Opt and QR.Opt("sessionPicker") == false) then
+    QR.ShowSessionPicker(result)
+  else
+    QR.ShowCheckIn(result)
+  end
 end
 
 -- When you rest in an inn or a city after a while: how the session went.

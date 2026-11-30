@@ -861,6 +861,8 @@ SlashCmdList.QUESTROUTE = function(msg)
     Refresh()
   elseif msg == "mark" or msg == "mark turnin" then
     QR.MarkCommand(msg == "mark turnin" and "turnin" or nil)
+  elseif msg == "session" or msg == "start" then
+    if QR.ShowSessionPicker then QR.ShowSessionPicker() end
   elseif msg == "tour" then
     if QR.StartTour then QR.StartTour() end
   elseif msg == "help" or msg == "guide" then
@@ -898,7 +900,7 @@ SlashCmdList.QUESTROUTE = function(msg)
   elseif msg == "minimap" then
     if QR.ToggleMinimapButton then QR.ToggleMinimapButton() end
   elseif msg == "help" then
-    Say("/qr (toggle)  /qr compact  /qr full  /qr copy  /qr alts  /qr options  /qr budget 45  /qr mark  /qr checkin  /qr tour  /qr help  /qr errors  /qr arrow  /qr lines  /qr maproute  /qr trail  /qr minimap  /qr refresh  /qr reset")
+    Say("/qr (toggle)  /qr compact  /qr full  /qr copy  /qr alts  /qr options  /qr budget 45  /qr mark  /qr session  /qr checkin  /qr tour  /qr help  /qr errors  /qr arrow  /qr lines  /qr maproute  /qr trail  /qr minimap  /qr refresh  /qr reset")
   else
     if AnyShown() then HideAll() else QR.ShowMain() end
   end

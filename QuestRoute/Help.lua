@@ -33,7 +33,7 @@ QR.helpText = {
     "Inside dungeons the route pauses and picks up again when you're back outside.",
   } },
   { "Commands", {
-    "/qr  open or close   -   /qr compact  small tracker   -   /qr checkin  today's check-in",
+    "/qr  open or close   -   /qr compact  small tracker   -   /qr session  choose today's session   -   /qr checkin  today's summary",
     "/qr tour  this tour again   -   /qr mark  save a spot for the selected quest   -   /qr lines  map lines",
     "/qr options  settings (also in Esc > Options > AddOns)   -   /qr errors  anything that went wrong",
   } },

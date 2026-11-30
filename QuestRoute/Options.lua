@@ -27,6 +27,7 @@ QR.defaults = {
   questLogHints = true,    -- a bar under the quest log: what the route plans for the selected quest
   townSummary = true,      -- errands toast when you enter a town
   sessionGoal = true,      -- goal at login, recap when resting
+  sessionPicker = true,    -- at login, ask what kind of session you want
   motion = true,           -- gentle fades and arrow easing
   uiSounds = true,         -- the game's own interface sounds on clicks
   accent = "gold",
@@ -221,6 +222,8 @@ local function Build()
   Check(frame, "questLogHints", "Route notes under the quest log", R, y, "What the route plans for the quest you select."); y = y - 26
   Check(frame, "townSummary", "Errands when entering a town", R, y, "A short note of what's on the route in the town you just entered."); y = y - 26
   Check(frame, "sessionGoal", "Session goal and recap", R, y, "Today's route when you log in; how it went when you rest after a while."); y = y - 26
+  Check(frame, "sessionPicker", "Ask what kind of session at login", R + 16, y,
+    "Efficient, chill, a dungeon, or a short session, with a preview of each. Off: a summary instead. /qr session opens it any time."); y = y - 26
   Check(frame, "partySync", "Share quest progress with my party", R, y,
     "Only with party members who also run Quest Route, through the game's addon channel. Nothing is sent outside your group."); y = y - 32
 

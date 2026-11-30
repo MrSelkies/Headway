@@ -28,6 +28,7 @@ Moments.lua
 Comfort.lua
 Integration.lua
 Help.lua
+Session.lua
 Party.lua
 Alts.lua
 Skin.lua
