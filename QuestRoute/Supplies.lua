@@ -9,7 +9,7 @@ local _, ns = ...
 local QR = ns.QR
 
 QR.supplyRules = {
-  ammoLow = 200,       -- arrows or bullets in your ammo slot
+  ammoLow = 400,       -- arrows or bullets left (about two stacks): warn before you run out
   -- spells worth checking, by class (only the ones you know are checked)
   spells = {
     SHAMAN = { "Reincarnation" },
@@ -68,7 +68,8 @@ local function Count(itemName)
   return ok and n or nil
 end
 
--- { { item = "Ankh", for = "Reincarnation", have = 0, farmed = "..." }, ... } for supplies you're out of.
+-- { { item = "Ankh", spell = "Reincarnation", have = 0, farmed = "..." }, ... }: reagents you're out of,
+-- and ammo when it's running low.
 function QR.SuppliesNeeded()
   local out, seen = {}, {}
   local classFile = ClassFile()
@@ -97,15 +98,24 @@ function QR.SuppliesNeeded()
   return out
 end
 
--- "Ankh (for Reincarnation), ammo (35 left)" or nil
+-- For the check-in: "out of Ankh (for Reincarnation); low on ammo (150 left)" or nil
 function QR.SuppliesText(list)
   list = list or QR.SuppliesNeeded()
   if #list == 0 then return nil end
-  local parts = {}
+  local out, phrases = {}, {}
   for _, s in ipairs(list) do
-    if s.item == "ammo" then parts[#parts + 1] = "ammo (" .. s.have .. " left)"
-    elseif s.farmed then parts[#parts + 1] = s.item .. " (" .. s.farmed .. ")"
-    else parts[#parts + 1] = s.item .. " (for " .. s.spell .. ")" end
+    if s.item == "ammo" then
+      phrases[#phrases + 1] = s.have > 0 and ("low on ammo (" .. s.have .. " left)") or "out of ammo"
+    elseif s.farmed then out[#out + 1] = s.item .. " (" .. s.farmed .. ")"
+    else out[#out + 1] = s.item .. " (for " .. s.spell .. ")" end
   end
-  return table.concat(parts, ", ")
+  if #out > 0 then table.insert(phrases, 1, "out of " .. table.concat(out, ", ")) end
+  return table.concat(phrases, "; ")
+end
+
+-- For the town toast: "Ankh, ammo"
+function QR.SuppliesBuyText(list)
+  local names = {}
+  for _, s in ipairs(list or {}) do names[#names + 1] = s.item end
+  return table.concat(names, ", ")
 end

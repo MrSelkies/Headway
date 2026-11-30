@@ -8,7 +8,7 @@ Read-only and suggestion-only: it never moves, clicks, accepts, turns in, abando
 - **Talent suggestions for every class:** the next pick, shown right beside your talent window, from leveling builds made from several Forever guides (Icy Veins, Method, Mobalytics creators)
 - **Training advice:** what's worth training and what you can skip, based on the spells you actually use
 - **Class quests that matter move up your route** (Cat Form, your demons, stances, totems, poisons); optional ones wait until you add them
-- **Supplies:** reminders when you're out of reagents or ammo
+- **Supplies:** reminders when you're out of reagents or running low on ammo
 - Big talents coming up, like Mortal Strike at 40, in your login check-in
 
 ## Choose your session

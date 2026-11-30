@@ -34,7 +34,7 @@ Works best with [Questie](https://github.com/Questie/Questie). [GearScout](https
 - **Talent suggestions** for all nine classes (17 leveling builds): open your talents and a small panel shows the next pick, what comes after, and what other guides take instead. Each build follows the Forever guide that agrees most with the others (Icy Veins, Method, Mobalytics creators), and every talent name is checked against your real tree. Automatic follows the tree you're spending in; or pick a build from the panel.
 - **Training advice:** open your class trainer once, and from then on Quest Route says what's worth training (new spells, ranks of spells you use) and what you can skip, with the cost. It shows beside the trainer, on the trainer stop, in the check-in and when you level up.
 - **Class quests:** the ones that matter (Bear and Cat Form, your demons, stances, totems, poisons, class weapons) move up the route. Optional ones, like Aquatic Form, are left off: add them from the **Class quests** card.
-- **Supplies:** a reminder when you're out of reagents (Ankh, Soul Shards, runes...) or ammo, read from your own spells so it follows Forever's changes.
+- **Supplies:** a reminder when you're out of reagents (Ankh, Soul Shards, runes...) or running low on ammo (under about two stacks). Reagents are read from your own spells, so it follows Forever's changes.
 - **Talent milestones** in the check-in, like "Mortal Strike at 40".
 
 ### ⚔️ Gear and dungeons

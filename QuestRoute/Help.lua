@@ -188,7 +188,7 @@ QR.whatsNew = {
     { "Talent suggestions", "Open your talents: Quest Route shows the next pick from a leveling build for your class, made from several Forever guides. Pick another build at the panel's top right." },
     { "Training advice", "Visit your class trainer once. After that, Quest Route says what's worth training (new spells, ranks of spells you use) and what you can skip." },
     { "Class quests", "Ones that matter, like Cat Form or your Voidwalker, move up the route. Optional ones are left off: add them from the Class quests card." },
-    { "Supplies", "A reminder when you're out of reagents or ammo, in the check-in and when you reach a town." },
+    { "Supplies", "A reminder when you're out of reagents or running low on ammo, in the check-in and when you reach a town." },
     { "Talent milestones", "The check-in shows big talents coming up on today's route, like Mortal Strike at 40." },
     { "Standard style", "Efficient is now called Standard. Same route, clearer name." },
   },

@@ -169,13 +169,13 @@ function QR.TownErrands(p)
   if turnins > 0 then parts[#parts + 1] = turnins .. " turn-in" .. (turnins == 1 and "" or "s") end
   if pickups > 0 then parts[#parts + 1] = pickups .. " pick-up" .. (pickups == 1 and "" or "s") end
   for _, sv in ipairs(services) do parts[#parts + 1] = sv end
-  -- supplies you're out of (only those a vendor sells)
+  -- supplies you're out of or low on (only those a vendor sells)
   local buy = {}
   if city and QR.SuppliesNeeded then
     local ok, list = pcall(QR.SuppliesNeeded)
     for _, s in ipairs(ok and list or {}) do if not s.farmed then buy[#buy + 1] = s end end
   end
-  if #buy > 0 then parts[#parts + 1] = "buy " .. QR.SuppliesText(buy) end
+  if #buy > 0 then parts[#parts + 1] = "buy " .. QR.SuppliesBuyText(buy) end
   if #parts == 0 or ((turnins + pickups + #services) < 2 and #buy == 0) then return nil end
   return table.concat(parts, ", "), time
 end
@@ -344,7 +344,7 @@ function QR.CheckInLines(result)
 
   -- Supplies your class uses up
   local okS, supplies = pcall(function() return QR.SuppliesText and QR.SuppliesText() end)
-  if okS and supplies then lines[#lines + 1] = Line("Supplies", "out of " .. supplies) end
+  if okS and supplies then lines[#lines + 1] = Line("Supplies", supplies) end
 
   -- Talents: points waiting, and what the leveling build takes next
   local talentText = QR.TalentReminder and QR.TalentReminder()
