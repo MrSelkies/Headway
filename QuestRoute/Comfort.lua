@@ -169,7 +169,14 @@ function QR.TownErrands(p)
   if turnins > 0 then parts[#parts + 1] = turnins .. " turn-in" .. (turnins == 1 and "" or "s") end
   if pickups > 0 then parts[#parts + 1] = pickups .. " pick-up" .. (pickups == 1 and "" or "s") end
   for _, sv in ipairs(services) do parts[#parts + 1] = sv end
-  if #parts == 0 or (turnins + pickups + #services) < 2 then return nil end
+  -- supplies you're out of (only those a vendor sells)
+  local buy = {}
+  if city and QR.SuppliesNeeded then
+    local ok, list = pcall(QR.SuppliesNeeded)
+    for _, s in ipairs(ok and list or {}) do if not s.farmed then buy[#buy + 1] = s end end
+  end
+  if #buy > 0 then parts[#parts + 1] = "buy " .. QR.SuppliesText(buy) end
+  if #parts == 0 or ((turnins + pickups + #services) < 2 and #buy == 0) then return nil end
   return table.concat(parts, ", "), time
 end
 
@@ -308,10 +315,36 @@ function QR.CheckInLines(result)
     end
   end
   if trainNow then
-    lines[#lines + 1] = Line("Training", "new spells waiting now" .. (#trainAt > 0 and (", and again at " .. table.concat(trainAt, ", ")) or ""))
+    local what = "new spells waiting now"
+    if QR.TrainingAdvice then
+      local ok, adv = pcall(QR.TrainingAdvice, level)
+      local text = ok and adv and QR.TrainingText(adv, 2)
+      if text then what = "worth training now: " .. text end
+    end
+    lines[#lines + 1] = Line("Training", what .. (#trainAt > 0 and (GREYC .. "; again at|r " .. table.concat(trainAt, ", ")) or ""))
   elseif #trainAt > 0 then
     lines[#lines + 1] = Line("Training", "new spells at " .. table.concat(trainAt, ", "))
   end
+
+  -- Class quests: core ones on the route, optional ones left off
+  local cq = result.st and result.st.classQuests
+  if cq then
+    local names, seen = {}, {}
+    for _, c in ipairs(cq.core) do
+      local k = c.what or c.q.title
+      if k and not seen[k] and #names < 2 then seen[k] = true; names[#names + 1] = k end
+    end
+    local held = 0
+    for _, o in ipairs(cq.optional) do if not o.added then held = held + 1 end end
+    if #names > 0 or held > 0 then
+      lines[#lines + 1] = Line("Class", (#names > 0 and (table.concat(names, " and ") .. " on the route") or "") ..
+        (held > 0 and ((#names > 0 and GREYC .. "; " or GREYC) .. held .. " optional left off (Class quests card)|r") or ""))
+    end
+  end
+
+  -- Supplies your class uses up
+  local okS, supplies = pcall(function() return QR.SuppliesText and QR.SuppliesText() end)
+  if okS and supplies then lines[#lines + 1] = Line("Supplies", "out of " .. supplies) end
 
   -- Talents: points waiting, and what the leveling build takes next
   local talentText = QR.TalentReminder and QR.TalentReminder()
@@ -340,6 +373,10 @@ function QR.CheckInLines(result)
             ms[#ms + 1] = ((u.link and u.link:match("%[(.-)%]")) or "an upgrade") .. " wearable at " .. u.later
           end
         end
+      end
+      if QR.TalentMilestones then
+        local okT, tm = pcall(QR.TalentMilestones, level, endL)
+        for i = math.min(2, okT and #tm or 0), 1, -1 do table.insert(ms, 1, tm[i].name .. " at " .. tm[i].level) end
       end
       if endL >= 40 and level < 40 then table.insert(ms, 1, "level 40: riding") end
       if endL >= 10 and level < 10 then table.insert(ms, 1, "level 10: talents") end
@@ -519,11 +556,15 @@ function QR.MaybeShowGoal(result)
     return
   end
   S.goalShown = true
-  if QR.ShowSessionPicker and not (QR.Opt and QR.Opt("sessionPicker") == false) then
-    QR.ShowSessionPicker(result)
-  else
-    QR.ShowCheckIn(result)
+  local function Next()
+    if QR.ShowSessionPicker and not (QR.Opt and QR.Opt("sessionPicker") == false) then
+      QR.ShowSessionPicker(result)
+    else
+      QR.ShowCheckIn(result)
+    end
   end
+  local okW, show = pcall(function() return QR.ShouldShowWhatsNew and QR.ShouldShowWhatsNew() end)
+  if okW and show then QR.ShowWhatsNew(Next) else Next() end
 end
 
 -- When you rest in an inn or a city after a while: how the session went.

@@ -118,6 +118,9 @@ function QR.PickupCandidates(st, items)
             end
             best = best or s.points[1]
             local near = bd and bd <= rules.nearPlayer
+            -- a core class quest is worth the trip anywhere on your continent
+            if not near and from and best.cont == from.cont and QR.ClassQuestTier
+              and QR.classQuestRules.coreAnyDistance and QR.ClassQuestTier(qid) == "core" then near = true end
             if not near then
               for _, it in ipairs(items) do
                 local d = QR.Dist(it.spot, best)

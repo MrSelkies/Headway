@@ -343,6 +343,29 @@ function QR.TalentNextText(adv, count)
   return table.concat(parts, ", then ")
 end
 
+-- Big talents coming up: one-point talents in your build (abilities and capstones such as
+-- Mortal Strike or Shadowform) you'd reach after `fromLevel`, up to `toLevel`.
+function QR.TalentMilestones(fromLevel, toLevel)
+  local okB, b = pcall(QR.ActiveBuild)
+  if not okB or not b or (QR.Opt and QR.Opt("talentAdvice") == false) then return {} end
+  local final, at = {}, {}
+  for _, s in ipairs(b.steps) do
+    if s[1] ~= "?" then final[s[1]] = s[2]; at[s[1]] = at[s[1]] or s[3] end
+  end
+  local t = QR.ReadTalents()
+  local out = {}
+  for _, s in ipairs(b.steps) do
+    local name, lvl = s[1], s[3]
+    if name ~= "?" and final[name] == 1 and at[name] == lvl and lvl > fromLevel and lvl <= toLevel then
+      local have = t.byName[Norm(name)]
+      if not (have and have.rank >= 1) and not (t.nodes > 0 and not have) then
+        out[#out + 1] = { name = have and have.name or name, level = lvl }
+      end
+    end
+  end
+  return out
+end
+
 -- For the check-in, toasts and tooltip: "2 points to spend: X, then Y", or nil.
 function QR.TalentReminder()
   local ok, adv = pcall(QR.TalentAdvice, 8)

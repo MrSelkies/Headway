@@ -37,6 +37,8 @@ local function QuestLabel(q, extras)
     if q.shared and #q.shared > 0 then s = s .. C(GREEN, "  with " .. table.concat(q.shared, ", ")) end
     if q.learned then s = s .. C(GREY, "  (spot learned from your play)") end
   end
+  local cq = q.parentQ or q
+  if cq.classTier == "core" then s = s .. C(GOLD, "  Class: " .. (cq.classWhat or "class quest")) end
   return s
 end
 
@@ -376,6 +378,32 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     CardOpen(rows, key, cardTitle, C(GOLD, title) .. "  " .. C(GREY, note), #list .. (#list == 1 and " stop" or " stops") .. " - " .. note)
     for _, s in ipairs(list) do StopRows(rows, s, "- ", false, verdict) end
   end
+  -- Class quests: core ones on the route, optional ones you can add
+  local cq = st.classQuests
+  if cq and (#cq.core > 0 or #cq.optional > 0) then
+    local held = 0
+    for _, o in ipairs(cq.optional) do if not o.added then held = held + 1 end end
+    CardOpen(rows, "classq", "Class quests", C(GOLD, "CLASS QUESTS"),
+      (#cq.core > 0 and (#cq.core .. " on the route") or "") .. ((#cq.core > 0 and held > 0) and " - " or "") ..
+      (held > 0 and (held .. " optional") or ""))
+    local seen = {}
+    for _, c in ipairs(cq.core) do
+      if not seen[c.q.id or c.q.title] then
+        seen[c.q.id or c.q.title] = true
+        rows[#rows + 1] = { kind = "item", icon = "star", quest = { id = c.q.id, title = c.q.title },
+          text = "   " .. (c.q.title or "?") .. C(GOLD, "  " .. (c.what or "class quest")) ..
+            C(GREY, c.q.bucket == "pickup" and "  - pick up; moved up the route" or "  - moved up the route") }
+      end
+    end
+    for _, o in ipairs(cq.optional) do
+      local id = o.id
+      rows[#rows + 1] = { kind = "meta", icon = o.added and "check" or "dot",
+        onClick = function() QR.SetClassOptIn(id, not o.added) end,
+        text = "   " .. (o.q.title or "?") .. C(GREY, "  " .. (o.what or "optional")) ..
+          (o.added and C(GREY, "  - added; click to leave it off") or C(GOLD, "  - optional, left off; click to add")) }
+    end
+  end
+
   stopSection("outofway", "Out of the way", "OUT OF THE WAY", "small reward for a long trip; fit in when passing", r.outOfWay or {})
   if r.budget and r.cut and #r.cut > 0 then
     stopSection("cut", "Doesn't fit in " .. r.budget.minutes .. " min", "DOESN'T FIT IN " .. r.budget.minutes .. " MIN",

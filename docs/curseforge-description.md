@@ -4,8 +4,15 @@
 
 Read-only and suggestion-only: it never moves, clicks, accepts, turns in, abandons, buys or equips anything for you. You play; it plans.
 
+## Knows your class
+- **Talent suggestions for every class:** the next pick, shown right beside your talent window, from leveling builds made from several Forever guides (Icy Veins, Method, Mobalytics creators)
+- **Training advice:** what's worth training and what you can skip, based on the spells you actually use
+- **Class quests that matter move up your route** (Cat Form, your demons, stances, totems, poisons); optional ones wait until you add them
+- **Supplies:** reminders when you're out of reagents or ammo
+- Big talents coming up, like Mortal Strike at 40, in your login check-in
+
 ## Choose your session
-Log in and pick how you want to play today: **efficient leveling**, **chill questing**, a **dungeon** or a **short session**. Each choice previews the stops, time, XP and levels it'll get you. Picking the dungeon pins the entrance and gives you a ready-to-copy LFG line.
+Log in and pick how you want to play today: **standard leveling**, **chill questing**, a **dungeon** or a **short session**. Each choice previews the stops, time, XP and levels it'll get you. Picking the dungeon pins the entrance and gives you a ready-to-copy LFG line.
 
 ## A plan for the whole trip
 - Quests ordered by distance and value, with each **turn-in** planned after its objectives
@@ -38,4 +45,4 @@ Compact tracker, minimap button, alts window, party sync, keybindings, quest log
 
 **Works best with Questie.** GearScout and TomTom are optional.
 
-**Commands:** /qr · /qr session · /qr compact · /qr help · /qr options
+**Commands:** /qr · /qr session · /qr talents · /qr compact · /qr help · /qr options

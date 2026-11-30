@@ -925,6 +925,8 @@ SlashCmdList.QUESTROUTE = function(msg)
     end
   elseif msg == "talents" or msg:match("^talents%s") then
     if QR.TalentsCommand then QR.TalentsCommand(msg:match("^talents%s+(%S+)")) end
+  elseif msg == "new" or msg == "whatsnew" then
+    if QR.ShowWhatsNew then QR.ShowWhatsNew() end
   elseif msg == "checkin" or msg == "today" then
     if QR.ShowCheckIn then QR.ShowCheckIn(nil, true) end
   elseif msg == "lines" then

@@ -258,6 +258,11 @@ function QR.OnLevelUp(level)
   local sub
   if QR.NeedsTraining and QR.NeedsTraining(level) then
     sub = "New spells at your class trainer"
+    if QR.TrainingAdvice then
+      local ok, adv = pcall(QR.TrainingAdvice, level, true)
+      local text = ok and adv and QR.TrainingText(adv, 2)
+      if text then sub = "Worth training: " .. text end
+    end
   else
     local n = QR.last and QR.last.route and #QR.last.route.stops or 0
     sub = n > 0 and ("Route continues: " .. n .. " stop" .. (n == 1 and "" or "s")) or "Nice work"

@@ -924,21 +924,45 @@ function QR.BuildRoute(st)
     end
   end
 
+  -- Class quests in your log: core ones first, optional ones held unless you added them.
+  if QR.ApplyClassQuests then
+    local ok, err = pcall(QR.ApplyClassQuests, items, st)
+    if not ok and QR.LogError then QR.LogError("class quests", err) end
+  end
+
   -- Quests to pick up near you or near where you're already going.
   if QR.PickupCandidates then
     local ok, cands = pcall(QR.PickupCandidates, st, items)
     if ok and cands then
+      local cq = st.classQuests or { core = {}, optional = {} }
+      st.classQuests = cq
+      local core, rest = {}, {}
       for _, cnd in ipairs(cands) do
         cnd.q.bucket = "pickup"
         if QR.RewardUpgrade then cnd.q.reward = QR.RewardUpgrade(cnd.q.id, st) end
         cnd.value = QR.Value(cnd.q, "pickup", st)
-        cnd.rank = cnd.value / ((cnd.dist or 0) + QR.config.baseDistance)
+        local tier, what
+        if QR.ClassQuestTier then tier, what = QR.ClassQuestTier(cnd.q.id, cnd.q.title) end
+        cnd.q.classTier, cnd.q.classWhat = tier, what
+        if tier == "core" then
+          cnd.value = cnd.value + QR.classQuestRules.coreBonus
+          core[#core + 1] = cnd
+          cq.core[#cq.core + 1] = { q = cnd.q, what = what }
+        elseif tier == "optional" and not QR.ClassOptedIn(cnd.q.id) then
+          cq.optional[#cq.optional + 1] = { q = cnd.q, what = what, id = cnd.q.id }
+        else
+          if tier == "optional" then cq.optional[#cq.optional + 1] = { q = cnd.q, what = what, id = cnd.q.id, added = true } end
+          cnd.rank = cnd.value / ((cnd.dist or 0) + QR.config.baseDistance)
+          rest[#rest + 1] = cnd
+        end
       end
-      tsort(cands, function(a, b) return a.rank > b.rank end)
+      tsort(rest, function(a, b) return a.rank > b.rank end)
       local limit = (QR.Opt and QR.Opt("maxPickups")) or 8
       if style == "chill" then limit = math.min(limit, 3) end
-      for i = 1, math.min(limit, #cands) do items[#items + 1] = cands[i] end
-      st.pickupCount = math.min(limit, #cands)
+      -- core class quests always come along; they don't use up the pick-up limit
+      for _, c in ipairs(core) do items[#items + 1] = c end
+      for i = 1, math.min(limit, #rest) do items[#items + 1] = rest[i] end
+      st.pickupCount = #core + math.min(limit, #rest)
     end
   end
 

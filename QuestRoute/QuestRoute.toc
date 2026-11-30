@@ -19,6 +19,7 @@ GearScout.lua
 Pickup.lua
 Learn.lua
 Chains.lua
+ClassQuests.lua
 Dungeon.lua
 Abandon.lua
 Zones.lua
@@ -30,6 +31,8 @@ Integration.lua
 Help.lua
 TalentBuilds.lua
 Talents.lua
+Supplies.lua
+Training.lua
 Session.lua
 Party.lua
 Alts.lua

@@ -105,6 +105,12 @@ end
 function QR.NeedsTraining(level)
   local db = QR.CharDB and QR.CharDB()
   if not db then return false end
+  -- once a trainer's list is recorded: only when something there is worth training
+  if db.trainer and QR.TrainingAdvice then
+    local now = UnitLevel and UnitLevel("player") or level
+    local ok, adv = pcall(QR.TrainingAdvice, level, level > now)
+    if ok and adv and adv.known then return #adv.train > 0 end
+  end
   local last = db.lastTrained
   if not last then
     -- A brand-new character has never trained: remind at level 2. Older characters stay quiet
@@ -135,7 +141,13 @@ function QR.ServiceStops(st)
     end
   end
   if QR.NeedsTraining(st.level) then
-    add("trainer", "Class Trainer", "new spell ranks to learn", 2.0)
+    local why = "new spell ranks to learn"
+    if QR.TrainingAdvice then
+      local ok, adv = pcall(QR.TrainingAdvice, st.level)
+      local text = ok and adv and QR.TrainingText(adv, 2)
+      if text then why = "worth training: " .. text end
+    end
+    add("trainer", "Class Trainer", why, 2.0)
   end
   local dur = QR.LowestDurability()
   local free = QR.FreeBagSlots()

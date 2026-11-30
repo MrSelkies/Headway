@@ -31,7 +31,9 @@ QR.helpText = {
     "Your route is drawn on the world map and as a trail on the minimap. Middle-click the minimap button to hide them.",
     "NPC tooltips and a bar under the quest log say what the route plans for them.",
     "Inside dungeons the route pauses and picks up again when you're back outside.",
-    "Open your talents for the next pick from a leveling build (Warlock for now); choose the build at its top right.",
+    "Open your talents for the next pick from a leveling build; choose the build at the panel's top right.",
+    "Open your class trainer once: from then on Quest Route says what's worth training and what you can skip.",
+    "Class quests that matter (forms, pets, stances, totems, poisons) move up the route; optional ones wait in the Class quests card.",
   } },
   { "Commands", {
     "/qr  open or close   -   /qr compact  small tracker   -   /qr session  choose today's session   -   /qr checkin  today's summary",
@@ -162,6 +164,8 @@ function QR.StartTour()
       target = function() return main and main.helpBtn end, side = "below" },
     { title = "Out in the world", text = "The arrow at the top of the screen and the lines on your maps lead the way. Middle-click the minimap button to hide the lines.",
       target = function() return _G.QuestRouteFrame end },
+    { title = "Your class", text = "Open your talents or your class trainer: a small Quest Route panel says which talent comes next and what's worth training.",
+      target = function() return _G.QuestRouteFrame end },
   }
   QR.TourStep(1)
 end
@@ -171,4 +175,85 @@ function QR.MaybeStartTour()
   if QR.Opt and QR.Opt("firstRunTour") == false then return end
   if C_Timer and C_Timer.After then C_Timer.After(1.2, function() if not (QuestRouteDB and QuestRouteDB.tourDone) then QR.StartTour() end end)
   else QR.StartTour() end
+end
+
+------------------------------------------------------------------------------------------
+-- What's new: once, the first time you log in after a big update.
+------------------------------------------------------------------------------------------
+
+QR.whatsNew = {
+  version = 3,
+  title = "What's new in Quest Route 3.0",
+  lines = {
+    { "Talent suggestions", "Open your talents: Quest Route shows the next pick from a leveling build for your class, made from several Forever guides. Pick another build at the panel's top right." },
+    { "Training advice", "Visit your class trainer once. After that, Quest Route says what's worth training (new spells, ranks of spells you use) and what you can skip." },
+    { "Class quests", "Ones that matter, like Cat Form or your Voidwalker, move up the route. Optional ones are left off: add them from the Class quests card." },
+    { "Supplies", "A reminder when you're out of reagents or ammo, in the check-in and when you reach a town." },
+    { "Talent milestones", "The check-in shows big talents coming up on today's route, like Mortal Strike at 40." },
+    { "Standard style", "Efficient is now called Standard. Same route, clearer name." },
+  },
+}
+
+local function Major(v) return tonumber(tostring(v or ""):match("^(%d+)")) end
+
+-- true once per big version for existing users; new installs get the tour instead.
+function QR.ShouldShowWhatsNew()
+  QuestRouteDB = QuestRouteDB or {}
+  local db = QuestRouteDB
+  local seen = Major(db.seenVersion)
+  local returning = seen or db.tourDone or db.opts or db.pos
+  local want = QR.whatsNew.version
+  if not seen then db.seenVersion = want end
+  if seen and seen >= want then return false end
+  db.seenVersion = want
+  return returning and true or false
+end
+
+local whats
+function QR.ShowWhatsNew(onDone)
+  local T = QR.Theme
+  if not whats then
+    whats = CreateFrame("Frame", "QuestRouteWhatsNew", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    whats:SetSize(460, 100)
+    whats:SetPoint("CENTER", 0, 60)
+    whats:SetFrameStrata("DIALOG")
+    whats:SetMovable(true); whats:EnableMouse(true); whats:RegisterForDrag("LeftButton")
+    whats:SetScript("OnDragStart", whats.StartMoving)
+    whats:SetScript("OnDragStop", whats.StopMovingOrSizing)
+    QR.SkinFlat(whats, T.winBg, T.gold, 0.97)
+    local logo = whats:CreateTexture(nil, "ARTWORK")
+    logo:SetSize(20, 20); logo:SetPoint("TOPLEFT", 12, -10)
+    logo:SetTexture("Interface\\AddOns\\QuestRoute\\Media\\logo")
+    local title = whats:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    title:SetPoint("LEFT", logo, "RIGHT", 8, 0)
+    title:SetText(QR.whatsNew.title)
+    local y = -42
+    for _, l in ipairs(QR.whatsNew.lines) do
+      local h = whats:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+      h:SetPoint("TOPLEFT", 16, y); h:SetText(l[1])
+      y = y - 16
+      local f = whats:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+      f:SetPoint("TOPLEFT", 16, y); f:SetWidth(428); f:SetJustifyH("LEFT")
+      if f.SetWordWrap then f:SetWordWrap(true) end
+      f:SetText(l[2])
+      y = y - ((f:GetStringHeight() or 12) + 8)
+    end
+    local function Btn(label, x, fn)
+      local b = CreateFrame("Button", nil, whats, BackdropTemplateMixin and "BackdropTemplate" or nil)
+      b:SetSize(110, 22)
+      QR.SkinFlat(b, T.bar, T.cardBorder)
+      b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+      b.text:SetPoint("CENTER"); b.text:SetText(label)
+      b:SetPoint("BOTTOMRIGHT", x, 10)
+      b:SetScript("OnClick", function() QR.UISound("click"); fn() end)
+      return b
+    end
+    whats.go = Btn("Continue", -12, function() whats:Hide() end)
+    whats.guide = Btn("Open the guide", -128, function() whats:Hide(); if QR.ShowHelp then QR.ShowHelp() end end)
+    whats:SetHeight(-y + 40)
+    whats:SetScript("OnHide", function(self) local fn = self.onDone; self.onDone = nil; if fn then fn() end end)
+    tinsert(UISpecialFrames, "QuestRouteWhatsNew")
+  end
+  whats.onDone = onDone
+  whats:Show()
 end

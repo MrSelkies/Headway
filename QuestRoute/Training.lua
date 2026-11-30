@@ -1,0 +1,281 @@
+-- Quest Route: training advice.
+--
+-- When you open your class trainer, Quest Route notes everything it lists (spell, rank,
+-- level, cost), now and for later levels. It also counts the spells you cast. Then:
+--   worth training: new spells, and new ranks of spells you use;
+--   can skip:       new ranks of spells you haven't cast lately.
+-- It only reads the trainer's list; you choose what to buy.
+
+local _, ns = ...
+local QR = ns.QR
+
+QR.trainingRules = {
+  minCasts = 150,  -- casts tracked before "you haven't cast it" means anything
+  decayAt = 2000,  -- halve the counts past this many, so recent play matters most
+}
+
+local function DB()
+  local db = QR.CharDB and QR.CharDB()
+  if not db then QuestRouteCharDB = QuestRouteCharDB or {}; db = QuestRouteCharDB end
+  db.casts = db.casts or { total = 0, by = {} }
+  return db
+end
+
+local function RankNum(text)
+  return tonumber(tostring(text or ""):match("(%d+)")) or 0
+end
+
+------------------------------------------------------------------------------------------
+-- What you cast
+------------------------------------------------------------------------------------------
+
+local function SpellNameOf(id)
+  if C_Spell and C_Spell.GetSpellName then
+    local ok, n = pcall(C_Spell.GetSpellName, id)
+    if ok and n then return n end
+  end
+  if GetSpellInfo then
+    local ok, n = pcall(GetSpellInfo, id)
+    if ok and n then return n end
+  end
+end
+
+function QR.NoteCast(spellID)
+  local name = spellID and SpellNameOf(spellID)
+  if not name then return end
+  local c = DB().casts
+  c.by[name] = (c.by[name] or 0) + 1
+  c.total = (c.total or 0) + 1
+  if c.total >= QR.trainingRules.decayAt then
+    for k, v in pairs(c.by) do c.by[k] = math.floor(v / 2) end
+    c.total = math.floor(c.total / 2)
+  end
+end
+
+------------------------------------------------------------------------------------------
+-- What you know (highest rank of each spell in your spellbook)
+------------------------------------------------------------------------------------------
+
+local function KnownRanks()
+  local known = {}
+  local function add(name, sub)
+    if name then
+      local r = RankNum(sub)
+      if r == 0 then r = 1 end
+      if not known[name] or r > known[name] then known[name] = r end
+    end
+  end
+  if C_SpellBook and C_SpellBook.GetNumSpellBookSkillLines and C_SpellBook.GetSpellBookItemName then
+    local bank = Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player or 0
+    local okN, lines = pcall(C_SpellBook.GetNumSpellBookSkillLines)
+    for l = 1, (okN and lines or 0) do
+      local okL, info = pcall(C_SpellBook.GetSpellBookSkillLineInfo, l)
+      if okL and type(info) == "table" and info.itemIndexOffset and info.numSpellBookItems then
+        for i = info.itemIndexOffset + 1, info.itemIndexOffset + info.numSpellBookItems do
+          local ok, name, sub = pcall(C_SpellBook.GetSpellBookItemName, i, bank)
+          if ok then add(name, sub) end
+        end
+      end
+    end
+  elseif GetNumSpellTabs and GetSpellTabInfo then
+    local getName = GetSpellBookItemName or GetSpellName
+    for tab = 1, (GetNumSpellTabs() or 0) do
+      local ok, _, _, offset, num = pcall(GetSpellTabInfo, tab)
+      if ok and offset and num then
+        for i = offset + 1, offset + num do
+          local okN, name, sub = pcall(getName, i, BOOKTYPE_SPELL or "spell")
+          if okN then add(name, sub) end
+        end
+      end
+    end
+  end
+  return known
+end
+
+------------------------------------------------------------------------------------------
+-- The trainer's list
+------------------------------------------------------------------------------------------
+
+function QR.ScanTrainer()
+  if IsTradeskillTrainer and IsTradeskillTrainer() then return end
+  if not (GetNumTrainerServices and GetTrainerServiceInfo) then return end
+  -- read every entry, including ones for later levels, then put your filters back
+  local filters = {}
+  if GetTrainerServiceTypeFilter and SetTrainerServiceTypeFilter then
+    for _, kind in ipairs({ "available", "unavailable", "used" }) do
+      local ok, on = pcall(GetTrainerServiceTypeFilter, kind)
+      filters[kind] = ok and on
+      pcall(SetTrainerServiceTypeFilter, kind, 1)
+    end
+  end
+  local list = {}
+  local n = GetNumTrainerServices() or 0
+  for i = 1, n do
+    local ok, name, sub, category = pcall(GetTrainerServiceInfo, i)
+    if ok and name and category ~= "header" then
+      local req = GetTrainerServiceLevelReq and select(2, pcall(GetTrainerServiceLevelReq, i)) or nil
+      local cost = GetTrainerServiceCost and select(2, pcall(GetTrainerServiceCost, i)) or nil
+      list[#list + 1] = { name = name, rank = RankNum(sub), req = tonumber(req) or 0, cost = tonumber(cost) or 0 }
+    end
+  end
+  if GetTrainerServiceTypeFilter and SetTrainerServiceTypeFilter then
+    for kind, on in pairs(filters) do pcall(SetTrainerServiceTypeFilter, kind, (on and on ~= 0) and 1 or 0) end
+  end
+  if #list > 0 then
+    local db = DB()
+    db.trainer = { list = list, level = UnitLevel and UnitLevel("player") or 0 }
+  end
+end
+
+------------------------------------------------------------------------------------------
+-- Advice
+------------------------------------------------------------------------------------------
+
+-- { train = { entries }, skip = { entries }, cost = copper, known = true when the trainer was recorded }
+-- Each entry: name, rank, req, cost, why. `level` defaults to yours; `exact` = only spells
+-- that first become available at that level.
+function QR.TrainingAdvice(level, exact)
+  local db = DB()
+  local t = db.trainer
+  local out = { train = {}, skip = {}, cost = 0, known = t ~= nil }
+  if not t then return out end
+  level = level or (UnitLevel and UnitLevel("player")) or 1
+  local known = KnownRanks()
+  local casts = db.casts
+  local enough = (casts.total or 0) >= QR.trainingRules.minCasts
+  for _, e in ipairs(t.list) do
+    local have = known[e.name] or 0
+    local rank = e.rank > 0 and e.rank or 1 -- spells without ranks count as rank 1
+    local due = exact and e.req == level or (not exact and e.req <= level)
+    if due and rank > have and e.req > 0 then
+      local entry = { name = e.name, rank = e.rank, req = e.req, cost = e.cost }
+      if have == 0 then
+        entry.why = "new"
+        out.train[#out.train + 1] = entry
+      elseif not enough or (casts.by[e.name] or 0) > 0 then
+        entry.why = enough and "you use it" or "upgrade"
+        out.train[#out.train + 1] = entry
+      else
+        entry.why = "you haven't cast it lately"
+        out.skip[#out.skip + 1] = entry
+      end
+    end
+  end
+  table.sort(out.train, function(a, b) return a.req < b.req end)
+  for _, e in ipairs(out.train) do out.cost = out.cost + e.cost end
+  return out
+end
+
+function QR.FormatMoney(copper)
+  copper = math.floor(copper or 0)
+  local g, s, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
+  if g > 0 then return g .. "g" .. (s > 0 and (" " .. s .. "s") or "") end
+  if s > 0 then return s .. "s" .. (c > 0 and (" " .. c .. "c") or "") end
+  return c .. "c"
+end
+
+local function Label(e) return e.name .. (e.rank > 0 and (" " .. e.rank) or "") end
+
+-- "Shadow Bolt 4, Corruption 3 and 1 more (1g 20s)" or nil
+function QR.TrainingText(adv, count)
+  if not adv or #adv.train == 0 then return nil end
+  count = count or 3
+  local names = {}
+  for i = 1, math.min(count, #adv.train) do names[i] = Label(adv.train[i]) end
+  local more = #adv.train - #names
+  return table.concat(names, ", ") .. (more > 0 and (" and " .. more .. " more") or "") ..
+    (adv.cost > 0 and (" (" .. QR.FormatMoney(adv.cost) .. ")") or "")
+end
+
+function QR.TrainingSkipText(adv)
+  if not adv or #adv.skip == 0 then return nil end
+  local names = {}
+  for i = 1, math.min(3, #adv.skip) do names[i] = Label(adv.skip[i]) end
+  return table.concat(names, ", ") .. (#adv.skip > 3 and (" and " .. (#adv.skip - 3) .. " more") or "")
+end
+
+------------------------------------------------------------------------------------------
+-- A small panel beside the trainer window
+------------------------------------------------------------------------------------------
+
+local panel, host
+local function BuildPanel()
+  panel = CreateFrame("Frame", "QuestRouteTrainerPanel", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  panel:SetSize(250, 100)
+  panel:SetFrameStrata("HIGH")
+  panel.logo = panel:CreateTexture(nil, "ARTWORK")
+  panel.logo:SetSize(16, 16); panel.logo:SetPoint("TOPLEFT", 10, -9)
+  panel.logo:SetTexture("Interface\\AddOns\\QuestRoute\\Media\\logo")
+  panel.title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  panel.title:SetPoint("LEFT", panel.logo, "RIGHT", 6, 0)
+  panel.title:SetText("Training")
+  panel.body = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  panel.body:SetPoint("TOPLEFT", 12, -34); panel.body:SetWidth(226)
+  panel.body:SetJustifyH("LEFT"); panel.body:SetJustifyV("TOP")
+  if panel.body.SetSpacing then panel.body:SetSpacing(3) end
+  panel:Hide()
+end
+
+function QR.TrainerPanelLines(adv)
+  local GREYC, WHITEC, GOLDC = "|cff9e9e9e", "|cffffffff", "|cffffd100"
+  local lines = {}
+  if #adv.train > 0 then
+    lines[#lines + 1] = GOLDC .. "Worth training|r" .. (adv.cost > 0 and (GREYC .. "  " .. QR.FormatMoney(adv.cost) .. "|r") or "")
+    for i = 1, math.min(8, #adv.train) do
+      local e = adv.train[i]
+      lines[#lines + 1] = WHITEC .. Label(e) .. "|r" .. GREYC .. "  " .. (e.why == "new" and "new spell" or e.why) .. "|r"
+    end
+    if #adv.train > 8 then lines[#lines + 1] = GREYC .. "and " .. (#adv.train - 8) .. " more|r" end
+  end
+  if #adv.skip > 0 then
+    lines[#lines + 1] = GOLDC .. "Can skip for now|r"
+    for i = 1, math.min(6, #adv.skip) do
+      lines[#lines + 1] = GREYC .. Label(adv.skip[i]) .. "  (" .. adv.skip[i].why .. ")|r"
+    end
+  end
+  if #lines == 0 then lines[1] = WHITEC .. "Nothing new to train right now.|r" end
+  return lines
+end
+
+function QR.UpdateTrainerPanel()
+  if not (panel and host and host.IsShown and host:IsShown()) then if panel then panel:Hide() end return end
+  if IsTradeskillTrainer and IsTradeskillTrainer() then panel:Hide() return end
+  local ok, adv = pcall(QR.TrainingAdvice)
+  if not ok or not adv then panel:Hide() return end
+  QR.SkinFlat(panel, QR.Theme.winBg, QR.Theme.winBorder, 0.95)
+  panel.body:SetText(table.concat(QR.TrainerPanelLines(adv), "\n"))
+  panel:SetHeight(34 + (panel.body:GetStringHeight() or 40) + 12)
+  panel:ClearAllPoints()
+  panel:SetPoint("TOPLEFT", host, "TOPRIGHT", 4, -4)
+  panel:Show()
+end
+
+local function TryHook()
+  local f = ClassTrainerFrame
+  if f and f.HookScript and not f.qrHooked then
+    f.qrHooked = true
+    if not panel then BuildPanel() end
+    f:HookScript("OnShow", function(self) host = self; QR.UpdateTrainerPanel() end)
+    f:HookScript("OnHide", function() if panel then panel:Hide() end end)
+  end
+end
+
+local ev = CreateFrame("Frame")
+for _, e in ipairs({ "PLAYER_LOGIN", "ADDON_LOADED", "TRAINER_SHOW", "TRAINER_UPDATE", "UNIT_SPELLCAST_SUCCEEDED",
+  "LEARNED_SPELL_IN_TAB", "SPELLS_CHANGED" }) do
+  pcall(ev.RegisterEvent, ev, e)
+end
+ev:SetScript("OnEvent", function(_, event, a1, a2, a3)
+  if event == "UNIT_SPELLCAST_SUCCEEDED" then
+    if a1 == "player" then pcall(QR.NoteCast, a3) end
+  elseif event == "TRAINER_SHOW" then
+    pcall(TryHook)
+    pcall(QR.ScanTrainer)
+    host = ClassTrainerFrame
+    pcall(QR.UpdateTrainerPanel)
+  elseif event == "PLAYER_LOGIN" or event == "ADDON_LOADED" then
+    pcall(TryHook)
+  elseif panel and panel:IsShown() then
+    pcall(QR.UpdateTrainerPanel)
+  end
+end)
