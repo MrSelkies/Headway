@@ -38,10 +38,34 @@ function QR.PreviewRoute(style, budget)
   return Summarize(res)
 end
 
+-- Where `xp` more experience takes you, as a level with a fraction (18.73 -> 19.31).
+local function LevelAfter(xp)
+  local st = QR.last and QR.last.st or {}
+  local level, have, need = st.level or 1, st.xp or 0, st.xpMax or 0
+  if need <= 0 then return nil end
+  local left = have + xp
+  while left >= need and level < (QR.maxLevel or 60) do
+    left = left - need
+    level = level + 1
+    need = (QR.xpToLevel and QR.xpToLevel[level]) or need
+  end
+  if level >= (QR.maxLevel or 60) then return level end
+  return level + left / need
+end
+
 local function Stats(p)
   if not p then return "" end
+  local line1 = p.stops .. " stops  -  ~" .. QR.FormatTime(p.time)
+  if p.xp <= 0 then return line1 end
   local xp = p.xp >= 1000 and string.format("+%.1fk xp", p.xp / 1000) or ("+" .. p.xp .. " xp")
-  return p.stops .. " stops  -  ~" .. QR.FormatTime(p.time) .. (p.xp > 0 and ("  -  " .. xp) or "")
+  local st = QR.last and QR.last.st or {}
+  local now = (st.xpMax and st.xpMax > 0) and ((st.level or 1) + (st.xp or 0) / st.xpMax) or nil
+  local after = LevelAfter(p.xp)
+  local lv = ""
+  if now and after then
+    lv = string.format("  -  |cff7fd67f+%.1f levels|r (%.1f by the end)", after - now, math.floor(after * 10) / 10)
+  end
+  return line1 .. "\n" .. xp .. lv
 end
 
 -- The best dungeon to suggest, if any is worth it.
@@ -133,14 +157,14 @@ local function Choose(kind, arg, result)
   local p = QR.last and Summarize(QR.last)
   local names = { efficient = "Efficient leveling", chill = "Chill questing", short = (arg or 45) .. "-minute session",
     dungeon = d and (d.name .. " run") or "Dungeon run" }
-  if QR.ShowToast then QR.ShowToast(names[kind] or "Session set", p and Stats(p) or "", "check", QR.Theme.gold, "stop") end
+  if QR.ShowToast then QR.ShowToast(names[kind] or "Session set", p and (Stats(p):gsub("\n", "  -  ")) or "", "check", QR.Theme.gold, "stop") end
 end
 
 local function Card(parent, i)
   local c = cards[i]
   if c then return c end
   c = CreateFrame("Button", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  c:SetSize(484, 50)
+  c:SetSize(484, 54)
   local T = QR.Theme
   QR.SkinFlat(c, T.cardBg, T.cardBorder)
   c.icon = c:CreateTexture(nil, "ARTWORK")
@@ -149,9 +173,10 @@ local function Card(parent, i)
   c.title:SetPoint("TOPLEFT", 50, -9); c.title:SetJustifyH("LEFT")
   c.desc = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   c.desc:SetPoint("TOPLEFT", c.title, "BOTTOMLEFT", 0, -3); c.desc:SetJustifyH("LEFT")
-  c.desc:SetWidth(270)
+  c.desc:SetWidth(250)
   c.stats = c:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   c.stats:SetPoint("RIGHT", -12, 0); c.stats:SetJustifyH("RIGHT")
+  if c.stats.SetSpacing then c.stats:SetSpacing(2) end
   c.hl = c:CreateTexture(nil, "BACKGROUND", nil, 2)
   c.hl:SetPoint("TOPLEFT", 1, -1); c.hl:SetPoint("BOTTOMRIGHT", -1, 1)
   c.hl:SetColorTexture(1, 1, 1, 0.06); c.hl:Hide()
@@ -284,7 +309,7 @@ function QR.ShowSessionPicker(result)
       c:SetScript("OnClick", function() QR.UISound("click"); Choose(kind, nil, result) end)
     end
     c:Show()
-    y = y - 56
+    y = y - 60
   end
   for i = #choices + 1, #cards do cards[i]:Hide() end
 
