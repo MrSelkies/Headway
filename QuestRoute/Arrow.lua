@@ -75,6 +75,32 @@ function QR.ArrowTarget()
   return nil
 end
 
+-- The quest the arrow is leading you to: the first quest at the next stop (a planned
+-- turn-in counts as its quest). nil for trainer, repair and other service stops.
+function QR.ArrowQuest()
+  local stops = QR.last and QR.last.route and QR.last.route.stops
+  local s = stops and stops[1]
+  -- if you pinned another stop, the arrow points there: use that stop's quest
+  local a = QR.activePin
+  if a and a.world and stops then
+    for _, st in ipairs(stops) do
+      if st.x and st.cont == a.world.cont and ((a.world.x - st.x) ^ 2 + (a.world.y - st.y) ^ 2) < 80 * 80 then s = st break end
+    end
+  end
+  if not s then return nil end
+  local best
+  for _, it in ipairs(s.items or {}) do
+    local q = it.q and (it.q.parentQ or it.q)
+    if q and q.id then
+      local info = { id = q.id, title = q.title, notInLog = it.q.bucket == "pickup" or nil,
+        where = s.uiMap and { uiMap = s.uiMap, zx = s.zx, zy = s.zy } or nil }
+      if not best then best = info end
+      if not q.complete and it.q.bucket ~= "pickup" then return info end -- an objective to work on comes first
+    end
+  end
+  return best
+end
+
 function QR.ArrowWanted()
   if QR.ContextHides and QR.ContextHides("arrow") then return false end
   return QR.Opt and QR.Opt("showArrow") and true or false
@@ -190,17 +216,31 @@ local function Build()
   frame:SetMovable(true)
   frame:EnableMouse(true)
   frame:RegisterForDrag("LeftButton")
-  frame:SetScript("OnDragStart", function(self) if IsShiftKeyDown() then self:StartMoving() end end)
+  frame:SetScript("OnDragStart", function(self) if IsShiftKeyDown() then self.dragging = true; self:StartMoving() end end)
   frame:SetScript("OnDragStop", function(self)
     self:StopMovingOrSizing()
     local a, _, b, x, y = self:GetPoint()
     QuestRouteDB = QuestRouteDB or {}
     QuestRouteDB.arrowPos = { a, b, x, y }
   end)
+  -- Click: open the quest you're headed for in your quest log (a pick-up opens on the map).
+  frame:SetScript("OnMouseUp", function(self, button)
+    if self.dragging then self.dragging = nil return end
+    if button ~= "LeftButton" or IsShiftKeyDown() then return end
+    local q = QR.ArrowQuest()
+    if q then
+      if QR.UISound then QR.UISound("click") end
+      QR.OpenQuest(q, false)
+    end
+  end)
   frame:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
     GameTooltip:AddLine("Quest Route arrow")
     GameTooltip:AddLine("Points to your pinned stop, or the next stop on your route.", 1, 1, 1, true)
+    local q = QR.ArrowQuest()
+    if q then
+      GameTooltip:AddLine("Click: open " .. (q.title or "the quest") .. (q.notInLog and " on the map" or " in your quest log") .. ".", 0.3, 0.7, 1, true)
+    end
     GameTooltip:AddLine("Shift-drag to move. /qr arrow to hide.", 0.7, 0.7, 0.7, true)
     GameTooltip:Show()
   end)
