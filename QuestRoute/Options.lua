@@ -17,6 +17,7 @@ QR.defaults = {
   partySync = true,        -- share quest progress with party members who also run Quest Route
   showPickups = true,      -- add nearby quests you can pick up to the route
   useGearScout = true,     -- use GearScout's item scores when it's installed
+  talentAdvice = true,     -- suggest the next talent from a recommended leveling build
   planTurnins = true,
   routeStyle = "efficient", -- efficient / chill / group
   pauseInInstances = true, -- pause the route inside dungeons and battlegrounds
@@ -217,6 +218,8 @@ local function Build()
   Check(frame, "serviceStops", "Add trainer, repair and vendor stops", R, y); y = y - 26
   Check(frame, "useGearScout", "Use GearScout for gear (when installed)", R, y,
     "Quest rewards, dungeon gear and upgrades in your bags are scored by GearScout for your spec."); y = y - 26
+  Check(frame, "talentAdvice", "Talent suggestions while leveling", R, y,
+    "Which talent to take next, from leveling builds that combine several guides. Shown beside the talent window, at level-ups and in the check-in. You always spend the points yourself. /qr talents for the full list."); y = y - 26
   Cycle(frame, "routeStyle", "Route style", R + 4, y, { "efficient", "chill", "group" }, { "Efficient", "Chill", "Group" }); y = y - 28
   Check(frame, "npcTooltips", "Hints on NPC tooltips", R, y, "\"Quest Route: turn in 2 here\" when you hover an NPC on the route."); y = y - 26
   Check(frame, "questLogHints", "Route notes under the quest log", R, y, "What the route plans for the quest you select."); y = y - 26

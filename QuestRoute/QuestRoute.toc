@@ -28,6 +28,8 @@ Moments.lua
 Comfort.lua
 Integration.lua
 Help.lua
+TalentBuilds.lua
+Talents.lua
 Session.lua
 Party.lua
 Alts.lua

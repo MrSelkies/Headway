@@ -127,6 +127,8 @@ local function FillTooltip(tooltip)
     if d.level == "high" then pri[#pri + 1] = d.name .. ": worth a group" end
   end
   for _, b in ipairs(QR.GSBagUpgrades and QR.GSBagUpgrades() or {}) do pri[#pri + 1] = "Equip " .. b.name end
+  local talentText = QR.TalentReminder and QR.TalentReminder()
+  if talentText then pri[#pri + 1] = talentText end
   if #pri > 0 then
     Section(tt, "High priority")
     for i = 1, math.min(3, #pri) do tt:AddLine(Icon("alert") .. pri[i], ORANGE[1], ORANGE[2], ORANGE[3]) end

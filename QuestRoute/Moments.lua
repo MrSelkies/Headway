@@ -262,5 +262,11 @@ function QR.OnLevelUp(level)
     local n = QR.last and QR.last.route and #QR.last.route.stops or 0
     sub = n > 0 and ("Route continues: " .. n .. " stop" .. (n == 1 and "" or "s")) or "Nice work"
   end
+  -- a talent point to spend: say which one the leveling build takes
+  if level >= 10 and QR.TalentAdvice then
+    local ok, adv = pcall(QR.TalentAdvice, 1)
+    local p = ok and adv and adv.next[1]
+    if p then sub = sub .. "\nTalent: " .. QR.TalentPointText(p) end
+  end
   QR.ShowToast("Level " .. level .. "!", sub, "star", QR.Theme.gold, "level")
 end

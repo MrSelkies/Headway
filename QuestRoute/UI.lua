@@ -923,6 +923,8 @@ SlashCmdList.QUESTROUTE = function(msg)
         print(string.format("  %d. [%s] %s%s: %s", i, e.time, e.where, e.count > 1 and (" x" .. e.count) or "", e.msg))
       end
     end
+  elseif msg == "talents" or msg:match("^talents%s") then
+    if QR.TalentsCommand then QR.TalentsCommand(msg:match("^talents%s+(%S+)")) end
   elseif msg == "checkin" or msg == "today" then
     if QR.ShowCheckIn then QR.ShowCheckIn(nil, true) end
   elseif msg == "lines" then
@@ -949,7 +951,7 @@ SlashCmdList.QUESTROUTE = function(msg)
   elseif msg == "minimap" then
     if QR.ToggleMinimapButton then QR.ToggleMinimapButton() end
   elseif msg == "help" then
-    Say("/qr (toggle)  /qr compact  /qr full  /qr copy  /qr alts  /qr options  /qr budget 45  /qr mark  /qr session  /qr checkin  /qr tour  /qr help  /qr errors  /qr arrow  /qr lines  /qr maproute  /qr trail  /qr minimap  /qr refresh  /qr reset")
+    Say("/qr (toggle)  /qr compact  /qr full  /qr copy  /qr alts  /qr options  /qr budget 45  /qr mark  /qr session  /qr checkin  /qr talents  /qr tour  /qr help  /qr errors  /qr arrow  /qr lines  /qr maproute  /qr trail  /qr minimap  /qr refresh  /qr reset")
   else
     if AnyShown() then HideAll() else QR.ShowMain() end
   end

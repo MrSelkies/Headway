@@ -31,10 +31,11 @@ QR.helpText = {
     "Your route is drawn on the world map and as a trail on the minimap. Middle-click the minimap button to hide them.",
     "NPC tooltips and a bar under the quest log say what the route plans for them.",
     "Inside dungeons the route pauses and picks up again when you're back outside.",
+    "Open your talents for the next pick from a leveling build (Warlock for now); choose the build at its top right.",
   } },
   { "Commands", {
     "/qr  open or close   -   /qr compact  small tracker   -   /qr session  choose today's session   -   /qr checkin  today's summary",
-    "/qr tour  this tour again   -   /qr mark  save a spot for the selected quest   -   /qr lines  map lines",
+    "/qr tour  this tour again   -   /qr mark  save a spot for the selected quest   -   /qr lines  map lines   -   /qr talents  your leveling build",
     "/qr options  settings (also in Esc > Options > AddOns)   -   /qr errors  anything that went wrong",
   } },
 }

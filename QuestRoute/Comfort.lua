@@ -313,6 +313,10 @@ function QR.CheckInLines(result)
     lines[#lines + 1] = Line("Training", "new spells at " .. table.concat(trainAt, ", "))
   end
 
+  -- Talents: points waiting, and what the leveling build takes next
+  local talentText = QR.TalentReminder and QR.TalentReminder()
+  if talentText then lines[#lines + 1] = Line("Talents", talentText) end
+
   -- Milestones: dungeons coming into range, gear you'll be able to wear
   if xpMax > 0 and routeXP > 0 then
     local endL = EndLevel(level, xp, xpMax, routeXP)

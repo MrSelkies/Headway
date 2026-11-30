@@ -105,12 +105,12 @@ function QR.GroupRole()
     end
   end
   -- otherwise, the talent tree with the most points
-  if GetNumTalentTabs and GetTalentTabInfo then
+  -- (Forever keeps talents in the Traits system; QR.TalentTreePoints reads either kind)
+  local okP, pts3 = pcall(function() return QR.TalentTreePoints and QR.TalentTreePoints() end)
+  if okP and type(pts3) == "table" then
     local best, bestPts = nil, 0
-    for tab = 1, (GetNumTalentTabs() or 0) do
-      local a, b, c = GetTalentTabInfo(tab)
-      -- Classic returns name, icon, pointsSpent; newer clients return id, name, description, icon, pointsSpent
-      local pts = type(c) == "number" and c or select(5, GetTalentTabInfo(tab))
+    for tab = 1, 3 do
+      local pts = pts3[tab]
       if type(pts) == "number" and pts > bestPts then best, bestPts = tab, pts end
     end
     if best and bestPts >= 5 then
