@@ -293,8 +293,18 @@ function QR.TalentAdvice(maxPoints)
   -- if the game says the next talent isn't open yet (a row locked), lead with one that is
   local first = adv.next[1]
   if first and first.canBuy == false then
+    local open
     for i = 2, #adv.next do
-      if adv.next[i].canBuy == true then table.insert(adv.next, 1, table.remove(adv.next, i)); break end
+      if adv.next[i].canBuy == true then open = adv.next[i].name; break end
+    end
+    if open then
+      -- move every planned point of that talent up front together, keeping the rest in order
+      local front, rest = {}, {}
+      for _, p in ipairs(adv.next) do
+        if p.name == open and not p.choice then front[#front + 1] = p else rest[#rest + 1] = p end
+      end
+      for _, p in ipairs(rest) do front[#front + 1] = p end
+      adv.next = front
     end
   end
   return adv
