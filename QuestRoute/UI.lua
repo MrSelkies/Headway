@@ -572,10 +572,7 @@ local function BuildMain()
   add("compact", "Compact tracker", function() main:Hide(); QR.ShowCompact() end)
   add("refresh", "Refresh the route", function() QR.ClearCache(); Refresh() end)
   local reloadBtn
-  reloadBtn = add("reload", "Reload UI", function()
-    QR.Dropdown(reloadBtn, { { value = 1, label = "Reload the interface", desc = "Like /reload: reloads all your addons." } }, nil,
-      function() if ReloadUI then ReloadUI() end end, 200)
-  end)
+  reloadBtn = add("reload", "Reload UI", function() QR.ShowReloadConfirm(reloadBtn) end)
 
   -- time budget: a small flat button in the title bar
   local budgetBtn = CreateFrame("Button", nil, main, BackdropTemplateMixin and "BackdropTemplate" or nil)
@@ -800,6 +797,53 @@ ShowCopy = function()
   copyFrame.eb:HighlightText()
 end
 QR.ShowCopy = ShowCopy
+
+-- Reloading is protected in this client, so the game does it through a secure button that runs
+-- /reload, exactly as if you'd typed it. A small confirm panel holds that button.
+local reloadPanel
+function QR.ShowReloadConfirm(anchor)
+  if InCombatLockdown and InCombatLockdown() then
+    Say("Can't show the reload button during combat. Type /reload, or try again after the fight.")
+    return
+  end
+  if not reloadPanel then
+    local T = QR.Theme
+    reloadPanel = CreateFrame("Frame", "QuestRouteReloadConfirm", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    reloadPanel:SetSize(220, 62)
+    reloadPanel:SetFrameStrata("FULLSCREEN_DIALOG")
+    reloadPanel:EnableMouse(true)
+    QR.SkinFlat(reloadPanel, T.winBg, T.winBorder, 0.97)
+    local text = reloadPanel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    text:SetPoint("TOP", 0, -9)
+    text:SetText("Reload the interface? (like /reload)")
+    local function FlatButton(b, label)
+      QR.SkinFlat(b, T.bar, T.cardBorder)
+      b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+      b.text:SetPoint("CENTER")
+      b.text:SetText(label)
+      b:SetScript("OnEnter", function(self) self:SetBackdropBorderColor(T.gold[1], T.gold[2], T.gold[3], 1) end)
+      b:SetScript("OnLeave", function(self) self:SetBackdropBorderColor(T.cardBorder[1], T.cardBorder[2], T.cardBorder[3], 1) end)
+    end
+    local go = CreateFrame("Button", "QuestRouteReloadButton", reloadPanel,
+      "SecureActionButtonTemplate" .. (BackdropTemplateMixin and ",BackdropTemplate" or ""))
+    go:SetSize(92, 22)
+    go:SetPoint("BOTTOMLEFT", 12, 9)
+    go:RegisterForClicks("AnyUp", "AnyDown")
+    go:SetAttribute("type", "macro")
+    go:SetAttribute("macrotext", "/reload")
+    FlatButton(go, "Reload")
+    local cancel = CreateFrame("Button", nil, reloadPanel, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    cancel:SetSize(92, 22)
+    cancel:SetPoint("BOTTOMRIGHT", -12, 9)
+    FlatButton(cancel, "Cancel")
+    cancel:SetScript("OnClick", function() QR.UISound("click"); reloadPanel:Hide() end)
+    tinsert(UISpecialFrames, "QuestRouteReloadConfirm")
+  end
+  if reloadPanel:IsShown() then reloadPanel:Hide() return end
+  reloadPanel:ClearAllPoints()
+  reloadPanel:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -4)
+  reloadPanel:Show()
+end
 
 function QR.ShowMain()
   if not main then BuildMain() end
