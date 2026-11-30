@@ -297,7 +297,7 @@ function QR.ShowSessionPicker(result)
   local d = DungeonPick(result)
   local choices = {
     { kind = "efficient", icon = "trend", title = "Standard leveling", tag = "Recommended",
-      desc = "The usual route: the most XP for your time.", stats = Stats(pEff) },
+      desc = "The most XP for your time.", stats = Stats(pEff) },
     { kind = "chill", icon = "star", title = "Chill questing", desc = "No long grinds or hard quests.", stats = Stats(pChill) },
   }
   if d then

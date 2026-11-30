@@ -622,7 +622,7 @@ local function BuildMain()
   styleBtn.text = styleBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   styleBtn.text:SetPoint("CENTER", 0, 0)
   local STYLES = {
-    { value = "efficient", label = "Standard", desc = "Recommended. The usual route: the most XP for your time." },
+    { value = "efficient", label = "Standard", desc = "Recommended. The most XP for your time." },
     { value = "chill", label = "Chill", desc = "Leaves out long grinds and hard quests; fewer pick-ups." },
     { value = "group", label = "Group", desc = "Elite quests go on the route and dungeons rank higher." },
   }
