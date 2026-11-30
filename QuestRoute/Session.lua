@@ -80,17 +80,54 @@ end
 -- A ready-to-copy line for the LookingForGroup channel (you paste and send it yourself)
 ------------------------------------------------------------------------------------------
 
+-- Classes that can only deal damage: saying "DPS" for them adds nothing.
+local DPS_ONLY = { WARLOCK = true, MAGE = true, HUNTER = true, ROGUE = true }
+
+-- The talent tree with the most points, by class, to the role it plays. nil = can't tell.
+local TREE_ROLE = {
+  WARRIOR = { "DPS", "DPS", "tank" },        -- Arms, Fury, Protection
+  PALADIN = { "healer", "tank", "DPS" },     -- Holy, Protection, Retribution
+  PRIEST = { "healer", "healer", "DPS" },    -- Discipline, Holy, Shadow
+  SHAMAN = { "DPS", "DPS", "healer" },       -- Elemental, Enhancement, Restoration
+  DRUID = { "DPS", nil, "healer" },          -- Balance, Feral (tank or DPS), Restoration
+}
+
+-- tank / healer / DPS for classes that have a choice; nil when it isn't worth saying or can't be told.
+function QR.GroupRole()
+  local classFile = UnitClass and select(2, UnitClass("player"))
+  if not classFile or DPS_ONLY[classFile] then return nil end
+  -- GearScout knows the spec you've set up for
+  local api = QR.GS and QR.GS()
+  if api then
+    local ok, r = pcall(api.GetRole)
+    if ok and r then
+      if r == "tank" then return "tank" elseif r == "healer" then return "healer" else return "DPS" end
+    end
+  end
+  -- otherwise, the talent tree with the most points
+  if GetNumTalentTabs and GetTalentTabInfo then
+    local best, bestPts = nil, 0
+    for tab = 1, (GetNumTalentTabs() or 0) do
+      local a, b, c = GetTalentTabInfo(tab)
+      -- Classic returns name, icon, pointsSpent; newer clients return id, name, description, icon, pointsSpent
+      local pts = type(c) == "number" and c or select(5, GetTalentTabInfo(tab))
+      if type(pts) == "number" and pts > bestPts then best, bestPts = tab, pts end
+    end
+    if best and bestPts >= 5 then
+      local roles = TREE_ROLE[classFile]
+      return roles and roles[best] or nil
+    end
+  end
+  return nil
+end
+
 function QR.LFGLine(d)
   local st = QR.last and QR.last.st or {}
   local names = {}
   for _, q in ipairs(d.log or {}) do if #names < 3 then names[#names + 1] = q.title end end
-  local role = ""
-  local api = QR.GS and QR.GS()
-  if api then
-    local ok, r = pcall(api.GetRole)
-    if ok and r then role = " (" .. r .. ")" end
-  end
-  return "LFG " .. d.name .. ", level " .. (st.level or "?") .. " " .. (st.class or "") .. role ..
+  local okR, role = pcall(QR.GroupRole)
+  role = okR and role or nil
+  return "LFG " .. d.name .. ", level " .. (st.level or "?") .. " " .. (st.class or "") .. (role and (" " .. role) or "") ..
     (#names > 0 and (", have quests: " .. table.concat(names, ", ")) or "")
 end
 

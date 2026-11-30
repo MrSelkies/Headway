@@ -450,7 +450,7 @@ function QR.PickGreeting(result)
   local wday = tonumber(date and date("%w") or 3) or 3
   if wday == 0 or wday == 6 then add(G.weekend) end
   add(G[st.faction or ""])
-  local _, classFile = UnitClass and UnitClass("player")
+  local classFile = UnitClass and select(2, UnitClass("player"))
   add(G[classFile or ""], 2)
   -- a little context goes a long way
   local xpMax = st.xpMax or 0
@@ -551,7 +551,7 @@ QR.iconButtons = QR.iconButtons or {}
 function QR.AccentColor()
   local key = QR.Opt and QR.Opt("accent") or "gold"
   if key == "class" then
-    local _, classFile = UnitClass and UnitClass("player")
+    local classFile = UnitClass and select(2, UnitClass("player"))
     local c = classFile and RAID_CLASS_COLORS and RAID_CLASS_COLORS[classFile]
     if c then return { c.r, c.g, c.b } end
     key = "gold"
