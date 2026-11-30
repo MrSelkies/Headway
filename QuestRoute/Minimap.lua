@@ -26,27 +26,128 @@ local function OnClick(button)
   end
 end
 
-local function NextStopLine()
-  local last = QR.last
-  if not (last and last.rows) then return nil end
-  for _, row in ipairs(last.rows) do
-    local t = QR.StripColors(row.text or "")
-    if t:match("^1%. ") then return t:gsub("^1%. ", "") end
-  end
-  return nil
+local function Version()
+  local get = (C_AddOns and C_AddOns.GetAddOnMetadata) or rawget(_G, "GetAddOnMetadata")
+  local ok, v = pcall(get, NAME, "Version")
+  return ok and v or nil
 end
 
-local function FillTooltip(tt)
-  tt:AddLine("Quest Route")
-  local nextStop = NextStopLine()
-  if nextStop then tt:AddLine("Next: " .. nextStop, 1, 1, 1, true) end
-  tt:AddLine(" ")
-  tt:AddLine("Click: full window", 0.8, 0.8, 0.8)
-  tt:AddLine("Right-click: compact tracker", 0.8, 0.8, 0.8)
-  tt:AddLine("Shift-click: copy for Claude", 0.8, 0.8, 0.8)
-  tt:AddLine("Middle-click: map lines " .. (QR.MapLinesOn and QR.MapLinesOn() and "off" or "on"), 0.8, 0.8, 0.8)
-  tt:AddLine("Drag: move this button", 0.8, 0.8, 0.8)
+local ICONS = "Interface\\AddOns\\QuestRoute\\Media\\Icons\\"
+local function Icon(name, path) return "|T" .. (path or (ICONS .. name)) .. ":14:14:0:0|t " end
+
+local KIND = { trainer = "Class trainer", repair = "Repair", vendor = "Sell junk", ah = "Auction house" }
+local function StopName(s)
+  if s.kind then return (KIND[s.kind] or s.kind) .. (s.label and (": " .. s.label) or "") end
+  if s.label then return s.label end
+  local it = s.items and s.items[1]
+  local name = it and it.q and it.q.title or "Next stop"
+  if s.items and #s.items > 1 then name = name .. " +" .. (#s.items - 1) end
+  return name
 end
+
+local function Where(s)
+  local z = QR.MapName(s.uiMap) or ""
+  return (s.zx and s.zy) and string.format("%s %.0f, %.0f", z, s.zx, s.zy) or z
+end
+
+local function How(s)
+  local t = s.travel
+  if not t then return nil end
+  local time = (t.time and t.time >= 60) and ("~" .. QR.FormatTime(t.time)) or "<1 min"
+  if t.mode == "fly" then return "fly, " .. time end
+  if t.mode == "hearth" or t.mode == "hearth+fly" then return "hearth, " .. time end
+  return "walk, " .. time
+end
+
+-- Gold section titles, white text, grey details, blue click keys (like the game's own tooltips).
+local GOLD, WHITE, GREY, BLUE, ORANGE, GREEN = { 1, 0.82, 0 }, { 1, 1, 1 }, { 0.62, 0.62, 0.62 }, { 0.3, 0.7, 1 },
+  { 1, 0.6, 0.2 }, { 0.5, 0.85, 0.5 }
+local function Section(tt, title) tt:AddLine(" "); tt:AddLine(title, GOLD[1], GOLD[2], GOLD[3]) end
+
+local function FillTooltip(tt)
+  local v = Version()
+  tt:AddDoubleLine("Quest Route", v and ("v" .. v) or "", GOLD[1], GOLD[2], GOLD[3], GREY[1], GREY[2], GREY[3])
+  local last = QR.last
+  local r = last and last.route
+  local stops = r and r.stops or {}
+
+  local paused = QR.InstancePaused and QR.InstancePaused()
+  if paused then
+    tt:AddLine(Icon("clock") .. "Route paused in " .. paused, GREY[1], GREY[2], GREY[3])
+  end
+
+  -- what's next
+  local s1 = stops[1]
+  if s1 then
+    Section(tt, "Next stop")
+    tt:AddDoubleLine(Icon("dot") .. StopName(s1), How(s1) or "", WHITE[1], WHITE[2], WHITE[3], GREY[1], GREY[2], GREY[3])
+    tt:AddLine("    " .. Where(s1), GREY[1], GREY[2], GREY[3])
+  elseif last then
+    Section(tt, "Next stop")
+    tt:AddLine("Nothing routable right now", GREY[1], GREY[2], GREY[3])
+  end
+
+  -- the plan
+  if #stops > 0 then
+    Section(tt, "Today's route")
+    local xp = 0
+    for _, s in ipairs(stops) do
+      for _, it in ipairs(s.items or {}) do
+        if it.q.bucket ~= "pickup" and not it.q.projected and it.q.xp then xp = xp + it.q.xp end
+      end
+    end
+    local t = last.travel and last.travel.routeTime or 0
+    local st = last.st or {}
+    local levels = (st.xpMax and st.xpMax > 0 and xp > 0) and string.format("+%.1f levels", xp / st.xpMax) or ""
+    tt:AddDoubleLine(#stops .. " stops" .. (t > 0 and ("  -  ~" .. QR.FormatTime(t)) or ""), levels,
+      WHITE[1], WHITE[2], WHITE[3], GREEN[1], GREEN[2], GREEN[3])
+    for k, s in ipairs(stops) do
+      if s.ding then
+        tt:AddLine(Icon("trend") .. "Level " .. s.ding .. " at stop " .. k .. (s.eta and (" (~" .. QR.FormatTime(s.eta) .. ")") or ""),
+          GREY[1], GREY[2], GREY[3])
+        break
+      end
+    end
+    local style = ({ efficient = "Efficient", chill = "Chill", group = "Group" })[(QR.Opt and QR.Opt("routeStyle")) or "efficient"] or "Efficient"
+    local budget = QR.Opt and QR.Opt("budget") or 0
+    tt:AddLine(style .. (budget > 0 and ("  -  " .. budget .. " min budget") or ""), GREY[1], GREY[2], GREY[3])
+  end
+
+  -- anything urgent
+  local pri = {}
+  if last and last.verdict and last.verdict.level == "high" then pri[#pri + 1] = "Gear first" end
+  for _, d in ipairs(last and last.dungeons or {}) do
+    if d.level == "high" then pri[#pri + 1] = d.name .. ": worth a group" end
+  end
+  for _, b in ipairs(QR.GSBagUpgrades and QR.GSBagUpgrades() or {}) do pri[#pri + 1] = "Equip " .. b.name end
+  if #pri > 0 then
+    Section(tt, "High priority")
+    for i = 1, math.min(3, #pri) do tt:AddLine(Icon("alert") .. pri[i], ORANGE[1], ORANGE[2], ORANGE[3]) end
+  end
+
+  -- this session
+  local sum = QR.SessionSummary and QR.SessionSummary()
+  if sum and sum.xp > 0 then
+    Section(tt, "This session")
+    tt:AddDoubleLine("+" .. QR.FormatNumber(sum.xp) .. " xp" .. (sum.stops > 0 and ("  -  " .. sum.stops .. " stops") or ""),
+      QR.FormatTime(sum.time), WHITE[1], WHITE[2], WHITE[3], GREY[1], GREY[2], GREY[3])
+  end
+
+  -- what the clicks do
+  tt:AddLine(" ")
+  local lines = QR.MapLinesOn and QR.MapLinesOn()
+  local keys = {
+    { "Left-click", "Open Quest Route" },
+    { "Right-click", "Compact tracker" },
+    { "Middle-click", lines and "Hide map lines" or "Show map lines" },
+    { "Shift-click", "Copy for Claude" },
+    { "Drag", "Move this button" },
+  }
+  for _, k in ipairs(keys) do
+    tt:AddDoubleLine(k[1], k[2], BLUE[1], BLUE[2], BLUE[3], WHITE[1], WHITE[2], WHITE[3])
+  end
+end
+QR.FillMinimapTooltip = FillTooltip
 
 ------------------------------------------------------------------------------------------
 -- Own button, used when LibDBIcon isn't available
