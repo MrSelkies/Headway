@@ -24,7 +24,7 @@ QR.helpText = {
   { "Title bar", {
     "Style: Efficient, Chill (no long grinds) or Group (elites and dungeons).",
     "Time: how long you have. The route keeps the stops worth the most XP per minute.",
-    "Icons: refresh, compact tracker, copy for Claude, your characters, options, this guide.",
+    "Icons: reload UI, refresh the route, compact tracker, copy for Claude, your characters, options, this guide.",
   } },
   { "Around the game", {
     "The arrow at the top of the screen leads to the next stop (Shift-drag to move it).",

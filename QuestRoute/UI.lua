@@ -561,7 +561,7 @@ local function BuildMain()
   local prev = main.closeBtn
   local function add(icon, tip, fn)
     local b = QR.IconButton(main, icon, tip, fn, 16)
-    b:SetPoint("RIGHT", prev, "LEFT", -7, 0)
+    b:SetPoint("RIGHT", prev, "LEFT", -6, 0)
     prev = b
     return b
   end
@@ -570,7 +570,12 @@ local function BuildMain()
   add("alts", "Your characters", function() QR.ShowAlts() end)
   add("copy", "Copy for Claude", function() ShowCopy() end)
   add("compact", "Compact tracker", function() main:Hide(); QR.ShowCompact() end)
-  add("refresh", "Refresh", function() QR.ClearCache(); Refresh() end)
+  add("refresh", "Refresh the route", function() QR.ClearCache(); Refresh() end)
+  local reloadBtn
+  reloadBtn = add("reload", "Reload UI", function()
+    QR.Dropdown(reloadBtn, { { value = 1, label = "Reload the interface", desc = "Like /reload: reloads all your addons." } }, nil,
+      function() if ReloadUI then ReloadUI() end end, 200)
+  end)
 
   -- time budget: a small flat button in the title bar
   local budgetBtn = CreateFrame("Button", nil, main, BackdropTemplateMixin and "BackdropTemplate" or nil)
@@ -588,7 +593,7 @@ local function BuildMain()
     c:SetVertexColor(QR.Theme.dim[1], QR.Theme.dim[2], QR.Theme.dim[3])
     btn.text:ClearAllPoints(); btn.text:SetPoint("CENTER", -5, 0)
   end
-  budgetBtn:SetWidth(96)
+  budgetBtn:SetWidth(88)
   chevron(budgetBtn)
   budgetBtn:SetScript("OnClick", function(self)
     GameTooltip:Hide()
@@ -625,7 +630,7 @@ local function BuildMain()
     { value = "group", label = "Group", desc = "Elite quests go on the route and dungeons rank higher." },
   }
   local NAMES = { efficient = "Efficient", chill = "Chill", group = "Group" }
-  styleBtn:SetWidth(80)
+  styleBtn:SetWidth(74)
   local function label() styleBtn.text:SetText(NAMES[QR.Opt("routeStyle") or "efficient"] or "Efficient") end
   styleBtn.Update = label
   chevron(styleBtn)
