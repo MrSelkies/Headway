@@ -173,7 +173,8 @@ local function Card(parent, i)
   c.title:SetPoint("TOPLEFT", 50, -9); c.title:SetJustifyH("LEFT")
   c.desc = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   c.desc:SetPoint("TOPLEFT", c.title, "BOTTOMLEFT", 0, -3); c.desc:SetJustifyH("LEFT")
-  c.desc:SetWidth(250)
+  c.desc:SetWidth(230)
+  if c.desc.SetWordWrap then c.desc:SetWordWrap(true) end
   c.stats = c:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   c.stats:SetPoint("RIGHT", -12, 0); c.stats:SetJustifyH("RIGHT")
   if c.stats.SetSpacing then c.stats:SetSpacing(2) end
@@ -259,7 +260,7 @@ function QR.ShowSessionPicker(result)
   local d = DungeonPick(result)
   local choices = {
     { kind = "efficient", icon = "trend", title = "Efficient leveling", desc = "The most XP for your time.", stats = Stats(pEff) },
-    { kind = "chill", icon = "star", title = "Chill questing", desc = "No long grinds or hard quests; fewer pick-ups.", stats = Stats(pChill) },
+    { kind = "chill", icon = "star", title = "Chill questing", desc = "No long grinds or hard quests.", stats = Stats(pChill) },
   }
   if d then
     local why = {}
