@@ -452,6 +452,7 @@ function QR.UpdateTalentPanel()
     panel.buildBtn.text:SetText(adv.build.name)
     panel.body:SetText(table.concat(QR.TalentPanelLines(adv), "\n"))
     local foot = "From " .. table.concat(adv.build.sources, ", ") .. " (" .. WHY(adv.why, adv.build) .. ")."
+    if adv.build.others then foot = foot .. "\nOther guides also take: " .. adv.build.others .. "." end
     if #adv.missing > 0 then foot = foot .. "\nNot in your tree, skipped: " .. table.concat(adv.missing, ", ") .. "." end
     panel.foot:SetText(foot)
   end
@@ -496,7 +497,7 @@ end)
 function QR.TalentsCommand(arg)
   local Say = function(s) print("|cffffd100Quest Route|r: " .. s) end
   local builds = QR.ClassBuilds()
-  if not builds then Say("No leveling builds for your class yet. Warlock is first; more classes are coming.") return end
+  if not builds then Say("No leveling builds for your class yet.") return end
   if arg and arg ~= "" then
     if arg == "auto" then QR.SetTalentBuild(nil); Say("Talent build: automatic.")
     elseif arg == "off" then QR.SetTalentBuild("off"); Say("Talent suggestions off for this character.")
@@ -514,6 +515,7 @@ function QR.TalentsCommand(arg)
   Say(adv.build.name .. " leveling build (" .. WHY(adv.why, adv.build) .. ")")
   for _, l in ipairs(QR.TalentPanelLines(adv)) do print("  " .. l) end
   print("  |cff9e9e9eFrom " .. table.concat(adv.build.sources, ", ") .. "; data as of " .. QR.talentBuildsAsOf .. ".|r")
+  if adv.build.others then print("  |cff9e9e9eOther guides also take: " .. adv.build.others .. ".|r") end
   if not adv.checked then print("  |cff9e9e9eCouldn't read your talent tree, so this goes by points spent.|r") end
   if #adv.missing > 0 then print("  |cffff9b30Not in your talent tree, skipped:|r " .. table.concat(adv.missing, ", ")) end
 end
