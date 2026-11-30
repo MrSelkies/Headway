@@ -64,7 +64,14 @@ local GOLD, WHITE, GREY, BLUE, ORANGE, GREEN = { 1, 0.82, 0 }, { 1, 1, 1 }, { 0.
   { 1, 0.6, 0.2 }, { 0.5, 0.85, 0.5 }
 local function Section(tt, title) tt:AddLine(" "); tt:AddLine(title, GOLD[1], GOLD[2], GOLD[3]) end
 
-local function FillTooltip(tt)
+local function FillTooltip(tooltip)
+  -- some button collectors hand over a simpler tooltip without two columns: fall back to one
+  local tt = tooltip
+  if not tooltip.AddDoubleLine then
+    tt = setmetatable({ AddDoubleLine = function(_, a, b, r, g, bl)
+      tooltip:AddLine((a or "") .. ((b and b ~= "") and ("   |cff9e9e9e" .. b .. "|r") or ""), r, g, bl)
+    end }, { __index = function(_, k) local f = tooltip[k]; return f and function(_, ...) return f(tooltip, ...) end end })
+  end
   local v = Version()
   tt:AddDoubleLine("Quest Route", v and ("v" .. v) or "", GOLD[1], GOLD[2], GOLD[3], GREY[1], GREY[2], GREY[3])
   local last = QR.last
