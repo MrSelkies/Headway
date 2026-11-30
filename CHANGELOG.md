@@ -1,5 +1,27 @@
 # Changelog
 
+## 2.8.0
+**Choose your session**
+- At login, a session picker: efficient leveling, chill questing, a dungeon, or a short session (30/45/60 min). Each shows a live preview of stops, time, XP and levels.
+- The dungeon choice pins the entrance and offers a ready-to-copy LFG line with your role (tank, healer or DPS) when your class has a choice.
+- `/qr session` opens it any time. Switch it off in Options or with "Ask me at login".
+
+**Feels like part of the game**
+- Settings appear in Esc > Options > AddOns.
+- Right-click a stop or quest for Pin, Show on map, Link in chat and Skip. Shift-click a quest to link it in chat.
+- A bar under the quest log says what the route plans for the selected quest. Numbered stops on the world map show details on hover.
+- The route pauses inside dungeons and battlegrounds. Quest Route hides for cutscenes, and the tracker and arrow step aside for the mailbox, auction house and bank.
+- The game's own UI sounds on buttons, menus, cards and pins.
+- A first-run tour (`/qr tour`) and a guide behind the ? in the title bar (`/qr help`).
+- A Reload UI button in the title bar.
+
+**Smoother and sturdier**
+- Refreshes when something changes instead of on a timer, and spreads big refreshes across frames so a full quest log never stutters.
+- A failed update keeps the last good plan on screen with a quiet note. `/qr errors` lists any problems.
+
+**Fixes**
+- Class greetings and the Class accent color now work.
+
 ## 2.7.0
 - Login check-in: opens with a greeting (209 of them, by time of day, faction, class and how your character is doing; none of your last 15 repeat). High-priority items come first, and a Dungeons line lists the dungeons worth considering at your level. It's 30% larger and waits for Questie's dungeon data and GearScout's first scan (up to 30 s) so nothing's missing.
 - Dropdown menus for Style and Time in the title bar, and for the choices in Options.

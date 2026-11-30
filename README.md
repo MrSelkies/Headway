@@ -2,54 +2,69 @@
 
 # Quest Route
 
-A World of Warcraft: Forever addon that turns your quest log into a leveling route. Type `/qr`.
+**Your quest log, turned into a leveling plan.** A World of Warcraft: Forever addon that works out where to go next, how to get there, and what's worth your time, then walks you through it. Type `/qr`.
 
-It's read-only and suggestion-only: it never moves, clicks, accepts, turns in, abandons, buys or equips anything for you.
+Quest Route is read-only and suggestion-only: it never moves, clicks, accepts, turns in, abandons, buys or equips anything for you. You play; it plans.
 
 ## Install
 
-**With the CurseForge app (auto-updates):** search for Quest Route once it's published there.
+- **CurseForge app** (auto-updates): search for **Quest Route**.
+- **WowUp** (auto-updates): Get Addons → Install from URL → paste this repository's URL, then tick **Auto Update**.
+- **By hand:** download `QuestRoute-x.y.z.zip` from [Releases](../../releases/latest) and unzip it into `World of Warcraft\_forever_\Interface\AddOns`, so you have `AddOns\QuestRoute\QuestRoute.toc`. Restart the game.
 
-**With WowUp (auto-updates):** WowUp → Get Addons → Install from URL → paste this repository's URL. Then right-click Quest Route in My Addons and tick **Auto Update**.
+Works best with [Questie](https://github.com/Questie/Questie). [GearScout](https://github.com/Sixyn/GearScout) and TomTom are optional extras.
 
-**By hand:** download `QuestRoute-x.y.z.zip` from [Releases](../../releases/latest) and unzip it into `World of Warcraft\_forever_\Interface\AddOns`, so you end up with `AddOns\QuestRoute\QuestRoute.toc`. Restart WoW.
+## What it does
 
-Works best with [Questie](https://github.com/Questie/Questie) installed. TomTom is optional.
+### 🗺️ Plans the whole trip
+- Orders your quests by distance and value, and plans each quest's **turn-in** after its objectives, so times and XP cover the full trip.
+- Tells you how to travel each leg (**walk, fly or hearth**), with your hearth planned across the route and advice on where to set it.
+- Walks you through real passes, lifts and bridges between zones, and learns city gates and zone crossings as you play.
+- Adds nearby quests to pick up, trainer, repair and vendor stops, and new flight paths you're passing.
+- **Route styles:** Efficient, Chill (no long grinds or hard quests) or Group (elites and dungeons). **Time budget:** 30–120 minutes, keeping the stops worth the most XP per minute.
+- Quest chains, zone advice ("this zone is running dry"), the level where you'll ding, and when you'll be due new spells.
 
-## Features
+### 🧭 Leads the way
+- A **compass arrow** at the top of the screen, which points to the flight master first when the plan flies.
+- Your **route drawn on the world map** (works with OpenMap) and a dotted **trail on the minimap**.
+- **"You're here"** checklist when you reach a stop, ticked off as you go.
+- Notes on **NPC tooltips** ("turn in 2 here, +3,150 xp") and a bar under the **quest log** saying what the route plans for each quest.
 
-**Routing**
-- Orders your quests by distance and value, and shows what to do at each stop
-- Pulls in nearby quests you can pick up (skips PvP quests), plus trainer, repair and vendor stops when needed
-- Tells you how to travel each leg: walk, fly or hearth, with your hearth planned across the whole route
-- Knows capital cities are only walkable through their gates and elevators, and learns where they are
-- Shows XP per quest, route XP, estimated route time, XP/hour and time to level
-- A compass arrow at the top of the screen points to your next stop
-- Your route is drawn on the world map (works with OpenMap), with a dotted trail on the minimap
+### ⚔️ Gear and dungeons
+- Rates each dungeon for whether it's worth forming a group: your quests, level, gear, and which guildmates are online.
+- Flags weak gear and quest rewards that are real upgrades. With **GearScout**, upgrades are scored for your spec, dungeons list the bosses that drop them, and upgrades sitting in your bags are pointed out.
 
-**Gear and dungeons**
-- HIGH PRIORITY banner for anything urgent
-- Flags weak or empty gear slots and when to stop at the AH; highlights quest rewards that upgrade a weak slot
-- Rates each dungeon HIGH/MEDIUM/LOW for whether it's worth forming a group (your quests, level, gear, guildmates online by name)
+### ✨ Feels like part of the game
+- **Session picker at login:** efficient leveling, chill questing, a dungeon (with a ready-to-copy LFG line) or a short session, each with a live preview of stops, time, XP and levels.
+- Projected XP on the XP bar, toasts when you finish a stop or level up, a session recap, and a check-in with 200+ greetings.
+- Foldable cards, focus view, right-click menus, Shift-click to link quests, smooth motion, the game's own UI sounds, accent colors, and settings in **Esc → Options → AddOns**.
+- Pauses inside dungeons and battlegrounds, hides for cutscenes, and fades in combat.
+- Refreshes only when something changes, spreads heavy work across frames so the game never stutters, and never throws error pop-ups (`/qr errors` lists any problems).
+- A first-run tour and a built-in guide (the **?** in the title bar).
 
-**Quest log cleanup**
-- Quests to abandon, and ones worth considering dropping
-
-**Quality of life**
-- Full window, compact tracker, minimap button
-- Click a quest to open it in your log (Shift-click for the map); Pin sets a waypoint (TomTom supported) that moves on as you finish stops
-- Party sync with groupmates who also run Quest Route
-- Alts window, keybindings, text size, color-blind palette, adjustable thresholds
-- Copy for Claude: exports your situation as text for asking an AI
+### 🧰 More
+- Quest log cleanup: what to abandon, and a warning when the route's pick-ups won't fit in your log.
+- Compact tracker, minimap button, alts window, party sync with groupmates who also run Quest Route, keybindings, window size and opacity, and a color-blind palette.
+- **Copy for Claude:** exports your situation as text you can paste to an AI for advice.
 
 ## Commands
 
-`/qr` toggle · `/qr compact` · `/qr full` · `/qr copy` · `/qr alts` · `/qr options` · `/qr arrow` · `/qr maproute` · `/qr trail` · `/qr minimap` · `/qr refresh` · `/qr reset` · `/qr clickdebug`
-
-## Releasing (for maintainers)
-
-Bump `## Version:` in `QuestRoute/QuestRoute.toc`, add a section to `CHANGELOG.md`, and push to `main`. GitHub Actions builds the zip and publishes the release automatically.
+| Command | What it does |
+|---|---|
+| `/qr` | Open or close the window |
+| `/qr compact` | Small tracker |
+| `/qr session` | Choose today's session |
+| `/qr checkin` | Today's summary |
+| `/qr help` · `/qr tour` | The guide, and the first-run tour again |
+| `/qr options` | Settings (also in Esc → Options → AddOns) |
+| `/qr lines` | Map lines on or off (or middle-click the minimap button) |
+| `/qr mark` | Save a spot for the quest selected in your quest log |
+| `/qr copy` · `/qr alts` · `/qr errors` | Copy for Claude, your characters, problems this session |
 
 ## Works with GearScout
 
-If [GearScout](https://github.com/Sixyn/GearScout) (1.0 or later) is installed, Quest Route uses its per-spec item scores: quest rewards that are real upgrades rank higher on the route (and show how much better they are), dungeons show which slots and bosses have upgrades for you, and upgrades already in your bags appear under High priority. Turn it off in Options with "Use GearScout for gear". Without GearScout, Quest Route uses its own gear checks.
+If [GearScout](https://github.com/Sixyn/GearScout) 1.0 or later is installed, Quest Route uses its read-only API for per-spec item scores: rewards that are real upgrades rank higher on the route, dungeons show the slots and bosses with upgrades for you, and upgrades in your bags appear under High priority. Switch it off in Options with "Use GearScout for gear".
+
+## Releasing (for maintainers)
+
+Bump `## Version:` in `QuestRoute/QuestRoute.toc`, add a section to `CHANGELOG.md`, and push to `main`. GitHub Actions builds the zip, publishes the GitHub release and uploads it to CurseForge.

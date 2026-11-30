@@ -1,0 +1,41 @@
+# Quest Route
+
+**Your quest log, turned into a leveling plan.** Quest Route works out where to go next, how to get there and what's worth your time, then walks you through it. Type **/qr**.
+
+Read-only and suggestion-only: it never moves, clicks, accepts, turns in, abandons, buys or equips anything for you. You play; it plans.
+
+## Choose your session
+Log in and pick how you want to play today: **efficient leveling**, **chill questing**, a **dungeon** or a **short session**. Each choice previews the stops, time, XP and levels it'll get you. Picking the dungeon pins the entrance and gives you a ready-to-copy LFG line.
+
+## A plan for the whole trip
+- Quests ordered by distance and value, with each **turn-in** planned after its objectives
+- **Walk, fly or hearth** for every leg, plus advice on where to set your hearth
+- Real routes between zones: passes, lifts and bridges, not straight over mountains
+- Nearby pick-ups, trainer, repair and vendor stops, and new flight paths on the way
+- **Route styles** (Efficient, Chill, Group) and a **time budget** (30–120 minutes)
+- Where you'll level, when new spells are due, quest chains, and when to change zones
+
+## It shows you the way
+- A **compass arrow** that leads to the flight master first when the plan flies
+- Your **route on the world map** (works with OpenMap) and a **trail on the minimap**
+- A **"You're here"** checklist when you reach a stop
+- Notes on **NPC tooltips** and under the **quest log** about what the route plans
+
+## Gear and dungeons
+- Which dungeons are worth forming a group for, and why
+- Weak gear slots and quest rewards that are real upgrades
+- **Works with GearScout:** upgrades scored for your spec, the bosses that drop them, and upgrades already in your bags
+
+## Made to feel like part of the game
+- Projected XP on your XP bar, toasts for finished stops and level-ups, and a session recap
+- Foldable cards, focus view, right-click menus, Shift-click to link quests, smooth motion and the game's own sounds
+- Settings in **Esc → Options → AddOns**, accent colors, window size and opacity, and a color-blind palette
+- Pauses in dungeons, hides for cutscenes, fades in combat, and never stutters or shows error pop-ups
+- A first-run tour and a built-in guide (the **?** in the title bar)
+
+## Also
+Compact tracker, minimap button, alts window, party sync, keybindings, quest log cleanup, and **Copy for Claude** to ask an AI about your situation.
+
+**Works best with Questie.** GearScout and TomTom are optional.
+
+**Commands:** /qr · /qr session · /qr compact · /qr help · /qr options
