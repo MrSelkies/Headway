@@ -192,7 +192,7 @@ local function Choose(kind, arg, result)
   if QR.ClearRouteCache then QR.ClearRouteCache() end
   if QR.Refresh then QR.Refresh() end
   local p = QR.last and Summarize(QR.last)
-  local names = { efficient = "Efficient leveling", chill = "Chill questing", short = (arg or 45) .. "-minute session",
+  local names = { efficient = "Standard leveling", chill = "Chill questing", short = (arg or 45) .. "-minute session",
     dungeon = d and (d.name .. " run") or "Dungeon run" }
   if QR.ShowToast then QR.ShowToast(names[kind] or "Session set", p and (Stats(p):gsub("\n", "  -  ")) or "", "check", QR.Theme.gold, "stop") end
 end
@@ -296,7 +296,8 @@ function QR.ShowSessionPicker(result)
   local pChill = QR.PreviewRoute("chill", 0)
   local d = DungeonPick(result)
   local choices = {
-    { kind = "efficient", icon = "trend", title = "Efficient leveling", desc = "The most XP for your time.", stats = Stats(pEff) },
+    { kind = "efficient", icon = "trend", title = "Standard leveling", tag = "Recommended",
+      desc = "The usual route: the most XP for your time.", stats = Stats(pEff) },
     { kind = "chill", icon = "star", title = "Chill questing", desc = "No long grinds or hard quests.", stats = Stats(pChill) },
   }
   if d then
@@ -316,7 +317,8 @@ function QR.ShowSessionPicker(result)
     c:ClearAllPoints()
     c:SetPoint("TOPLEFT", 16, y)
     QR.SetIcon(c.icon, ch.icon)
-    c.title:SetText(ch.title .. ((ch.kind == last) and (GREYC .. "  (last time)|r") or ""))
+    c.title:SetText(ch.title .. (ch.tag and ("  |cff7fd97f" .. ch.tag .. "|r") or "") ..
+      ((ch.kind == last) and (GREYC .. "  (last time)|r") or ""))
     c.desc:SetText(ch.desc)
     c.stats:SetText(ch.stats or "")
     local border = (ch.kind == last) and T.gold or T.cardBorder
