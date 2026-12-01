@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.0.1
+- **Fixed a stutter when opening the map or quest log.** Headway now reads your quest log once per burst of updates instead of on every one, remembers Questie's quest data instead of looking it up again each time, and no longer reopens quest log headers you've collapsed while the log is open.
+- Refreshes are lighter: your spellbook and spell reagents are read only when you learn something, and the work is spread more evenly across frames.
+- **The route refreshes every few seconds again** while the window or tracker is open (5 seconds by default; set it from 3 to 15 in Options). It still updates right away when you make quest progress, gain XP or arrive somewhere, and holds off on timed refreshes while the world map is open.
+- `/hw perf` shows how long refreshes and map drawing take, for bug reports.
+
 ## 3.0.0
 **A new name: Headway**
 - Quest Route is now **Headway**, since it does a lot more than plan routes. Open it with `/headway` or `/hw`. `/qr` still works, and your settings and progress carry over.
