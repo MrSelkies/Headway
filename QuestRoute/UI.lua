@@ -531,7 +531,7 @@ QR.RequestRefresh = RequestRefresh
 -- away when something changes: game events (quest progress, XP, bags, gear, zones, landing)
 -- ask for one, and this watcher adds moving a fair distance and arriving at or leaving the next
 -- stop. The heavy work is spread across frames, so a regular refresh doesn't stutter.
-QR.watchRules = { moved = 40, arrive = 45 }
+QR.watchRules = { moved = 40, arrive = 100 } -- arrive: same as QR.arrivalRadius
 local lastIn
 local function Watch()
   if not AnyShown() then return end

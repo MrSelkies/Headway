@@ -5,7 +5,7 @@ local _, ns = ...
 local QR = ns.QR
 
 local atan2, sqrt, pi, floor = math.atan2, math.sqrt, math.pi, math.floor
-local frame, arrow, label, sub
+local frame, arrow, label, sub, hereIcon
 local basis = {} -- per map: unit vectors for map-north and map-east in world coordinates
 
 -- Directions are worked out in map terms (north and east as the map shows them), which
@@ -122,12 +122,14 @@ local function Update(_, dt)
   if elapsed < 0.05 then return end
   elapsed = 0
 
+  hereIcon:Hide()
   if UnitOnTaxi and UnitOnTaxi("player") then arrow:Hide() label:SetText("") sub:SetText("") return end
   local here = QR.ArrivalChecklist and QR.ArrivalChecklist()
   if here then
-    local nextItem
-    for _, it in ipairs(here.items) do if not it.done then nextItem = it.text break end end
+    local nextItem, nextIcon
+    for _, it in ipairs(here.items) do if not it.done then nextItem, nextIcon = it.text, it.icon break end end
     arrow:Hide()
+    QR.SetIcon(hereIcon, nextItem and (nextIcon or "objective") or "check")
     if nextItem then
       label:SetText("|cff" .. (Hex("good") or "40ff40") .. "Here:|r " .. nextItem)
       sub:SetText((here.total > 1 and ((here.total - here.left) .. " of " .. here.total .. " done") or "") ..
@@ -162,8 +164,9 @@ local function Update(_, dt)
 
   local dx, dy = t.x - p.x, t.y - p.y
   local dist = sqrt(dx * dx + dy * dy)
-  if dist < 25 then
+  if dist < (QR.arrivalRadius or 100) then
     arrow:Hide()
+    QR.SetIcon(hereIcon, t.arrive and "fly" or "check")
     label:SetText(t.label)
     sub:SetText("|cff" .. (Hex("good") or "40ff40") .. (t.arrive or "You're here") .. "|r")
     return
@@ -205,6 +208,11 @@ local function Build()
   arrow:SetTexture("Interface\\Minimap\\MinimapArrow")
   arrow:SetSize(52, 52)
   arrow:SetPoint("TOP", 0, 0)
+  -- When you're at the stop, the arrow gives way to an icon for what to do there.
+  hereIcon = frame:CreateTexture(nil, "ARTWORK")
+  hereIcon:SetSize(34, 34)
+  hereIcon:SetPoint("CENTER", arrow, "CENTER", 0, 0)
+  hereIcon:Hide()
 
   label = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   label:SetPoint("TOP", arrow, "BOTTOM", 0, -2)

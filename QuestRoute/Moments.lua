@@ -175,7 +175,7 @@ end
 -- "Here" checklist: once you reach the next stop, what to do there, ticked off as you go.
 ------------------------------------------------------------------------------------------
 
-QR.arrivalRadius = 45 -- yards
+QR.arrivalRadius = 100 -- yards: within this of a stop, you're "here"
 
 local function ItemText(it)
   if it.bucket == "turnin" then return "Turn in " .. (it.title or "?") .. (it.npc and (" to " .. it.npc) or "")
@@ -197,12 +197,14 @@ function QR.ArrivalChecklist()
   if w.kind then
     local word = (w.kind == "trainer" and "Train at ") or (w.kind == "repair" and "Repair at ") or (w.kind == "vendor" and "Sell junk at ")
       or (w.kind == "ah" and "Check the auction house: ") or ""
-    out[1] = { text = word .. (w.label or "the NPC"), done = false }
+    out[1] = { text = word .. (w.label or "the NPC"), done = false, icon = w.kind }
     left = 1
   else
     for _, it in ipairs(w.items) do
       local d = ItemDone(it, inLog) and true or false
-      out[#out + 1] = { text = ItemText(it), done = d }
+      local b = it.q and it.q.bucket
+      out[#out + 1] = { text = ItemText(it), done = d,
+        icon = (b == "turnin" and "turnin") or (b == "pickup" and "pickup") or "objective" }
       if not d then left = left + 1 end
     end
   end
