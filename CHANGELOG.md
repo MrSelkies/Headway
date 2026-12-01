@@ -1,5 +1,20 @@
 # Changelog
 
+## 3.2.0
+**Smarter routes**
+- **Starting valleys have walls.** Valley of Trials, Coldridge Valley, Red Cloud Mesa, Deathknell, Northshire and Shadowglen are walked in and out through their exits: the route, the arrow ("via the Valley of Trials exit"), the map lines and the minimap trail follow the road instead of crossing the mountains. Exits are learned as you walk through them. Quest givers beside the road out count as on the way (A Peon's Burden on the way to Sen'jin).
+- **Town and field stay apart.** A quest hub's turn-ins are no longer merged with kill and collect work nearby, so the route doesn't send you back to town while you still have quests out in the field.
+- **Pick-ups wait their turn.** While you have quests open, new quests only join the route when they're on the way. A quest whose work is where you're heading is picked up first, but only when that's clearly cheaper than coming back for it.
+- **Sell junk only in passing:** a vendor stop is added only when a vendor is right by you or by a stop you're already going to.
+
+**The arrow**
+- For kill and collect quests, it leads to the nearest mobs you still need, named after that quest, not to a spot behind you.
+- "You're here" now starts at 100 yards, and the arrow turns into an icon for what to do there: turn in, pick up, quest work, a service, or a check when you're done.
+
+**Smaller things**
+- Options: an **Opacity in combat** slider under "Fade windows in combat".
+- The Hearth line shows just the location, plus a cooldown or a note only when there is one.
+
 ## 3.1.1
 - **Clickable lines at the top of the main window:** click **Hearth** to use your Hearthstone, **Quest log** to open your quest log, and **Level** to open your character window. Each works through a secure game button you click (like an action bar or micro menu button), so Headway never uses an item or opens a window by itself. They step aside during combat.
 - The dungeon chooser has a **Back** button when you opened it from the session picker.
