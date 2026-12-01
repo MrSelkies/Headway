@@ -183,8 +183,11 @@ end
 
 QR.whatsNew = {
   version = 3,
-  title = "What's new in Headway 3.0",
+  title = "What's new in Headway 3.3",
   lines = {
+    { "Legacy challenges", "Headway reads your Legacy progress. The new Legacy card shows Explorer, Spelunker and class points, with one-click shortcuts." },
+    { "Explore", "A route style through the subzones you haven't discovered. Pick the zone from a list: best fits first, then the ones you're closest to finishing, then the nearest." },
+    { "Legacy leveling", "Standard questing that also works on Legacy: quests in undiscovered subzones go first, nearby subzones join the route, Spelunker dungeons rank higher." },
     { "A new name", "Quest Route is now Headway, since it does a lot more than plan routes. Open it with /headway or /hw. Your settings and progress carry over." },
     { "Talent suggestions", "Open your talents: Headway shows the next pick from a leveling build for your class, made from several Forever guides. Pick another build at the panel's top right." },
     { "Training advice", "Visit your class trainer once. After that, Headway says what's worth training (new spells, ranks of spells you use) and what you can skip." },

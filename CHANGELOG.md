@@ -1,5 +1,23 @@
 # Changelog
 
+## 3.3.0
+**Legacy challenges**
+- Headway reads your Legacy progress from the game (it works before the Legacy window unlocks). A new **Legacy** card shows Explorer progress by continent, the subzones left in your zone, your next Spelunker tier and your next class point, with one-click shortcuts.
+- **Explore** route style: the shortest way through a zone's undiscovered subzones, then on to the next zone. Choose the zone from a list ordered by fit (your faction's zones in your level range first, enemy territory last), then by how close you are to finishing it, then by distance. Each zone shows how far away it is. Change zone any time from the Explore card.
+- **Legacy leveling** route style: Standard questing that also works on Legacy. Quests whose giver, turn-in or mobs are in an undiscovered subzone go first ("Legacy: reveals ..."), nearby subzones join the route, and dungeons you still need for Spelunker rank higher.
+- **Explore while questing:** one click on the Legacy card adds undiscovered subzones that are a short detour from your normal route.
+- Walking into a subzone counts it at once and learns its exact spot.
+- The Dungeon Run chooser marks dungeons Spelunker still needs; the route marks the level that earns a class point ("Legacy point: Novice Shaman").
+- Subzone positions come from [Wayfaring](https://github.com/christopherboydbrooks-del/Wayfaring) by Remedyxz, with permission. Thanks!
+
+**Dungeon Runs**
+- With DungeonJournal installed, the run lists the dungeon's quests that are locked behind a chain. Click one to add the chain to the run; each step leads until the quest unlocks.
+
+**More**
+- The session picker opens any time from the new star button in the title bar.
+- No more "Equip from your bags" for items you can't use yet (weapon or armor skill not trained, or too high a level): they're noted in the Gear card with what's needed. Quest rewards say "needs X training" too.
+- `/hw legacy` copies everything the game reports about Legacy challenges.
+
 ## 3.2.2
 **The main window**
 - **Bags line:** "Bags: used/total" above the Quest route card. At 5 or fewer free slots it turns into a warning (red count, bigger text, "Sell junk") with a pin button for the nearest vendor. Click the line to open your backpack. Junk is no longer a route stop.
