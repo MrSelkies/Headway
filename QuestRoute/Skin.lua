@@ -39,13 +39,14 @@ local GAME = {
   dungeon = "Interface\\Icons\\INV_Misc_Key_03",
   reward = "Interface\\Icons\\INV_Box_01",
   bags = "Interface\\Icons\\INV_Misc_Bag_08",
+  explore = "Interface\\Icons\\INV_Misc_Map_01",
 }
 local GLYPH_TINT = {
   walk = "dim", objective = "gold", chain = "dim", next = "dim", clock = "gold", star = "gold", trend = "gold",
   log = "dim", zone = "warn", alert = "warn", abandon = "warn", party = "good", dot = "gold", check = "good",
 }
 local FALLBACK = { fly = "next", dungeon = "objective", reward = "star", hearth = "dot", gear = "objective",
-  trainer = "dot", repair = "dot", vendor = "dot", bags = "dot", ah = "dot", turnin = "objective", pickup = "objective" }
+  trainer = "dot", repair = "dot", vendor = "dot", bags = "dot", explore = "zone", ah = "dot", turnin = "objective", pickup = "objective" }
 
 local function Tint(tex, name)
   local c = T[name] or T.dim

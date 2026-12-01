@@ -95,6 +95,12 @@ Works best with [Questie](https://github.com/Questie/Questie). [GearScout](https
 
 If [GearScout](https://github.com/Sixyn/GearScout) 1.0 or later is installed, Headway uses its read-only API for per-spec item scores: rewards that are real upgrades rank higher on the route, dungeons show the slots and bosses with upgrades for you, and upgrades in your bags appear under High priority. Switch it off in Options with "Use GearScout for gear".
 
+## Legacy challenges
+
+Headway reads your Legacy progress from the game and routes the challenges that are about going places: **Explore** (a route style through the subzones you haven't discovered, for the Explorer point), exploring while questing (one click on the Legacy card), Spelunker dungeons marked in the Dungeon Run chooser, and the class levels that earn a point marked on your route.
+
+Subzone positions come from [Wayfaring](https://github.com/christopherboydbrooks-del/Wayfaring) by Remedyxz, used with his permission. Thanks! Spots you walk into are learned in game and take priority.
+
 ## Releasing (for maintainers)
 
 Bump `## Version:` in `QuestRoute/QuestRoute.toc`, add a section to `CHANGELOG.md`, and push to `main`. GitHub Actions builds the zip, publishes the GitHub release and uploads it to CurseForge.

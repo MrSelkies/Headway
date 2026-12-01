@@ -429,7 +429,7 @@ function QR.DungeonRun()
   return RunDB().dungeonRun
 end
 
-QR.styleNames = { efficient = "Standard", chill = "Chill", group = "Group", dungeon = "Dungeon Run" }
+QR.styleNames = { efficient = "Standard", chill = "Chill", group = "Group", dungeon = "Dungeon Run", explore = "Explore" }
 
 -- The dungeon a Dungeon Run heads for when you don't name one: the best one rated GOOD or
 -- MAYBE, else any in your range that has quests for you.
@@ -469,8 +469,16 @@ function QR.SetRouteStyle(style, d, quiet)
     RunDB().dungeonRun = { name = d.name, minL = d.minL, maxL = d.maxL, prev = prev,
       entrance = e and { uiMap = e.uiMap, zx = e.zx, zy = e.zy } or nil }
     QR.SetOpt("routeStyle", "dungeon")
+  elseif style == "explore" then
+    -- d: the zone to explore (a name), or nil for where you are / the nearest
+    local prevRun = RunDB().exploreRun
+    local prev = (cur ~= "explore" and cur ~= "dungeon" and cur) or (prevRun and prevRun.prev) or "efficient"
+    RunDB().dungeonRun = nil
+    RunDB().exploreRun = { prev = prev, zone = type(d) == "string" and d or nil }
+    QR.SetOpt("routeStyle", "explore")
   else
     RunDB().dungeonRun = nil
+    RunDB().exploreRun = nil
     QR.SetOpt("routeStyle", style)
   end
   if not quiet then RunRefresh() end

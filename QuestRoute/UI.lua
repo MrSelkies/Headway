@@ -722,6 +722,9 @@ local function BuildMain()
     return b
   end
   main.helpBtn = add("help", "Guide", function() QR.ShowHelp() end)
+  add("star", "Plan your session: route style, Dungeon Run, Explore and Legacy goals", function()
+    if QR.ShowSessionPicker then QR.ShowSessionPicker() end
+  end)
   add("options", "Options", function() QR.ShowOptions() end)
   add("alts", "Your characters", function() QR.ShowAlts() end)
   add("copy", "Copy for Claude", function() ShowCopy() end)
@@ -782,8 +785,9 @@ local function BuildMain()
     { value = "chill", label = "Chill", desc = "Leaves out long grinds and hard quests; fewer pick-ups." },
     { value = "group", label = "Group", desc = "Elite quests go on the route and dungeons rank higher." },
     { value = "dungeon", label = "Dungeon Run", desc = "Leads you to a dungeon: its quests to pick up, then the entrance." },
+    { value = "explore", label = "Explore", desc = "Legacy: Explorer. The shortest way through the subzones you haven't discovered yet." },
   }
-  local NAMES = { efficient = "Standard", chill = "Chill", group = "Group", dungeon = "Dungeon" }
+  local NAMES = { efficient = "Standard", chill = "Chill", group = "Group", dungeon = "Dungeon", explore = "Explore" }
   styleBtn:SetWidth(74)
   local function label() styleBtn.text:SetText(NAMES[QR.Opt("routeStyle") or "efficient"] or "Standard") end
   styleBtn.Update = label
@@ -803,6 +807,7 @@ local function BuildMain()
     GameTooltip:AddLine("Chill: leaves out long grinds and hard quests, fewer pick-ups.", 0.8, 0.8, 0.8)
     GameTooltip:AddLine("Group: elites go on the route and dungeons rank higher.", 0.8, 0.8, 0.8)
     GameTooltip:AddLine("Dungeon Run: leads you to a dungeon, its quests to pick up first.", 0.8, 0.8, 0.8)
+    GameTooltip:AddLine("Explore: through the subzones you haven't discovered (Legacy: Explorer).", 0.8, 0.8, 0.8)
     local run = QR.DungeonRun and QR.DungeonRun()
     if run then GameTooltip:AddLine("Heading to " .. run.name .. ".", 1, 0.82, 0) end
     GameTooltip:Show()

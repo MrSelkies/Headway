@@ -217,7 +217,7 @@ function QR.ArrivalChecklist()
   local out, left = {}, 0
   if w.kind then
     local word = (w.kind == "trainer" and "Train at ") or (w.kind == "repair" and "Repair at ") or (w.kind == "vendor" and "Sell junk at ")
-      or (w.kind == "ah" and "Check the auction house: ") or ""
+      or (w.kind == "ah" and "Check the auction house: ") or (w.kind == "explore" and "Explore ") or ""
     out[1] = { text = word .. (w.label or "the NPC"), done = false, icon = w.kind }
     left = 1
   else

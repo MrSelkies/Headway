@@ -75,14 +75,14 @@ function QR.UiMapByName(name)
     if C_Map and C_Map.GetMapInfo then
       for id = 1, 2500 do
         local ok, info = pcall(C_Map.GetMapInfo, id)
-        if ok and info and info.name and QR.levelZones[info.name] and not byName[info.name]
-          and (info.mapType == nil or info.mapType == 3) then
-          byName[info.name] = id
+        if ok and info and info.name and (info.mapType == nil or info.mapType == 3) then
+          local key = info.name:lower()
+          if not byName[key] then byName[key] = id end
         end
       end
     end
   end
-  return byName[name]
+  return name and byName[name:lower()] or nil
 end
 
 local contOf = {}

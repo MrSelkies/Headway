@@ -37,7 +37,7 @@ end
 local ICONS = "Interface\\AddOns\\QuestRoute\\Media\\Icons\\"
 local function Icon(name, path) return "|T" .. (path or (ICONS .. name)) .. ":14:14:0:0|t " end
 
-local KIND = { trainer = "Class trainer", repair = "Repair", vendor = "Sell junk", ah = "Auction house" }
+local KIND = { trainer = "Class trainer", repair = "Repair", vendor = "Sell junk", ah = "Auction house", explore = "Explore" }
 local function StopName(s)
   if s.kind then return (KIND[s.kind] or s.kind) .. (s.label and (": " .. s.label) or "") end
   if s.label then return s.label end

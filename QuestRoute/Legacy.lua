@@ -1,0 +1,433 @@
+-- Headway: Legacy challenges. Reads your progress from the game (the Legacy challenges are
+-- achievements), and turns the ones that are about going places into routes:
+--   Explorer: every subzone of every zone, on one character (the Explore route style, and
+--             "explore while questing" for the ones on the way)
+--   Spelunker: the dungeons still needed (marked in the Dungeon Run chooser)
+--   Class levels: the 25 / 45 / 60 that earn a point (marked on the route)
+-- Read-only: it only reads achievement progress and where you are.
+
+local _, ns = ...
+local QR = ns.QR
+
+QR.legacyRules = {
+  onTheWay = 250,     -- yards: a subzone this much of a detour (or less) goes on a questing route
+  onTheWayMax = 5,    -- at most this many on-the-way subzones on a questing route
+  tooHigh = 5,        -- a zone whose range starts this far above your level isn't suggested to explore
+  cacheSeconds = 30,  -- re-read the challenges at least this often (and whenever they change)
+}
+
+local IDS = {
+  exploreEK = 62353, exploreKalimdor = 62355, exploreAzeroth = 62053, explorer = 62382,
+  spelunker = { 62031, 62032, 62033 }, valthalak = 62054,
+}
+local CLASS_TIERS = { { 25, "Novice" }, { 45, "Experienced" }, { 60, "Master" } }
+
+local function Low(s) return s and s:lower() or "" end
+
+------------------------------------------------------------------------------------------
+-- Reading the challenges
+------------------------------------------------------------------------------------------
+
+local loadedUI
+local function LoadUI()
+  if loadedUI then return end
+  loadedUI = true
+  if LegacySystemFrame_LoadUI then pcall(LegacySystemFrame_LoadUI) end
+end
+
+local function Achievement(id)
+  if not GetAchievementInfo then return nil end
+  local ok, aid, name, _, done = pcall(GetAchievementInfo, id)
+  if not ok or not aid then return nil end
+  return { id = aid, name = name, done = done and true or false }
+end
+
+local function Criteria(id)
+  local list = {}
+  if not (GetAchievementNumCriteria and GetAchievementCriteriaInfo) then return list end
+  local ok, n = pcall(GetAchievementNumCriteria, id)
+  for i = 1, (ok and n) or 0 do
+    local okC, name, ctype, done, qty, req, _, _, asset = pcall(GetAchievementCriteriaInfo, id, i)
+    if okC and name and name ~= "" then
+      list[#list + 1] = { name = name, low = Low(name), done = done and true or false, asset = asset, type = ctype, qty = qty, req = req }
+    end
+  end
+  return list
+end
+
+-- Subzones you walked into this session count at once (the achievement can lag a moment).
+local seenNow = {}
+
+local data, dataAt, dirty = nil, 0, true
+function QR.LegacyDirty() dirty = true end
+
+-- { explore = { zones = { [zoneLow] = zone }, list, done, total, byCont = { {name, done, total} } },
+--   spelunker = { tiers = { { name, done, left = { names } } } }, classTiers = { [level] = {name, done} },
+--   available = true } or nil when the game has no Legacy data.
+function QR.LegacyData()
+  local now = GetTime and GetTime() or 0
+  if data and not dirty and now - dataAt < QR.legacyRules.cacheSeconds then return data end
+  LoadUI()
+  if not Achievement(IDS.exploreAzeroth) then data, dataAt, dirty = nil, now, false; return nil end
+
+  local d = { available = true, explore = { zones = {}, list = {}, done = 0, total = 0, byCont = {} } }
+  for _, cont in ipairs({ { IDS.exploreEK, "Eastern Kingdoms" }, { IDS.exploreKalimdor, "Kalimdor" } }) do
+    local c = { name = cont[2], done = 0, total = 0 }
+    for _, zc in ipairs(Criteria(cont[1])) do
+      local za = zc.asset and Achievement(zc.asset)
+      local zone = { name = zc.name, low = zc.low, cont = cont[2], achId = zc.asset,
+        done = zc.done or (za and za.done) or false, subs = {} }
+      for _, sc in ipairs(zc.asset and Criteria(zc.asset) or {}) do
+        local s = { name = sc.name, low = sc.low, area = sc.asset, done = zone.done or sc.done or seenNow[zone.low .. "/" .. sc.low] or false }
+        zone.subs[#zone.subs + 1] = s
+      end
+      zone.left = 0
+      for _, s in ipairs(zone.subs) do if not s.done then zone.left = zone.left + 1 end end
+      if zone.left == 0 and #zone.subs > 0 then zone.done = true end
+      d.explore.zones[zone.low] = zone
+      d.explore.list[#d.explore.list + 1] = zone
+      c.total = c.total + 1
+      if zone.done then c.done = c.done + 1 end
+    end
+    d.explore.byCont[#d.explore.byCont + 1] = c
+    d.explore.done, d.explore.total = d.explore.done + c.done, d.explore.total + c.total
+  end
+  local ex = Achievement(IDS.explorer)
+  d.explore.pointDone = ex and ex.done or false
+
+  d.spelunker = { tiers = {} }
+  for _, id in ipairs(IDS.spelunker) do
+    local a = Achievement(id)
+    if a then
+      local t = { name = a.name, done = a.done, left = {}, total = 0 }
+      for _, c in ipairs(Criteria(id)) do
+        t.total = t.total + 1
+        if not c.done then t.left[#t.left + 1] = c.name end
+      end
+      d.spelunker.tiers[#d.spelunker.tiers + 1] = t
+    end
+  end
+
+  d.classTiers = {}
+  local className = UnitClass and UnitClass("player")
+  if className and GetCategoryList and GetCategoryNumAchievements then
+    local want = {}
+    for _, t in ipairs(CLASS_TIERS) do want[t[2] .. " " .. className] = t[1] end
+    local okL, cats = pcall(GetCategoryList)
+    for _, cat in ipairs(okL and cats or {}) do
+      local okN, n = pcall(GetCategoryNumAchievements, cat, true)
+      for i = 1, (okN and n) or 0 do
+        local ok, id, name, _, done = pcall(GetAchievementInfo, cat, i)
+        if ok and name and want[name] then d.classTiers[want[name]] = { id = id, name = name, done = done and true or false } end
+      end
+    end
+  end
+
+  local v = Achievement(IDS.valthalak)
+  d.valthalak = v
+
+  data, dataAt, dirty = d, now, false
+  return data
+end
+
+------------------------------------------------------------------------------------------
+-- Where subzones are: learned in game first, then the bundled positions (LegacyData.lua)
+------------------------------------------------------------------------------------------
+
+local function Seen()
+  QuestRouteDB = QuestRouteDB or {}
+  QuestRouteDB.subzoneSeen = QuestRouteDB.subzoneSeen or {}
+  return QuestRouteDB.subzoneSeen
+end
+
+-- zx, zy (0-100 on the zone map) and whether it was learned in game.
+function QR.SubzonePos(zoneLow, subLow)
+  local l = Seen()[zoneLow] and Seen()[zoneLow][subLow]
+  if l then return l.x, l.y, true end
+  local p = QR.subzonePositions and QR.subzonePositions[zoneLow] and QR.subzonePositions[zoneLow][subLow]
+  if p then return p[1], p[2], false end
+  return nil
+end
+
+local function ZoneMap(zone)
+  if zone.uiMap == nil then zone.uiMap = (QR.UiMapByName and QR.UiMapByName(zone.name)) or false end
+  return zone.uiMap or nil
+end
+
+-- A subzone as a route stop, or nil if its position isn't known yet.
+local function SubStop(zone, s)
+  local ui = ZoneMap(zone)
+  local zx, zy, learned = QR.SubzonePos(zone.low, s.low)
+  if not (ui and zx and QR.ToWorld) then return nil end
+  local cont, x, y = QR.ToWorld(ui, zx / 100, zy / 100)
+  if not cont then return nil end
+  return { kind = "explore", cont = cont, x = x, y = y, uiMap = ui, zx = zx, zy = zy, label = s.name, items = {}, value = 1,
+    explore = { zone = zone.name, sub = s.name, learned = learned } }
+end
+
+-- Learning: walking into a subzone records where it is, and counts it as found right away.
+local function Learn()
+  local sub = GetSubZoneText and GetSubZoneText()
+  local p = QR.PlayerPosition and QR.PlayerPosition()
+  if not (sub and sub ~= "" and p and p.mapID) then return end
+  local zoneLow = Low(QR.MapName and QR.MapName(p.mapID))
+  local d = QR.LegacyData()
+  local zone = d and d.explore.zones[zoneLow]
+  if not zone then return end
+  local subLow = Low(sub)
+  for _, s in ipairs(zone.subs) do
+    if s.low == subLow then
+      if p.zx and p.zx > 0 then
+        local z = Seen()[zoneLow] or {}
+        Seen()[zoneLow] = z
+        local l = z[subLow]
+        -- the first spot you see a subzone's name is its edge; nudge toward where you walk in it
+        if not l then z[subLow] = { x = p.zx, y = p.zy, n = 1 }
+        elseif l.n < 5 then l.x = (l.x * l.n + p.zx) / (l.n + 1); l.y = (l.y * l.n + p.zy) / (l.n + 1); l.n = l.n + 1 end
+      end
+      if not s.done then
+        s.done = true
+        seenNow[zoneLow .. "/" .. subLow] = true
+        dirty = true
+        if QR.ClearRouteCache then QR.ClearRouteCache() end
+        if QR.RequestRefresh then QR.RequestRefresh() end
+      end
+      return
+    end
+  end
+end
+
+local ev = CreateFrame and CreateFrame("Frame")
+if ev then
+  for _, e in ipairs({ "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "ACHIEVEMENT_EARNED", "CRITERIA_UPDATE" }) do
+    pcall(ev.RegisterEvent, ev, e)
+  end
+  ev:SetScript("OnEvent", function(_, e)
+    if e == "ACHIEVEMENT_EARNED" or e == "CRITERIA_UPDATE" then dirty = true return end
+    pcall(Learn)
+  end)
+end
+
+------------------------------------------------------------------------------------------
+-- Which zone to explore
+------------------------------------------------------------------------------------------
+
+local function Dist(a, b) return (a and b and a.cont == b.cont and QR.Dist(a, b)) or nil end
+
+local function ZoneStops(zone)
+  local stops, unknown = {}, 0
+  for _, s in ipairs(zone.subs) do
+    if not s.done then
+      local stop = SubStop(zone, s)
+      if stop then stops[#stops + 1] = stop else unknown = unknown + 1 end
+    end
+  end
+  return stops, unknown
+end
+
+-- Too dangerous for your level? (its level range starts well above you)
+local function TooHigh(zone, level)
+  local zi = QR.levelZones and QR.levelZones[zone.name]
+  if not zi then
+    for name, z in pairs(QR.levelZones or {}) do if Low(name) == zone.low then zi = z break end end
+  end
+  return zi and level and zi[1] > level + QR.legacyRules.tooHigh or false
+end
+
+-- The zone to explore next: yours if it has subzones left, otherwise the nearest one on your
+-- continent that isn't far above your level. Returns zone, its stops, how many have no position.
+function QR.ExploreTarget(st, wanted)
+  local d = QR.LegacyData()
+  if not d then return nil end
+  local p = st and st.player
+  if wanted then
+    local z = d.explore.zones[Low(wanted)]
+    if z and not z.done then
+      local stops, unknown = ZoneStops(z)
+      if #stops > 0 or unknown > 0 then return z, stops, unknown end
+    end
+  end
+  local here = p and p.mapID and d.explore.zones[Low(QR.MapName and QR.MapName(p.mapID))]
+  if here and not here.done then
+    local stops, unknown = ZoneStops(here)
+    if #stops > 0 then return here, stops, unknown end
+  end
+  local best, bestStops, bestUnknown, bestD
+  for _, z in ipairs(d.explore.list) do
+    if not z.done and z ~= here and not TooHigh(z, st and st.level) then
+      local stops, unknown = ZoneStops(z)
+      local nearest
+      for _, s in ipairs(stops) do
+        local dd = Dist(p, s)
+        if dd and (not nearest or dd < nearest) then nearest = dd end
+      end
+      if nearest and (not bestD or nearest < bestD) then best, bestStops, bestUnknown, bestD = z, stops, unknown, nearest end
+    end
+  end
+  return best, bestStops, bestUnknown
+end
+
+-- Shortest walk through the stops from where you are: nearest first, then untangled (2-opt).
+local function Order(stops, from)
+  local left, path, at = {}, {}, from
+  for i, s in ipairs(stops) do left[i] = s end
+  while #left > 0 do
+    local bi, bd = 1, math.huge
+    for i, s in ipairs(left) do
+      local dd = (at and at.x and Dist(at, s)) or 0
+      if dd < bd then bi, bd = i, dd end
+    end
+    at = table.remove(left, bi)
+    path[#path + 1] = at
+  end
+  local function D(a, b) return (a and b and Dist(a, b)) or 0 end
+  local improved, guard = true, 0
+  while improved and guard < 20 do
+    improved, guard = false, guard + 1
+    for i = 1, #path - 1 do
+      for j = i + 1, #path do
+        local a = (i == 1) and from or path[i - 1]
+        local b, c, e = path[i], path[j], path[j + 1]
+        local before = (a and a.x and D(a, b) or 0) + (e and D(c, e) or 0)
+        local after = (a and a.x and D(a, c) or 0) + (e and D(b, e) or 0)
+        if after + 1 < before then
+          local k, l = i, j
+          while k < l do path[k], path[l] = path[l], path[k]; k, l = k + 1, l - 1 end
+          improved = true
+        end
+      end
+    end
+  end
+  return path
+end
+
+------------------------------------------------------------------------------------------
+-- The Explore route style
+------------------------------------------------------------------------------------------
+
+local function RunDB()
+  QuestRouteCharDB = QuestRouteCharDB or {}
+  return QuestRouteCharDB
+end
+function QR.ExploreRun() return RunDB().exploreRun end
+function QR.SetExploreRun(v) RunDB().exploreRun = v end
+
+-- Replaces the stops with the way through the zone's undiscovered subzones. Your questing route
+-- waits in r.questStops. Returns true when it applied.
+function QR.ApplyExploreRoute(r, st)
+  if (QR.Opt and QR.Opt("routeStyle")) ~= "explore" then return false end
+  local run = RunDB().exploreRun or {}
+  RunDB().exploreRun = run
+  local zone, stops, unknown = QR.ExploreTarget(st, run.zone)
+  if run.zone and (not zone or zone.low ~= Low(run.zone)) then run.zone = nil end -- that one's done
+  local held = 0
+  for _, s in ipairs(r.stops or {}) do if not s.kind then held = held + 1 end end
+  r.questStops = r.stops
+  r.stops = zone and Order(stops or {}, st and st.player) or {}
+  -- what's after this zone
+  local nextZone
+  if zone then
+    local saved = zone.done
+    zone.done = true -- (just to look past it)
+    local okN, nz = pcall(QR.ExploreTarget, { player = r.stops[#r.stops] or (st and st.player), level = st and st.level })
+    zone.done = saved
+    nextZone = okN and nz or nil
+  end
+  local d = QR.LegacyData()
+  r.exploreRun = { zone = zone and zone.name, left = zone and zone.left or 0, total = zone and #zone.subs or 0,
+    unknown = unknown or 0, next = nextZone and nextZone.name, prev = run.prev, held = held,
+    zonesDone = d and d.explore.done or 0, zonesTotal = d and d.explore.total or 0 }
+  return true
+end
+
+------------------------------------------------------------------------------------------
+-- Exploring while questing: subzones that are nearly on the way join the route
+------------------------------------------------------------------------------------------
+
+function QR.ExploreOnTheWayOn()
+  return QuestRouteCharDB and QuestRouteCharDB.exploreOnTheWay and true or false
+end
+function QR.SetExploreOnTheWay(on)
+  RunDB().exploreOnTheWay = on and true or nil
+  if QR.ClearRouteCache then QR.ClearRouteCache() end
+  if QR.Refresh then QR.Refresh() end
+end
+
+-- Inserts on-the-way subzones into r.stops (cheapest place, small detours only). Returns the count.
+function QR.ApplyExploreOnTheWay(r, st)
+  if not QR.ExploreOnTheWayOn() then return 0 end
+  local d = QR.LegacyData()
+  local p = st and st.player
+  if not (d and p and p.x) then return 0 end
+  -- zones you're in or the route passes through
+  local zones = {}
+  local function addZone(ui)
+    local z = ui and d.explore.zones[Low(QR.MapName and QR.MapName(ui))]
+    if z and not z.done then zones[z.low] = z end
+  end
+  addZone(p.mapID)
+  for i = 1, math.min(#(r.stops or {}), 6) do addZone(r.stops[i].uiMap) end
+  local cands = {}
+  for _, z in pairs(zones) do
+    local stops = ZoneStops(z)
+    for _, s in ipairs(stops) do s.onTheWay = true; cands[#cands + 1] = s end
+  end
+  local rules, added = QR.legacyRules, 0
+  local path = r.stops or {}
+  while added < rules.onTheWayMax and #cands > 0 do
+    local bestC, bestI, bestCost
+    for ci, c in ipairs(cands) do
+      for i = 1, #path + 1 do
+        local a = (i == 1) and p or path[i - 1]
+        local b = path[i]
+        local ac = Dist(a, c)
+        if ac then
+          local cost
+          if b then
+            local cb, ab = Dist(c, b), Dist(a, b)
+            cost = cb and ab and (ac + cb - ab) or nil
+          else
+            cost = ac -- after the last stop
+          end
+          if cost and (not bestCost or cost < bestCost) then bestC, bestI, bestCost = ci, i, cost end
+        end
+      end
+    end
+    if not bestCost or bestCost > rules.onTheWay then break end
+    table.insert(path, bestI, table.remove(cands, bestC))
+    added = added + 1
+  end
+  r.stops = path
+  r.exploreOnTheWay = added
+  return added
+end
+
+------------------------------------------------------------------------------------------
+-- Spelunker and class levels
+------------------------------------------------------------------------------------------
+
+local function Bare(name) return (Low(name):gsub("^the ", "")) end
+
+-- The Spelunker challenge a dungeon still counts for ("Novice Spelunker"), or nil.
+function QR.SpelunkerNeed(dungeonName)
+  local d = QR.LegacyData()
+  if not (d and dungeonName) then return nil end
+  local want = Bare(dungeonName)
+  for _, t in ipairs(d.spelunker.tiers) do
+    if not t.done then
+      for _, n in ipairs(t.left) do
+        for part in (n .. " or "):gmatch("(.-) or ") do
+          if Bare(part) == want then return t.name end
+        end
+      end
+    end
+  end
+  return nil
+end
+
+-- The class challenge a level earns ("Novice Shaman"), or nil.
+function QR.LegacyLevelPoint(level)
+  local d = QR.LegacyData()
+  local t = d and d.classTiers[level]
+  return (t and not t.done) and t.name or nil
+end

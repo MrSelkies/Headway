@@ -178,13 +178,17 @@ local function Choose(kind, arg, result)
   elseif kind == "dungeon" then
     QR.ShowDungeonPicker(result, true) -- you pick the dungeon; that starts the run
     return
+  elseif kind == "explore" then
+    QR.SetOpt("budget", 0)
+    QR.SetRouteStyle("explore", nil, true)
   end
   if QR.budgetButton and QR.BudgetLabel then QR.budgetButton:SetText(QR.BudgetLabel()) end
   if QR.styleButton and QR.styleButton.Update then QR.styleButton.Update() end
   if QR.ClearRouteCache then QR.ClearRouteCache() end
   if QR.Refresh then QR.Refresh() end
   local p = QR.last and Summarize(QR.last)
-  local names = { efficient = "Standard leveling", chill = "Chill questing", group = "Group questing", short = (arg or 45) .. "-minute session" }
+  local names = { efficient = "Standard leveling", chill = "Chill questing", group = "Group questing", short = (arg or 45) .. "-minute session",
+    explore = "Exploring" }
   if QR.ShowToast then QR.ShowToast(names[kind] or "Session set", p and (Stats(p):gsub("\n", "  -  ")) or "", "check", QR.Theme.gold, "stop") end
 end
 
@@ -298,6 +302,16 @@ function QR.ShowSessionPicker(result)
     choices[#choices + 1] = { kind = "dungeon", icon = "dungeon", title = "Dungeon Run",
       desc = "Pick a dungeon and the route leads you there: its quests to pick up, then the entrance. Recommended: " .. d.name .. ".",
       stats = "" }
+  end
+  -- Legacy: exploring (Explorer). Where you'd go, and how far along you are.
+  local L = QR.LegacyData and QR.LegacyData()
+  if L and not L.explore.pointDone then
+    local zone, stops = nil, nil
+    if QR.ExploreTarget then zone, stops = QR.ExploreTarget(st) end
+    local where = zone and (zone.name .. ": " .. zone.left .. (zone.left == 1 and " subzone" or " subzones") .. " to discover") or "nothing in reach right now"
+    choices[#choices + 1] = { kind = "explore", icon = "explore", title = "Legacy: Explore",
+      desc = "Toward the Explorer point: the shortest way through subzones you haven't discovered. " .. where .. ".",
+      stats = L.explore.done .. " of " .. L.explore.total .. "\nzones done" }
   end
   choices[#choices + 1] = { kind = "short", icon = "clock", title = "Short on time?", desc = "Keeps the stops worth the most XP per minute.", chips = { 30, 45, 60 } }
 
@@ -460,7 +474,8 @@ function QR.ShowDungeonPicker(result, fromSession)
     QR.SetIcon(c.icon, "dungeon")
     local r = RATING[d.level]
     c.title:SetText(d.name .. "|cff9a9484  " .. d.minL .. "-" .. d.maxL .. "|r" ..
-      ((rec and d == rec) and "  |cff7fd97fRecommended|r" or ""))
+      ((rec and d == rec) and "  |cff7fd97fRecommended|r" or "") ..
+      ((QR.SpelunkerNeed and QR.SpelunkerNeed(d.name)) and ("  |cffffd100Legacy: " .. QR.SpelunkerNeed(d.name) .. "|r") or ""))
     local why = {}
     for k, reason in ipairs(d.reasons or {}) do
       if k > 3 then break end

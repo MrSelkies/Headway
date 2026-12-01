@@ -120,7 +120,8 @@ local function StopRows(rows, s, prefix, withTravel, verdict, bind)
   local names = {}
   if s.kind then
     names[1] = (s.kind == "trainer" and "Class trainer") or (s.kind == "repair" and "Repair") or (s.kind == "vendor" and "Sell junk")
-      or (s.kind == "ah" and "Auction house") or (s.kind == "dungeon" and ((s.label or "Dungeon") .. " entrance")) or s.kind
+      or (s.kind == "ah" and "Auction house") or (s.kind == "dungeon" and ((s.label or "Dungeon") .. " entrance"))
+      or (s.kind == "explore" and ("explore " .. (s.label or "subzone"))) or s.kind
   else
     for _, it in ipairs(s.items or {}) do
       local q = it.q
@@ -135,7 +136,9 @@ local function StopRows(rows, s, prefix, withTravel, verdict, bind)
   rows[#rows + 1] = { text = head, pin = pin, kind = "stop", num = num, title = Where(zone, s.zx, s.zy), right = right,
     highlight = num == 1, stop = s, brief = brief }
   if s.ding then
+    local lp = QR.LegacyLevelPoint and QR.LegacyLevelPoint(s.ding)
     rows[#rows + 1] = { kind = "note", icon = "trend", text = "   " .. C(GREEN, "Level " .. s.ding .. " around here") ..
+      (lp and C(GOLD, "  - Legacy point: " .. lp) or "") ..
       (s.dingTrainFar and C(GREY, "  - new spells: visit your trainer next time you're in town") or "") }
   end
   if withTravel then
@@ -160,6 +163,11 @@ local function StopRows(rows, s, prefix, withTravel, verdict, bind)
     for _, e in ipairs(verdict and verdict.gearSlots or {}) do need[#need + 1] = e end
     rows[#rows + 1] = { text = "   " .. C(GOLD, "AUCTION HOUSE") .. (s.label and ("  > " .. s.label) or ""), kind = "item", icon = "ah" }
     if #need > 0 then rows[#rows + 1] = { text = "   Buy greens for: " .. table.concat(need, ", "), kind = "note" } end
+    return
+  end
+  if s.kind == "explore" then
+    rows[#rows + 1] = { text = "   " .. C(GOLD, "EXPLORE") .. "  > " .. (s.label or "?") ..
+      C(GREY, "  - walk in to reveal it" .. (s.onTheWay and " (on the way: Legacy Explorer)" or "")), kind = "item", icon = "explore" }
     return
   end
   if s.kind == "dungeon" then
@@ -396,8 +404,25 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   local nStops = #r.stops
   local done = QR.session and QR.session.stopsDone or 0
   local run = r.dungeonRun
+  local xrun = r.exploreRun
   local stopsText = (nStops == 0 and "nothing routable" or (nStops .. (nStops == 1 and " stop" or " stops") .. (done > 0 and " to go" or "")))
-  if run then
+  if xrun then
+    CardOpen(rows, "route", "Explore: " .. (xrun.zone or "done"), C(GOLD, "EXPLORE: " .. (xrun.zone or "ALL DONE"):upper()),
+      xrun.zone and (xrun.left .. " of " .. xrun.total .. " subzones left") or "nothing left to explore")
+    if xrun.zone then
+      rows[#rows + 1] = { kind = "note", icon = "explore", text = "   " .. "Walk into each subzone to reveal it on your map." ..
+        C(GREY, "  Explorer: " .. xrun.zonesDone .. " of " .. xrun.zonesTotal .. " zones done.") }
+      if (xrun.unknown or 0) > 0 then
+        rows[#rows + 1] = { kind = "note", icon = "dot", text = "   " .. C(GREY, xrun.unknown .. (xrun.unknown == 1 and " subzone has" or " subzones have") ..
+          " no known spot yet: Headway learns it when you walk in, so look around the zone's edges.") }
+      end
+      if xrun.next then
+        rows[#rows + 1] = { kind = "note", icon = "next", text = "   " .. C(GREY, "After this: ") .. xrun.next }
+      end
+    else
+      add("   " .. C(GREEN, "Every zone you can safely reach at your level is explored. Come back as you level."))
+    end
+  elseif run then
     -- The route you're following is the run: it gets the route's card (numbers, arrow, focus).
     CardOpen(rows, "route", "Dungeon Run: " .. run.name, C(GOLD, "DUNGEON RUN: " .. run.name:upper()), stopsText)
     rows[#rows + 1] = { kind = "note", icon = "dungeon", text = "   " .. (run.entered
@@ -439,16 +464,24 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
       text = nskip .. " skipped this session  " .. C(GOLD, "- click to bring them back") }
   end
 
-  -- On a Dungeon Run, your questing route waits in its own card, with a button to switch back.
-  if run then
+  -- On a Dungeon Run (or exploring), your questing route waits in its own card, with a button to switch back.
+  if run or xrun then
     local qs = r.questStops or {}
-    local back = QR.styleNames[run.prev] or "Standard"
+    local back = QR.styleNames[(run or xrun).prev] or "Standard"
     CardOpen(rows, "questroute", "Quest route", C(GOLD, "QUEST ROUTE") .. "  " .. C(GREY, "waiting"),
       #qs .. (#qs == 1 and " stop" or " stops") .. " waiting")
-    rows[#rows].button = { text = "Switch", onClick = function() if QR.EndDungeonRun then QR.EndDungeonRun("cancel") end end,
-      tip = "End the Dungeon Run and go back to " .. back .. " questing." }
-    rows[#rows + 1] = { kind = "note", icon = "clock", text = "   " .. C(GREY, "Your " .. back ..
-      " route, waiting until you've been in and come back out. Switch to follow it now.") }
+    if xrun then
+      local prevStyle = xrun.prev or "efficient"
+      rows[#rows].button = { text = "Switch", onClick = function() QR.SetRouteStyle(prevStyle) end,
+        tip = "Stop exploring and go back to " .. back .. " questing." }
+      rows[#rows + 1] = { kind = "note", icon = "clock", text = "   " .. C(GREY, "Your " .. back ..
+        " route, waiting while you explore. Switch to follow it now.") }
+    else
+      rows[#rows].button = { text = "Switch", onClick = function() if QR.EndDungeonRun then QR.EndDungeonRun("cancel") end end,
+        tip = "End the Dungeon Run and go back to " .. back .. " questing." }
+      rows[#rows + 1] = { kind = "note", icon = "clock", text = "   " .. C(GREY, "Your " .. back ..
+        " route, waiting until you've been in and come back out. Switch to follow it now.") }
+    end
     local shown = 0
     for _, s in ipairs(qs) do
       if shown >= 5 then break end
@@ -519,6 +552,61 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     elseif z.upcoming then
       add("   " .. C(GREY, "Coming up at level " .. z.upcomingAt .. ": ") .. z.upcoming.name ..
         C(GREY, " (" .. z.upcoming.min .. "-" .. z.upcoming.max .. ")"))
+    end
+  end
+
+  -- Legacy: what's left of the challenges Headway can route, with one-click switches
+  local L = QR.LegacyData and QR.LegacyData()
+  if L then
+    local ex = L.explore
+    CardOpen(rows, "legacy", "Legacy", C(GOLD, "LEGACY") .. "  " .. C(GREY, "challenges Headway can route"),
+      "Explorer " .. ex.done .. "/" .. ex.total .. " zones")
+    local parts = {}
+    for _, c in ipairs(ex.byCont) do parts[#parts + 1] = c.name .. " " .. c.done .. "/" .. c.total end
+    rows[#rows + 1] = { kind = "note", icon = "explore", text = "   " .. C(GOLD, "Explorer: ") .. ex.done .. " of " .. ex.total ..
+      " zones explored" .. C(GREY, "  (" .. table.concat(parts, ", ") .. ")") }
+    local here = st.player and st.player.mapID and ex.zones[(QR.MapName(st.player.mapID) or ""):lower()]
+    if here and not here.done and here.left > 0 then
+      local names = {}
+      for _, sz in ipairs(here.subs) do if not sz.done and #names < 3 then names[#names + 1] = sz.name end end
+      local exploring = (QR.Opt and QR.Opt("routeStyle")) == "explore"
+      rows[#rows + 1] = { kind = "note", icon = "zone",
+        onClick = not exploring and function() QR.SetRouteStyle("explore", here.name) end or nil,
+        tip = not exploring and { "Explore " .. here.name, "Click: route through its undiscovered subzones (your questing route waits)" } or nil,
+        text = "     " .. here.name .. ": " .. here.left .. (here.left == 1 and " subzone" or " subzones") .. " left" ..
+          C(GREY, " (" .. table.concat(names, ", ") .. (here.left > #names and ", ..." or "") .. ")") ..
+          (exploring and "" or C(GOLD, "  - click to explore")) }
+    end
+    if (QR.Opt and QR.Opt("routeStyle")) ~= "explore" then
+      local on = QR.ExploreOnTheWayOn and QR.ExploreOnTheWayOn()
+      rows[#rows + 1] = { kind = "note", icon = on and "check" or "dot",
+        onClick = function() QR.SetExploreOnTheWay(not on) end,
+        tip = { "Explore while questing", "Undiscovered subzones that are a short detour from your route go on it (up to " ..
+          QR.legacyRules.onTheWayMax .. ")." },
+        text = "     Explore while questing: " .. (on and (C(GREEN, "on") .. C(GREY, ((r.exploreOnTheWay or 0) > 0 and
+          ("  (" .. r.exploreOnTheWay .. " on this route)") or "  (none close enough right now)") .. "  - click to turn off"))
+          or (C(GREY, "off") .. C(GOLD, "  - click to turn on"))) }
+    end
+    for _, t in ipairs(L.spelunker.tiers) do
+      if not t.done then
+        rows[#rows + 1] = { kind = "note", icon = "dungeon",
+          onClick = function() if QR.ShowDungeonPicker then QR.ShowDungeonPicker(QR.last) end end,
+          tip = { t.name, "Click: pick a dungeon for a Dungeon Run (ones you still need are marked)" },
+          text = "   " .. C(GOLD, t.name .. ": ") .. (t.total - #t.left) .. " of " .. t.total ..
+            C(GREY, "  - left: " .. table.concat(t.left, ", ")) }
+        break
+      end
+    end
+    for _, lvl in ipairs({ 25, 45, 60 }) do
+      local ct = L.classTiers[lvl]
+      if ct and not ct.done then
+        rows[#rows + 1] = { kind = "note", icon = "trend", text = "   " .. C(GOLD, ct.name .. ": ") .. "reach level " .. lvl ..
+          C(GREY, st.level < lvl and ("  (" .. (lvl - st.level) .. " to go)") or "") }
+        break
+      end
+    end
+    if L.valthalak and not L.valthalak.done and (st.level or 0) >= 55 then
+      add("   " .. C(GOLD, "Lord Valthalak Laid to Rest: ") .. C(GREY, "the questline from An Earnest Proposition (level 60 dungeons)"))
     end
   end
 
@@ -827,6 +915,12 @@ function QR.Compute()
     local ok, applied = pcall(QR.ApplyDungeonRun, r, st, dungeons)
     inRun = ok and applied or false
   end
+  -- Exploring (Legacy: Explorer) replaces them with the way through a zone's undiscovered subzones.
+  if not inRun and QR.ApplyExploreRoute then
+    local ok, applied = pcall(QR.ApplyExploreRoute, r, st)
+    inRun = ok and applied or false
+  end
+  if not inRun and QR.ApplyExploreOnTheWay then pcall(QR.ApplyExploreOnTheWay, r, st) end
   if not inRun and verdict.ah and verdict.ah.x and not (QR.IsSkippedKind and QR.IsSkippedKind("ah")) then
     local ah = verdict.ah
     table.insert(r.stops, 1, {

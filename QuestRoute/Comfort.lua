@@ -97,10 +97,11 @@ local function BuildHints()
           elseif q.bucket == "pickup" then h.pickups[#h.pickups + 1] = q.title end
         end
       end
-      if s.kind and s.label then
+      if s.kind and s.label and s.kind ~= "explore" then
         local h = H(s.label)
         local word = (s.kind == "trainer" and "train here") or (s.kind == "repair" and "repair here")
           or (s.kind == "vendor" and "sell junk here") or (s.kind == "ah" and "auction house stop")
+          or (s.kind == "explore" and "explore it")
           or (s.kind == "dungeon" and "dungeon entrance") or s.kind
         h.extra[#h.extra + 1] = word
         if numbered and not h.stop then h.stop = i end
@@ -171,7 +172,8 @@ function QR.TownErrands(p)
         elseif it.q.bucket == "pickup" then pickups = pickups + 1 end
       end
       if s.kind then services[#services + 1] = (s.kind == "trainer" and "trainer") or (s.kind == "ah" and "auction house")
-        or (s.kind == "vendor" and "vendor") or (s.kind == "dungeon" and "dungeon entrance") or s.kind end
+        or (s.kind == "vendor" and "vendor") or (s.kind == "dungeon" and "dungeon entrance")
+        or (s.kind == "explore" and ("explore " .. (s.label or "a subzone"))) or s.kind end
       time = time + (QR.StopWorkTime and QR.StopWorkTime(s) or 30) + ((s.travel and s.travel.mode == "walk" and s.travel.time) or 30)
     end
   end

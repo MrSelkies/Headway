@@ -1071,6 +1071,9 @@ function QR.QuestingStyle()
   if style == "dungeon" then
     local run = QuestRouteCharDB and QuestRouteCharDB.dungeonRun
     style = (run and run.prev ~= "dungeon" and run.prev) or "efficient"
+  elseif style == "explore" then
+    local run = QuestRouteCharDB and QuestRouteCharDB.exploreRun
+    style = (run and run.prev and run.prev ~= "explore" and run.prev ~= "dungeon" and run.prev) or "efficient"
   end
   return style
 end
