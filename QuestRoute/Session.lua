@@ -38,6 +38,62 @@ function QR.PreviewRoute(style, budget)
   return Summarize(res)
 end
 
+-- The same, worked out in the background: a little each frame (the same budget as the main
+-- window's refresh), so opening a menu never stalls the game. cb(summary) runs when it's done.
+-- The other style is only in effect inside its own slices; the main window's refresh waits.
+local pv = { queue = {}, cache = {} }
+local pvFrame = CreateFrame("Frame")
+pvFrame:Hide()
+local function PvKey(style, budget)
+  local st = QR.last and QR.last.st or {}
+  return style .. ":" .. (budget or 0) .. ":" .. (st.level or 0) .. ":" .. (st.xp or 0) .. ":" .. #(st.quests or {})
+end
+local function PvDone()
+  pvFrame:Hide()
+  QR.previewBusy = false
+  if QR.previewWantsRefresh then QR.previewWantsRefresh = false; if QR.Refresh then QR.Refresh() end end
+end
+pvFrame:SetScript("OnUpdate", function()
+  if QR.ComputeRunning and QR.ComputeRunning() then return end -- let the window's own refresh finish first
+  local job = pv.job
+  if not job then
+    job = table.remove(pv.queue, 1)
+    if not job then PvDone() return end
+    local hit = pv.cache[job.key]
+    if hit and (GetTime() - hit.t) < 30 then job.cb(hit.sum) return end
+    job.co = coroutine.create(QR.Compute)
+    pv.job = job
+    if QR.ClearRouteCache then QR.ClearRouteCache() end
+  end
+  QuestRouteDB = QuestRouteDB or {}
+  QuestRouteDB.opts = QuestRouteDB.opts or {}
+  local o = QuestRouteDB.opts
+  local s0, b0 = o.routeStyle, o.budget
+  o.routeStyle, o.budget = job.style, job.budget or 0
+  QR.sliceStart = debugprofilestop()
+  QR.inSlice = true
+  local ok, res = coroutine.resume(job.co)
+  QR.inSlice = false
+  o.routeStyle, o.budget = s0, b0
+  if coroutine.status(job.co) == "dead" then
+    pv.job = nil
+    if QR.ClearRouteCache then QR.ClearRouteCache() end
+    local sum = (ok and res and res.route) and Summarize(res) or nil
+    pv.cache[job.key] = { sum = sum, t = GetTime() }
+    pcall(job.cb, sum)
+  end
+end)
+
+function QR.PreviewRouteAsync(style, budget, cb)
+  local key = PvKey(style, budget)
+  local hit = pv.cache[key]
+  if hit and (GetTime() - hit.t) < 30 then cb(hit.sum) return end
+  if not (coroutine and coroutine.create and debugprofilestop) then cb(QR.PreviewRoute(style, budget)) return end
+  pv.queue[#pv.queue + 1] = { style = style, budget = budget, cb = cb, key = key }
+  QR.previewBusy = true
+  pvFrame:Show()
+end
+
 -- Where `xp` more experience takes you, as a level with a fraction (18.73 -> 19.31).
 local function LevelAfter(xp)
   local st = QR.last and QR.last.st or {}
@@ -165,6 +221,7 @@ local dlg
 local cards = {}
 
 local function Choose(kind, arg, result)
+  pv.queue = {} -- previews still waiting aren't needed now
   QuestRouteDB = QuestRouteDB or {}
   QuestRouteDB.lastSession = kind
   if dlg then dlg:Hide() end
@@ -181,12 +238,17 @@ local function Choose(kind, arg, result)
   elseif kind == "explore" then
     QR.ShowExplorePicker(result, true) -- you pick the zone; that starts exploring
     return
+  elseif kind == "questing" then
+    QR.ShowQuestingPicker(result, true) -- you pick the style
+    return
   end
   if QR.budgetButton and QR.BudgetLabel then QR.budgetButton:SetText(QR.BudgetLabel()) end
   if QR.styleButton and QR.styleButton.Update then QR.styleButton.Update() end
   if QR.ClearRouteCache then QR.ClearRouteCache() end
   if QR.Refresh then QR.Refresh() end
-  local p = QR.last and Summarize(QR.last)
+  -- (the window may still be finishing a preview: use that preview's numbers when there is one)
+  local cached = pv.cache[PvKey(kind == "short" and "efficient" or kind, kind == "short" and (arg or 45) or 0)]
+  local p = (cached and cached.sum) or (QR.last and Summarize(QR.last))
   local names = { efficient = "Standard leveling", chill = "Chill questing", group = "Group questing", short = (arg or 45) .. "-minute session",
     explore = "Exploring", legacy = "Legacy leveling" }
   if QR.ShowToast then QR.ShowToast(names[kind] or "Session set", p and (Stats(p):gsub("\n", "  -  ")) or "", "check", QR.Theme.gold, "stop") end
@@ -204,6 +266,7 @@ local function Card(parent, i, pool)
   c.icon:SetSize(26, 26); c.icon:SetPoint("LEFT", 12, 0)
   c.title = c:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   c.title:SetPoint("TOPLEFT", 50, -9); c.title:SetJustifyH("LEFT")
+  if c.title.SetWordWrap then c.title:SetWordWrap(true) end
   c.desc = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   c.desc:SetPoint("TOPLEFT", c.title, "BOTTOMLEFT", 0, -3); c.desc:SetJustifyH("LEFT")
   c.desc:SetWidth(230)
@@ -286,17 +349,16 @@ function QR.ShowSessionPicker(result)
   dlg.ask:SetText("What kind of session?")
   y = y - 22
 
-  -- the choices, with live previews
+  -- The choices. No route previews here (they'd stall the game): the questing styles, with their
+  -- previews worked out in the background, are one click further in.
   local cur = (QR.Opt and QR.Opt("routeStyle")) or "efficient"
-  local pEff = (cur == "efficient" and (QR.Opt("budget") or 0) == 0) and Summarize(result) or QR.PreviewRoute("efficient", 0)
-  local pChill = QR.PreviewRoute("chill", 0)
-  local pGroup = QR.PreviewRoute("group", 0)
   local d = DungeonPick(result)
+  local styleNow = ({ efficient = "Standard", chill = "Chill", group = "Group", legacy = "Legacy leveling" })[cur]
   local choices = {
-    { kind = "efficient", icon = "trend", title = "Standard leveling", tag = "Recommended",
-      desc = "The most XP for your time.", stats = Stats(pEff) },
-    { kind = "chill", icon = "star", title = "Chill questing", desc = "No long grinds or hard quests.", stats = Stats(pChill) },
-    { kind = "group", icon = "party", title = "Group questing", desc = "Playing with friends: elite quests go on the route.", stats = Stats(pGroup) },
+    { kind = "questing", icon = "trend", title = "Questing", tag = "Recommended",
+      desc = "Level up with quests: Standard (the most XP for your time), Chill, Group" ..
+        ((QR.LegacyData and QR.LegacyData()) and ", or Legacy leveling" or "") .. ". Pick one next.",
+      stats = styleNow and (GREYC .. "now:|r\n" .. styleNow) or "" },
   }
   if d then
     choices[#choices + 1] = { kind = "dungeon", icon = "dungeon", title = "Dungeon Run",
@@ -305,22 +367,18 @@ function QR.ShowSessionPicker(result)
   end
   -- Legacy: exploring (Explorer). Where you'd go, and how far along you are.
   local L = QR.LegacyData and QR.LegacyData()
-  if L then
-    choices[#choices + 1] = { kind = "legacy", icon = "star", title = "Legacy leveling",
-      desc = "Standard questing that also works toward Legacy points: quests in subzones you haven't discovered go first, nearby subzones join the route, and Spelunker dungeons rank higher.",
-      stats = Stats(QR.PreviewRoute("legacy", 0)) }
-  end
   if L and not L.explore.pointDone then
-    local zone, stops = nil, nil
-    if QR.ExploreTarget then zone, stops = QR.ExploreTarget(st) end
-    local where = zone and (zone.name .. ": " .. zone.left .. (zone.left == 1 and " subzone" or " subzones") .. " to discover") or "nothing in reach right now"
+    local here = st.player and st.player.mapID and L.explore.zones[(QR.MapName(st.player.mapID) or ""):lower()]
+    local where = (here and not here.done and here.left > 0) and (here.name .. ": " .. here.left .. (here.left == 1 and " subzone" or " subzones") .. " left here")
+      or "pick a zone next"
     choices[#choices + 1] = { kind = "explore", icon = "explore", title = "Legacy: Explore",
       desc = "Toward the Explorer point: the shortest way through subzones you haven't discovered. " .. where .. ".",
       stats = L.explore.done .. " of " .. L.explore.total .. "\nzones done" }
   end
-  choices[#choices + 1] = { kind = "short", icon = "clock", title = "Short on time?", desc = "Keeps the stops worth the most XP per minute.", chips = { 30, 45, 60 } }
+  choices[#choices + 1] = { kind = "short", icon = "clock", title = "Short on time?", desc = "Standard, keeping the stops worth the most XP per minute.", chips = { 30, 45, 60 } }
 
   local last = QuestRouteDB and QuestRouteDB.lastSession
+  if last == "efficient" or last == "chill" or last == "group" or last == "legacy" then last = "questing" end
   for i, ch in ipairs(choices) do
     local c = Card(dlg, i)
     c:ClearAllPoints()
@@ -361,6 +419,7 @@ function QR.ShowSessionPicker(result)
     -- to fit it, so nothing overlaps or spills out.
     local rightW = ch.chips and (#ch.chips * 58 + 4) or (c.stats:GetStringWidth() or 0)
     c.desc:SetWidth(math.max(160, 484 - 50 - 12 - rightW - 16))
+    c.title:SetWidth(math.max(160, 484 - 50 - 12 - rightW - 16))
     local textH = (c.title:GetStringHeight() or 14) + 3 + (c.desc:GetStringHeight() or 12)
     local h = math.max(54, textH + 18)
     c:SetHeight(h)
@@ -495,6 +554,7 @@ function QR.ShowDungeonPicker(result, fromSession)
     c:SetScript("OnClick", function() QR.UISound("click"); ddlg:Hide(); QR.BeginDungeonRun(target) end)
     local rightW = c.stats:GetStringWidth() or 0
     c.desc:SetWidth(math.max(160, 484 - 50 - 12 - rightW - 16))
+    c.title:SetWidth(math.max(160, 484 - 50 - 12 - rightW - 16)) -- long titles (with tags) wrap instead of running off
     local h = math.max(54, (c.title:GetStringHeight() or 14) + 3 + (c.desc:GetStringHeight() or 12) + 18)
     c:SetHeight(h)
     c:Show()
@@ -630,6 +690,7 @@ function QR.ShowExplorePicker(result, fromSession)
     c:SetScript("OnClick", function() QR.UISound("click"); xdlg:Hide(); QR.BeginExplore(name) end)
     local rightW = c.stats:GetStringWidth() or 0
     c.desc:SetWidth(math.max(140, cw - 50 - 12 - rightW - 16))
+    c.title:SetWidth(math.max(140, cw - 50 - 12 - rightW - 16))
     local h = math.max(48, (c.title:GetStringHeight() or 14) + 3 + (c.desc:GetStringHeight() or 12) + 16)
     c:SetHeight(h)
     c:Show()
@@ -653,5 +714,112 @@ function QR.ShowExplorePicker(result, fromSession)
   xdlg:SetAlpha(0)
   xdlg:Show()
   if QR.FadeTo then QR.FadeTo(xdlg, 1, 0.25) else xdlg:SetAlpha(1) end
+  QR.UISound("open")
+end
+
+------------------------------------------------------------------------------------------
+-- Choosing how to quest: Standard, Chill, Group, Legacy leveling. Each shows a preview of its
+-- route, worked out in the background so the menu opens at once.
+------------------------------------------------------------------------------------------
+
+local qdlg
+local qcards = {}
+
+function QR.ShowQuestingPicker(result, fromSession)
+  result = result or QR.last or {}
+  local st = result.st or {}
+  local T = QR.Theme
+  if not qdlg then
+    qdlg = CreateFrame("Frame", "QuestRouteQuestingPicker", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    qdlg:SetWidth(516)
+    qdlg:SetPoint("TOP", UIParent, "TOP", 0, -120)
+    qdlg:SetFrameStrata("DIALOG")
+    qdlg:SetMovable(true); qdlg:EnableMouse(true); qdlg:RegisterForDrag("LeftButton")
+    qdlg:SetScript("OnDragStart", qdlg.StartMoving)
+    qdlg:SetScript("OnDragStop", qdlg.StopMovingOrSizing)
+    qdlg.icon = qdlg:CreateTexture(nil, "ARTWORK")
+    qdlg.icon:SetSize(30, 30); qdlg.icon:SetPoint("TOPLEFT", 14, -14)
+    qdlg.title = qdlg:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    qdlg.title:SetPoint("TOPLEFT", qdlg.icon, "TOPRIGHT", 10, -1); qdlg.title:SetJustifyH("LEFT")
+    qdlg.title:SetText("Questing: pick a style")
+    qdlg.sub = qdlg:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    qdlg.sub:SetPoint("TOPLEFT", qdlg.title, "BOTTOMLEFT", 0, -4); qdlg.sub:SetJustifyH("LEFT")
+    qdlg.sub:SetWidth(440)
+    if qdlg.sub.SetWordWrap then qdlg.sub:SetWordWrap(true) end
+    qdlg.close = QR.IconButton(qdlg, "close", "Not now", function() qdlg:Hide() end, 14)
+    qdlg.close:SetPoint("TOPRIGHT", -8, -8)
+    local function flat(label, fn)
+      local b = CreateFrame("Button", nil, qdlg, BackdropTemplateMixin and "BackdropTemplate" or nil)
+      b:SetSize(90, 20)
+      QR.SkinFlat(b, T.bar, T.cardBorder)
+      b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+      b.text:SetPoint("CENTER"); b.text:SetText(label)
+      b:SetScript("OnClick", fn)
+      return b
+    end
+    qdlg.later = flat("Not now", function() QR.UISound("click"); qdlg:Hide() end)
+    qdlg.back = flat("< Back", function(self) QR.UISound("click"); qdlg:Hide(); QR.ShowSessionPicker(self.result) end)
+    qdlg:SetScript("OnHide", function() pv.queue = {} end) -- closed: no need to finish the previews
+    tinsert(UISpecialFrames, "QuestRouteQuestingPicker")
+  end
+  QR.SkinFlat(qdlg, T.winBg, T.gold, 0.97)
+  QR.SetIcon(qdlg.icon, "trend")
+  qdlg.sub:SetText("Level " .. (st.level or "?") .. ". Each style plans the route differently; the numbers are a preview of " ..
+    "each one's route from where you are now.")
+
+  local cur = (QR.Opt and QR.Opt("routeStyle")) or "efficient"
+  local list = {
+    { kind = "efficient", icon = "trend", title = "Standard", tag = "Recommended", desc = "The most XP for your time." },
+    { kind = "chill", icon = "star", title = "Chill", desc = "No long grinds or hard quests, fewer pick-ups." },
+    { kind = "group", icon = "party", title = "Group", desc = "Playing with friends: elite quests go on the route, dungeons rank higher." },
+  }
+  if QR.LegacyData and QR.LegacyData() then
+    list[#list + 1] = { kind = "legacy", icon = "explore", title = "Legacy leveling",
+      desc = "Standard questing that also works toward Legacy points: quests in subzones you haven't discovered go first, nearby subzones join the route, and Spelunker dungeons rank higher." }
+  end
+
+  local y = -14 - 30 - 8 - math.max(12, qdlg.sub:GetStringHeight() or 24) - 10
+  for i, ch in ipairs(list) do
+    local c = Card(qdlg, i, qcards)
+    c:ClearAllPoints()
+    c:SetPoint("TOPLEFT", 16, y)
+    QR.SetIcon(c.icon, ch.icon)
+    c.title:SetText(ch.title .. (ch.tag and ("  |cff7fd97f" .. ch.tag .. "|r") or "") ..
+      ((ch.kind == cur) and (GREYC .. "  (now)|r") or ""))
+    c.desc:SetText(ch.desc)
+    c.stats:SetText(GREYC .. "working it out...|r")
+    local border = (ch.kind == cur) and T.gold or T.cardBorder
+    c:SetBackdropBorderColor(border[1], border[2], border[3], 1)
+    for _, chip in ipairs(c.chips) do chip:Hide() end
+    local kind = ch.kind
+    c:SetScript("OnClick", function() QR.UISound("click"); qdlg:Hide(); Choose(kind, nil, result) end)
+    local w = 484 - 50 - 12 - 110 - 16 -- room left of the preview numbers
+    c.desc:SetWidth(w); c.title:SetWidth(w)
+    local h = math.max(54, (c.title:GetStringHeight() or 14) + 3 + (c.desc:GetStringHeight() or 12) + 18)
+    c:SetHeight(h)
+    c:Show()
+    y = y - h - 6
+    -- the preview: this style's route, worked out in the background
+    local budget0 = (cur == kind) and (QR.Opt("budget") or 0) or 0
+    if cur == kind and budget0 == 0 and result.route then
+      c.stats:SetText(Stats(Summarize(result)))
+    else
+      QR.PreviewRouteAsync(kind, 0, function(sum)
+        if c:IsShown() and qdlg:IsShown() then c.stats:SetText(sum and Stats(sum) or (GREYC .. "no preview|r")) end
+      end)
+    end
+  end
+  for i = #list + 1, #qcards do qcards[i]:Hide() end
+  y = y - 6
+  qdlg.later:ClearAllPoints(); qdlg.later:SetPoint("TOPRIGHT", -16, y)
+  qdlg.back:ClearAllPoints(); qdlg.back:SetPoint("TOPLEFT", 16, y)
+  qdlg.back.result = result
+  if fromSession then qdlg.back:Show() else qdlg.back:Hide() end
+  qdlg:SetHeight(-y + 34)
+  local base = (QR.UIScale and QR.UIScale()) or 1
+  qdlg:SetScale(base * (QR.checkInScale or 1.3) * 0.85)
+  qdlg:SetAlpha(0)
+  qdlg:Show()
+  if QR.FadeTo then QR.FadeTo(qdlg, 1, 0.25) else qdlg:SetAlpha(1) end
   QR.UISound("open")
 end

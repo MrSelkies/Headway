@@ -517,8 +517,11 @@ local function Step()
 end
 slicer:SetScript("OnUpdate", Step)
 
+function QR.ComputeRunning() return computeCo ~= nil end
+
 Refresh = function()
   if not AnyShown() then return end
+  if QR.previewBusy then QR.previewWantsRefresh = true return end -- a session preview is working; right after it
   QR.lastRefreshTime = GetTime and GetTime() or 0
   local here = QR.PlayerPosition and QR.PlayerPosition()
   QR.lastRefreshPos = (here and here.x) and { cont = here.cont, x = here.x, y = here.y } or nil
