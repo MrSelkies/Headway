@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.2.1
+- **Take a hub's quests before you leave.** Quest givers within 200 yards of you (quests to pick up, quests ready to hand in) come first, before the route heads out to the field.
+- Turn-ins you can only make after finishing a quest get their own stop, so they no longer pull a hub's pick-ups to the end of the route. When nothing falls between the two visits, they're shown as one stop.
+- Fixed an "action blocked" error (Button:ClearAllPoints) when the main window updated during combat.
+
 ## 3.2.0
 **Smarter routes**
 - **Starting valleys have walls.** Valley of Trials, Coldridge Valley, Red Cloud Mesa, Deathknell, Northshire and Shadowglen are walked in and out through their exits: the route, the arrow ("via the Valley of Trials exit"), the map lines and the minimap trail follow the road instead of crossing the mountains. Exits are learned as you walk through them. Quest givers beside the road out count as on the way (A Peon's Burden on the way to Sen'jin).
