@@ -229,13 +229,52 @@ local function ZoneStops(zone)
   return stops, unknown
 end
 
--- Too dangerous for your level? (its level range starts well above you)
-local function TooHigh(zone, level)
+-- Zones with no questing range of their own (QR.levelZones covers the rest).
+local EXTRA_RANGES = { ["deadwind pass"] = { 50, 60 }, ["mount hyjal"] = { 60, 60 }, ["moonglade"] = { 1, 60 } }
+
+-- A zone's level range { min, max, faction } (or nil).
+local function RangeOf(zone)
   local zi = QR.levelZones and QR.levelZones[zone.name]
   if not zi then
     for name, z in pairs(QR.levelZones or {}) do if Low(name) == zone.low then zi = z break end end
   end
+  return zi or EXTRA_RANGES[zone.low]
+end
+
+-- Too dangerous for your level? (its level range starts well above you)
+local function TooHigh(zone, level)
+  local zi = RangeOf(zone)
   return zi and level and zi[1] > level + QR.legacyRules.tooHigh or false
+end
+
+-- Every zone with subzones left, for choosing where to explore: zones in your level range
+-- first, then the ones with the most left.
+function QR.ExploreZoneList(st)
+  local d = QR.LegacyData()
+  if not d then return {} end
+  local level = st and st.level or 1
+  local mine = (st and st.faction == "Alliance") and "A" or "H"
+  local hereLow = st and st.player and st.player.mapID and Low(QR.MapName and QR.MapName(st.player.mapID))
+  local out = {}
+  for _, z in ipairs(d.explore.list) do
+    if not z.done and z.left > 0 then
+      local zi = RangeOf(z)
+      local left = {}
+      for _, s in ipairs(z.subs) do if not s.done then left[#left + 1] = s.name end end
+      out[#out + 1] = { zone = z, name = z.name, cont = z.cont, left = z.left, total = #z.subs, names = left,
+        min = zi and zi[1], max = zi and zi[2],
+        inRange = zi ~= nil and zi[1] <= level + 2 and zi[2] >= level,
+        tooHigh = zi ~= nil and zi[1] > level + QR.legacyRules.tooHigh,
+        enemy = zi ~= nil and zi[3] ~= nil and zi[3] ~= mine,
+        here = z.low == hereLow }
+    end
+  end
+  table.sort(out, function(a, b)
+    if a.inRange ~= b.inRange then return a.inRange end
+    if a.left ~= b.left then return a.left > b.left end
+    return a.name < b.name
+  end)
+  return out
 end
 
 -- The zone to explore next: yours if it has subzones left, otherwise the nearest one on your

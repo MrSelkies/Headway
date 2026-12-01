@@ -179,8 +179,8 @@ local function Choose(kind, arg, result)
     QR.ShowDungeonPicker(result, true) -- you pick the dungeon; that starts the run
     return
   elseif kind == "explore" then
-    QR.SetOpt("budget", 0)
-    QR.SetRouteStyle("explore", nil, true)
+    QR.ShowExplorePicker(result, true) -- you pick the zone; that starts exploring
+    return
   end
   if QR.budgetButton and QR.BudgetLabel then QR.budgetButton:SetText(QR.BudgetLabel()) end
   if QR.styleButton and QR.styleButton.Update then QR.styleButton.Update() end
@@ -512,5 +512,139 @@ function QR.ShowDungeonPicker(result, fromSession)
   ddlg:SetAlpha(0)
   ddlg:Show()
   if QR.FadeTo then QR.FadeTo(ddlg, 1, 0.25) else ddlg:SetAlpha(1) end
+  QR.UISound("open")
+end
+
+------------------------------------------------------------------------------------------
+-- Choosing the zone to explore (Legacy: Explorer): every zone with subzones left, the ones in
+-- your level range first, then the most left to discover.
+------------------------------------------------------------------------------------------
+
+local xdlg
+local xcards = {}
+
+function QR.BeginExplore(zoneName)
+  QR.SetOpt("budget", 0)
+  QR.SetRouteStyle("explore", zoneName, true)
+  if QR.budgetButton and QR.BudgetLabel then QR.budgetButton:SetText(QR.BudgetLabel()) end
+  if QR.styleButton and QR.styleButton.Update then QR.styleButton.Update() end
+  if QR.ClearRouteCache then QR.ClearRouteCache() end
+  if QR.Refresh then QR.Refresh() end
+  local x = QR.last and QR.last.route and QR.last.route.exploreRun
+  if QR.ShowToast then
+    QR.ShowToast("Exploring " .. zoneName, x and (x.left .. " of " .. x.total .. " subzones to discover") or "", "zone", QR.Theme.gold, "stop")
+  end
+end
+
+function QR.ShowExplorePicker(result, fromSession)
+  result = result or QR.last or {}
+  local st = result.st or {}
+  local list = QR.ExploreZoneList and QR.ExploreZoneList(st) or {}
+  if #list == 0 then
+    print("|cff40ff40Headway:|r nothing left to explore" .. (QR.LegacyData and QR.LegacyData() and "." or " (no Legacy data from the game yet)."))
+    return
+  end
+  local T = QR.Theme
+  local W = 516
+  if not xdlg then
+    xdlg = CreateFrame("Frame", "QuestRouteExplorePicker", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    xdlg:SetWidth(W)
+    xdlg:SetPoint("TOP", UIParent, "TOP", 0, -100)
+    xdlg:SetFrameStrata("DIALOG")
+    xdlg:SetMovable(true); xdlg:EnableMouse(true); xdlg:RegisterForDrag("LeftButton")
+    xdlg:SetScript("OnDragStart", xdlg.StartMoving)
+    xdlg:SetScript("OnDragStop", xdlg.StopMovingOrSizing)
+    xdlg.icon = xdlg:CreateTexture(nil, "ARTWORK")
+    xdlg.icon:SetSize(30, 30); xdlg.icon:SetPoint("TOPLEFT", 14, -14)
+    xdlg.title = xdlg:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    xdlg.title:SetPoint("TOPLEFT", xdlg.icon, "TOPRIGHT", 10, -1); xdlg.title:SetJustifyH("LEFT")
+    xdlg.title:SetText("Explore: pick a zone")
+    xdlg.sub = xdlg:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    xdlg.sub:SetPoint("TOPLEFT", xdlg.title, "BOTTOMLEFT", 0, -4); xdlg.sub:SetJustifyH("LEFT")
+    xdlg.sub:SetWidth(440)
+    if xdlg.sub.SetWordWrap then xdlg.sub:SetWordWrap(true) end
+    xdlg.close = QR.IconButton(xdlg, "close", "Not now", function() xdlg:Hide() end, 14)
+    xdlg.close:SetPoint("TOPRIGHT", -8, -8)
+    xdlg.scroll = CreateFrame("ScrollFrame", "QuestRouteExploreScroll", xdlg, "UIPanelScrollFrameTemplate")
+    xdlg.child = CreateFrame("Frame", nil, xdlg.scroll)
+    xdlg.child:SetSize(W - 52, 10)
+    xdlg.scroll:SetScrollChild(xdlg.child)
+    xdlg.later = CreateFrame("Button", nil, xdlg, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    xdlg.later:SetSize(90, 20)
+    QR.SkinFlat(xdlg.later, T.bar, T.cardBorder)
+    xdlg.later.text = xdlg.later:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    xdlg.later.text:SetPoint("CENTER"); xdlg.later.text:SetText("Not now")
+    xdlg.later:SetScript("OnClick", function() QR.UISound("click"); xdlg:Hide() end)
+    xdlg.back = CreateFrame("Button", nil, xdlg, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    xdlg.back:SetSize(90, 20)
+    QR.SkinFlat(xdlg.back, T.bar, T.cardBorder)
+    xdlg.back.text = xdlg.back:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    xdlg.back.text:SetPoint("CENTER"); xdlg.back.text:SetText("< Back")
+    xdlg.back:SetScript("OnClick", function(self)
+      QR.UISound("click"); xdlg:Hide()
+      QR.ShowSessionPicker(self.result)
+    end)
+    tinsert(UISpecialFrames, "QuestRouteExplorePicker")
+  end
+  QR.SkinFlat(xdlg, T.winBg, T.gold, 0.97)
+  QR.SetIcon(xdlg.icon, "explore")
+  local L = QR.LegacyData and QR.LegacyData()
+  xdlg.sub:SetText("Level " .. (st.level or "?") .. ". Zones for your level first, then the most left to discover. " ..
+    "The route takes the shortest way through the one you pick; your questing route waits." ..
+    (L and ("  Explorer: " .. L.explore.done .. " of " .. L.explore.total .. " zones done.") or ""))
+
+  local top = -14 - 30 - 8 - math.max(12, xdlg.sub:GetStringHeight() or 24) - 10
+  local cw = W - 52
+  local y = 0
+  local shownRange = nil
+  for i, z in ipairs(list) do
+    local c = Card(xdlg.child, i, xcards)
+    c:SetWidth(cw)
+    c:ClearAllPoints()
+    -- a gap between the zones for your level and the rest
+    if shownRange == true and not z.inRange then y = y - 8 end
+    shownRange = z.inRange
+    c:SetPoint("TOPLEFT", 0, y)
+    QR.SetIcon(c.icon, "explore")
+    local tags = {}
+    if z.here then tags[#tags + 1] = "|cff7fd97fYou're here|r" end
+    if z.enemy then tags[#tags + 1] = "|cffff8040Enemy territory|r" end
+    if z.tooHigh then tags[#tags + 1] = "|cffff8040Well above your level|r" end
+    c.title:SetText(z.name .. (z.min and ("|cff9a9484  " .. (z.min == z.max and z.min or (z.min .. "-" .. z.max)) .. "|r") or "") ..
+      (#tags > 0 and ("  " .. table.concat(tags, "  ")) or ""))
+    local names = {}
+    for k = 1, math.min(3, #z.names) do names[k] = z.names[k] end
+    c.desc:SetText(z.cont .. ". Left: " .. table.concat(names, ", ") .. (#z.names > 3 and (" and " .. (#z.names - 3) .. " more") or "") .. ".")
+    c.stats:SetText((z.inRange and "|cffffd100" or "|cff9a9484") .. z.left .. " of " .. z.total .. "|r\n|cff9a9484left|r")
+    local border = z.here and T.gold or T.cardBorder
+    c:SetBackdropBorderColor(border[1], border[2], border[3], 1)
+    for _, chip in ipairs(c.chips) do chip:Hide() end
+    local name = z.name
+    c:SetScript("OnClick", function() QR.UISound("click"); xdlg:Hide(); QR.BeginExplore(name) end)
+    local rightW = c.stats:GetStringWidth() or 0
+    c.desc:SetWidth(math.max(140, cw - 50 - 12 - rightW - 16))
+    local h = math.max(48, (c.title:GetStringHeight() or 14) + 3 + (c.desc:GetStringHeight() or 12) + 16)
+    c:SetHeight(h)
+    c:Show()
+    y = y - h - 5
+  end
+  for i = #list + 1, #xcards do xcards[i]:Hide() end
+  xdlg.child:SetHeight(-y)
+  local viewH = math.min(-y, 430)
+  xdlg.scroll:ClearAllPoints()
+  xdlg.scroll:SetPoint("TOPLEFT", 16, top)
+  xdlg.scroll:SetSize(cw, viewH)
+  local by = top - viewH - 10
+  xdlg.later:ClearAllPoints(); xdlg.later:SetPoint("TOPRIGHT", -16, by)
+  xdlg.back:ClearAllPoints(); xdlg.back:SetPoint("TOPLEFT", 16, by)
+  xdlg.back.result = result
+  if fromSession then xdlg.back:Show() else xdlg.back:Hide() end
+  xdlg:SetHeight(-by + 34)
+  xdlg.scroll:SetVerticalScroll(0)
+  local base = (QR.UIScale and QR.UIScale()) or 1
+  xdlg:SetScale(base * (QR.checkInScale or 1.3) * 0.85)
+  xdlg:SetAlpha(0)
+  xdlg:Show()
+  if QR.FadeTo then QR.FadeTo(xdlg, 1, 0.25) else xdlg:SetAlpha(1) end
   QR.UISound("open")
 end

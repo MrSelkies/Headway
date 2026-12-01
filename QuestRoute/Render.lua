@@ -410,6 +410,8 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   if xrun then
     CardOpen(rows, "route", "Explore: " .. (xrun.zone or "done"), C(GOLD, "EXPLORE: " .. (xrun.zone or "ALL DONE"):upper()),
       xrun.zone and (xrun.left .. " of " .. xrun.total .. " subzones left") or "nothing left to explore")
+    rows[#rows].button = { text = "Change zone", onClick = function() if QR.ShowExplorePicker then QR.ShowExplorePicker(QR.last) end end,
+      tip = "Pick another zone to explore." }
     if xrun.zone then
       rows[#rows + 1] = { kind = "note", icon = "explore", text = "   " .. "Walk into each subzone to reveal it on your map." ..
         C(GREY, "  Explorer: " .. xrun.zonesDone .. " of " .. xrun.zonesTotal .. " zones done.") }
@@ -421,7 +423,7 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
         rows[#rows + 1] = { kind = "note", icon = "next", text = "   " .. C(GREY, "After this: ") .. xrun.next }
       end
     else
-      add("   " .. C(GREEN, "Every zone you can safely reach at your level is explored. Come back as you level."))
+      add("   " .. C(GREEN, "Every zone near your level is explored. Change zone to pick one further afield, or come back as you level."))
     end
   elseif run then
     -- The route you're following is the run: it gets the route's card (numbers, arrow, focus).

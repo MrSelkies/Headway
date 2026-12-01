@@ -476,7 +476,11 @@ function QR.SetRouteStyle(style, d, quiet)
       entrance = e and { uiMap = e.uiMap, zx = e.zx, zy = e.zy } or nil }
     QR.SetOpt("routeStyle", "dungeon")
   elseif style == "explore" then
-    -- d: the zone to explore (a name), or nil for where you are / the nearest
+    -- d: the zone to explore (a name). Without one (and not quiet), you choose from the list.
+    if type(d) ~= "string" and not quiet and QR.ShowExplorePicker then
+      QR.ShowExplorePicker(QR.last)
+      return false
+    end
     local prevRun = RunDB().exploreRun
     local prev = (cur ~= "explore" and cur ~= "dungeon" and cur) or (prevRun and prevRun.prev) or "efficient"
     RunDB().dungeonRun = nil
