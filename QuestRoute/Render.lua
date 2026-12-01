@@ -375,7 +375,7 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
 
   local nStops = #r.stops
   local done = QR.session and QR.session.stopsDone or 0
-  CardOpen(rows, "route", "Route", C(GOLD, "SUGGESTED ORDER"),
+  CardOpen(rows, "route", "Quest route", C(GOLD, "QUEST ROUTE"),
     (done > 0 and (done .. " done  -  ") or "") ..
     (nStops == 0 and "nothing routable" or (nStops .. (nStops == 1 and " stop" or " stops") .. (done > 0 and " to go" or ""))))
   if done > 0 and nStops > 0 then rows[#rows].progress = done / (done + nStops) end
