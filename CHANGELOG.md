@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.0.0
+**A new name: Headway**
+- Quest Route is now **Headway**, since it does a lot more than plan routes. Open it with `/headway` or `/hw`. `/qr` still works, and your settings and progress carry over.
+
+**Knows your class**
+- **Talent suggestions for every class.** A panel beside your talent window shows the next pick from a leveling build made from several Forever guides (Icy Veins, Method, Mobalytics creators), plus what other guides take instead. Choose another build from the panel, or with `/hw talents`. You always spend the points yourself.
+- **Training advice.** Open your class trainer once, and from then on Headway says what's worth training (new spells, and ranks of spells you actually cast) and what you can skip, with the cost. Shown beside the trainer, on the trainer stop, at level-up and in the check-in.
+- **Class quests.** The ones that matter (Cat Form, your demons, stances, totems, poisons) move up the route, even from farther away, with a "Class:" badge. Optional ones are left off; add any of them from the new Class quests card.
+- **Supplies.** A reminder when you're out of reagents for spells you know (Ankh, Rune of Teleportation, Soul Shards and more) or running low on ammo, in the check-in and when you reach a town.
+- **Talent milestones.** The check-in shows big talents coming up on today's route, like Mortal Strike at 40.
+
+**Smaller things**
+- A What's new window the first time you log in after a big update (`/hw new` any time).
+- The "Efficient" style is now **Standard**, marked Recommended in the session picker.
+- Click the compass arrow to open the current quest in your quest log.
+
 ## 2.8.1
 - New minimap button tooltip: the version number, your next stop and how to get there, today's route (stops, time, levels, where you'll ding), high-priority items, this session's progress, and the click actions laid out in two columns.
 
