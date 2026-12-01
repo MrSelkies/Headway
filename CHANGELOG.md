@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.1.1
+- **Clickable lines at the top of the main window:** click **Hearth** to use your Hearthstone, **Quest log** to open your quest log, and **Level** to open your character window. Each works through a secure game button you click (like an action bar or micro menu button), so Headway never uses an item or opens a window by itself. They step aside during combat.
+- The dungeon chooser has a **Back** button when you opened it from the session picker.
+- Dungeon reasons read "N quests you can pick up", and each starts with a capital letter in the chooser.
+
 ## 3.1.0
 **Dungeon Run, a new route style**
 - Route styles are now **Standard, Chill, Group and Dungeon Run**, in the title bar menu and in Options.
