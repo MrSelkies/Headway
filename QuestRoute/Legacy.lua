@@ -144,6 +144,36 @@ local function Seen()
   return QuestRouteDB.subzoneSeen
 end
 
+-- One-time import of the spots Wayfaring learned in game. Wayfaring keeps them as WayfaringDB.locs[zone][sub]
+-- = { x, y, n } with x and y as 0-1 fractions of the zone map and n the number of visits, all lower case.
+-- Headway keeps the same shape but in 0-100, so the numbers are scaled. Only spots seen 3 or more times are
+-- trusted (the same bar Wayfaring used), and a spot you already learned here is never overwritten. The flag is
+-- set only when Wayfaring's data was actually there, so installing Wayfaring later still imports.
+function QR.ImportWayfaringSpots()
+  local db = QuestRouteDB
+  if not db or db.wayfaringImported then return 0 end
+  local wf = WayfaringDB
+  if type(wf) ~= "table" or type(wf.locs) ~= "table" then return 0 end
+  local seen, count = Seen(), 0
+  for zoneLow, subs in pairs(wf.locs) do
+    if type(zoneLow) == "string" and type(subs) == "table" then
+      for subLow, l in pairs(subs) do
+        if type(subLow) == "string" and type(l) == "table" and type(l.x) == "number" and type(l.y) == "number"
+          and (l.n or 0) >= 3 and l.x > 0 and l.x <= 1 and l.y > 0 and l.y <= 1 then
+          seen[zoneLow] = seen[zoneLow] or {}
+          if not seen[zoneLow][subLow] then
+            seen[zoneLow][subLow] = { x = l.x * 100, y = l.y * 100, n = 5 }
+            count = count + 1
+          end
+        end
+      end
+    end
+  end
+  db.wayfaringImported = true
+  if QR.LegacyDirty then QR.LegacyDirty() end
+  return count
+end
+
 -- zx, zy (0-100 on the zone map) and whether it's exact. In order: where you walked in yourself;
 -- OpenMap's spot from the game's own data (MapData.lua: the middle of the ground that reveals it);
 -- Wayfaring's community positions (LegacyData.lua).
