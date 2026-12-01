@@ -124,6 +124,21 @@ local function Stats(p)
   return line1 .. "\n" .. xp .. lv
 end
 
+-- The same in a narrow column (three short lines), for menus with long descriptions.
+local function ShortStats(p)
+  if not p then return "" end
+  local lines = { p.stops .. " stops", "~" .. QR.FormatTime(p.time) }
+  local st = QR.last and QR.last.st or {}
+  local now = (st.xpMax and st.xpMax > 0) and ((st.level or 1) + (st.xp or 0) / st.xpMax) or nil
+  local after = p.xp > 0 and LevelAfter(p.xp) or nil
+  if now and after then
+    lines[#lines + 1] = string.format("|cff7fd67f+%.1f levels|r", after - now)
+  elseif p.xp > 0 then
+    lines[#lines + 1] = p.xp >= 1000 and string.format("+%.1fk xp", p.xp / 1000) or ("+" .. p.xp .. " xp")
+  end
+  return table.concat(lines, "\n")
+end
+
 -- The best dungeon to suggest, if any is worth it.
 local function DungeonPick(result)
   return QR.DungeonRunPick and QR.DungeonRunPick(result.dungeons) or nil
@@ -787,25 +802,29 @@ function QR.ShowQuestingPicker(result, fromSession)
     c.title:SetText(ch.title .. (ch.tag and ("  |cff7fd97f" .. ch.tag .. "|r") or "") ..
       ((ch.kind == cur) and (GREYC .. "  (now)|r") or ""))
     c.desc:SetText(ch.desc)
-    c.stats:SetText(GREYC .. "working it out...|r")
+    c.stats:SetText(GREYC .. "working\nit out...|r")
     local border = (ch.kind == cur) and T.gold or T.cardBorder
     c:SetBackdropBorderColor(border[1], border[2], border[3], 1)
     for _, chip in ipairs(c.chips) do chip:Hide() end
     local kind = ch.kind
     c:SetScript("OnClick", function() QR.UISound("click"); qdlg:Hide(); Choose(kind, nil, result) end)
-    local w = 484 - 50 - 12 - 110 - 16 -- room left of the preview numbers
+    -- the preview numbers get a fixed column on the right; the text gets the rest
+    local colW = 96
+    c.stats:SetWidth(colW)
+    if c.stats.SetWordWrap then c.stats:SetWordWrap(true) end
+    local w = 484 - 50 - 12 - colW - 14
     c.desc:SetWidth(w); c.title:SetWidth(w)
-    local h = math.max(54, (c.title:GetStringHeight() or 14) + 3 + (c.desc:GetStringHeight() or 12) + 18)
+    local h = math.max(62, (c.title:GetStringHeight() or 14) + 3 + (c.desc:GetStringHeight() or 12) + 18)
     c:SetHeight(h)
     c:Show()
     y = y - h - 6
     -- the preview: this style's route, worked out in the background
     local budget0 = (cur == kind) and (QR.Opt("budget") or 0) or 0
     if cur == kind and budget0 == 0 and result.route then
-      c.stats:SetText(Stats(Summarize(result)))
+      c.stats:SetText(ShortStats(Summarize(result)))
     else
       QR.PreviewRouteAsync(kind, 0, function(sum)
-        if c:IsShown() and qdlg:IsShown() then c.stats:SetText(sum and Stats(sum) or (GREYC .. "no preview|r")) end
+        if c:IsShown() and qdlg:IsShown() then c.stats:SetText(sum and ShortStats(sum) or (GREYC .. "no preview|r")) end
       end)
     end
   end
