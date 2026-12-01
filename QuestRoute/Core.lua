@@ -135,9 +135,25 @@ QR.cityUnknownExitPenalty = 250 -- yards, for a city whose exits haven't been se
 -- Enclosed areas inside a zone (a starting valley ringed by mountains): like a city, you can only
 -- walk in and out through their exits. `box` is a rough outline in percent on zone map m; the
 -- exit seeds are approximate and the exits you actually walk through replace them.
+-- An area without exit seeds learns its exit the first time you walk out (until then, trips in or
+-- out get a flat allowance instead of a guessed path).
 QR.enclosures = {
+  -- Durotar: one canyon road east out of the valley
   valleyOfTrials = { name = "Valley of Trials", m = 1411, box = { 37.0, 50.0, 47.5, 80.0 },
     exits = { { 48.0, 64.5 } } },
+  -- Dun Morogh: Coldridge Pass, the tunnel to Kharanos
+  coldridgeValley = { name = "Coldridge Valley", m = 1426, box = { 20.0, 58.0, 42.5, 86.0 },
+    exits = { { 42.6, 63.9 } } },
+  -- Mulgore: Red Cloud Mesa, the path down past Antur Fallow toward Bloodhoof Village
+  redCloudMesa = { name = "Red Cloud Mesa", m = 1412, box = { 38.5, 70.0, 66.0, 95.0 },
+    exits = { { 37.5, 80.5 } } },
+  -- Tirisfal Glades: the road east out of Deathknell, past Calvin Montague
+  deathknell = { name = "Deathknell", m = 1420, box = { 26.0, 56.0, 37.5, 72.0 },
+    exits = { { 38.0, 57.5 } } },
+  -- Elwynn Forest: the walled pass south of the abbey (exit learned)
+  northshire = { name = "Northshire Valley", m = 1429, box = { 44.0, 32.0, 56.0, 47.0 }, exits = {} },
+  -- Teldrassil: the gap south toward Dolanaar (exit learned)
+  shadowglen = { name = "Shadowglen", m = 1438, box = { 53.0, 27.0, 65.0, 43.0 }, exits = {} },
 }
 
 local cityBounds, seedExits, encBounds = {}, {}, {}
@@ -492,13 +508,16 @@ function QR.TrackCityExits()
     -- leaving or entering an enclosed valley: only near where its exit should be (its outline is
     -- rough, so crossing it elsewhere isn't an exit)
     which = enc or prev.enc
-    local nearSeed = false
     local e = QR.enclosures[which]
-    for _, sd in ipairs(e and e.exits or {}) do
-      local c, x, y = ToWorld(e.m, sd[1] / 100, sd[2] / 100)
-      if c == spot.cont and Straight({ cont = c, x = x, y = y }, spot) <= 300 then nearSeed = true end
+    local seeds = e and e.exits or {}
+    if #seeds > 0 then
+      local nearSeed = false
+      for _, sd in ipairs(seeds) do
+        local c, x, y = ToWorld(e.m, sd[1] / 100, sd[2] / 100)
+        if c == spot.cont and Straight({ cont = c, x = x, y = y }, spot) <= 600 then nearSeed = true end
+      end
+      if not nearSeed then return end
     end
-    if not nearSeed then return end
   else
     return
   end
