@@ -534,10 +534,14 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   if QR.GS and QR.GS() then
     local okR, role = pcall(QR.GS().GetRole)
     if not okR then role = nil end
-    add("   " .. C(GREY, "Quest rewards and dungeon gear are scored by GearScout" .. (role and (" for your " .. role .. " stats") or "") ..
-      ". Type /gs for its full list."))
-  elseif QR.GSInstalled and QR.GSInstalled() and QR.Opt("useGearScout") ~= false then
+    add("   " .. C(GREY, "Quest rewards and dungeon gear are scored by GearScout" .. (role and (" for your " .. role .. " stats") or "") .. "."))
+  end
+  if not (QR.GS and QR.GS()) and QR.GSInstalled and QR.GSInstalled() and QR.Opt("useGearScout") ~= false then
     add("   " .. C(GREY, "GearScout is still scanning; its scores will show here shortly."))
+  end
+  if QR.GSInstalled and QR.GSInstalled() then
+    rows[#rows + 1] = { kind = "note", icon = "gear", text = C(GOLD, "Open GearScout"),
+      onClick = function() QR.OpenGearScout() end, tip = { "GearScout", "Click: open GearScout's window (/gs ui)" } }
   end
   CardClose(rows)
   return rows

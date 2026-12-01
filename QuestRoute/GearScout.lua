@@ -49,6 +49,22 @@ end
 
 function QR.GSInstalled() return rawget(_G, "GearScoutAPI") ~= nil end
 
+-- Opens GearScout's window through its own slash command (/gs ui), as if you'd typed it.
+function QR.OpenGearScout()
+  for key, fn in pairs(SlashCmdList or {}) do
+    for i = 1, 9 do
+      local cmd = rawget(_G, "SLASH_" .. key .. i)
+      if not cmd then break end
+      if cmd:lower() == "/gs" then
+        local ok = pcall(fn, "ui")
+        if ok then return true end
+      end
+    end
+  end
+  print("|cff9ad86bHeadway:|r Couldn't find GearScout's /gs command.")
+  return false
+end
+
 -- GearScout's latest results, sorted for lookups. Rebuilt after each GearScout scan.
 local cache
 function QR.GSClear() cache = nil end
