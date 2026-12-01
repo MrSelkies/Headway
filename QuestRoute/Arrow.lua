@@ -88,7 +88,8 @@ ArrowTargetRaw = function()
       local leg = FirstLeg(s, a.label or name)
       if leg then return leg end
     end
-    return { cont = a.world.cont, x = a.world.x, y = a.world.y, label = a.label or "Pinned stop" }
+    return { cont = a.world.cont, x = a.world.x, y = a.world.y, label = a.label or "Pinned stop", pinKind = a.kind,
+      arrive = a.kind == "sellJunk" and "Sell your junk here" or nil, arriveIcon = a.kind == "sellJunk" and "vendor" or nil }
   end
   if s and s.x then
     local leg = FirstLeg(s, name)
@@ -153,7 +154,15 @@ local function Update(_, dt)
 
   hereIcon:Hide()
   if UnitOnTaxi and UnitOnTaxi("player") then arrow:Hide() label:SetText("") sub:SetText("") return end
-  local here = QR.ArrivalChecklist and QR.ArrivalChecklist()
+  -- A pin you set somewhere other than the next stop (a vendor, say) leads, even while you're at the stop.
+  local pinElsewhere
+  do
+    local a = QR.activePin
+    local s1 = QR.last and QR.last.route and QR.last.route.stops and QR.last.route.stops[1]
+    pinElsewhere = a and a.world and not (s1 and s1.x and s1.cont == a.world.cont
+      and ((a.world.x - s1.x) ^ 2 + (a.world.y - s1.y) ^ 2) < 80 * 80)
+  end
+  local here = not pinElsewhere and QR.ArrivalChecklist and QR.ArrivalChecklist()
   if here then
     local nextItem, nextIcon
     for _, it in ipairs(here.items) do if not it.done then nextItem, nextIcon = it.text, it.icon break end end
@@ -204,7 +213,7 @@ local function Update(_, dt)
       sub:SetText(QR.ObjectivesLeft and QR.ObjectivesLeft(q) or "")
       return
     end
-    QR.SetIcon(hereIcon, t.arrive and "fly" or "check")
+    QR.SetIcon(hereIcon, t.arriveIcon or (t.arrive and "fly") or "check")
     label:SetText(t.label)
     sub:SetText("|cff" .. (Hex("good") or "40ff40") .. (t.arrive or "You're here") .. "|r")
     return
