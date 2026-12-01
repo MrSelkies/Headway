@@ -1,0 +1,29 @@
+LibDBIcon path: registered = QuestRoute | own button created = False
+left-click opens full window: True
+right-click opens compact: True
+shift-click opens copy window: True
+tooltip:
+  Headway
+   
+  Next stop
+  |TInterface\AddOns\QuestRoute\Media\Icons\dot:14:14:0:0|t Rilli Greasygob   |cff9e9e9ewalk, ~1 min|r
+      Orgrimmar 75, 25
+   
+  Today's route
+  15 stops  -  ~1 h 58 min   |cff9e9e9e+0.4 levels|r
+  |TInterface\AddOns\QuestRoute\Media\Icons\trend:14:14:0:0|t Level 19 at stop 6 (~23 min)
+  Standard
+   
+  Left-click   |cff9e9e9eOpen Headway|r
+  Right-click   |cff9e9e9eCompact tracker|r
+  Middle-click   |cff9e9e9eHide map lines|r
+  Shift-click   |cff9e9e9eCopy for Claude|r
+  Alt-click   |cff9e9e9eHide quest arrow|r
+  Drag   |cff9e9e9eMove this button|r
+/qr minimap hides: True
+/qr minimap shows again: True
+
+Own-button path: created = True
+dragged to angle: 0
+click opens full window: True
+click again closes it: True

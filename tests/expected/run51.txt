@@ -1,0 +1,6 @@
+route items with a spawn area: 6 of 27
+arrow target: +85 yd east of me (stop centre is -140)
+among the mobs: nearest one 10 yd away
+checklist: Vile Familiars: 0/4 Durotar Tiger Fur
+objectives left: 0/4 Durotar Tiger Fur
+quest done: target -300 yd (the stop centre)

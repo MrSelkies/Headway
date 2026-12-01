@@ -1,0 +1,4 @@
+giver is 208 yd from you
+nothing else to do: on the route
+busy with work 2000 yd from the giver: left off
+busy, with a stop 120 yd from the giver: on the route

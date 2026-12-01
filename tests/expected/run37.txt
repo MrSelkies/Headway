@@ -1,0 +1,9 @@
+character line: no addon click handler: true
+hearth line: no addon click handler: true
+questlog line: no addon click handler: true
+hearth secure button shown: true
+character secure button shown: true
+questlog secure button shown: true
+combat: false false false
+after combat: true true true
+window closed: false false false

@@ -1,0 +1,9 @@
+Quest log: 27 of 40
+ABANDON  frees quest log space (27 of 40 used)
+   Abandon these:
+   [8] Lazy Peons (trivial)  - gray: almost no XP left in it [CLICK]
+   [19] The Warsong Reports  - it only points you to Warsong Supplies, which you have already done [CLICK]
+   Consider abandoning:  optional while you have room
+   [21] Chol'aruk the Ravener (hard)  - elite and above your level: only worth it with a group [CLICK]
+   [26] Into the Sunken Temple (too high)  - 8 levels above you: drop it and pick it up again later [CLICK]
+   Click a quest to open it in your quest log, where you can abandon it.

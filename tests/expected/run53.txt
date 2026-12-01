@@ -1,0 +1,5 @@
+L7 in Durotar: moveOn=false | next:  | upcoming: 10 The Barrens | Stay in Durotar: 17 quests at your level here.
+L10 in Durotar: moveOn=true | next: The Barrens, Silverpine Forest | upcoming: - | You've outleveled Durotar. Finish what's on your route, then head to The Barrens (10-25).
+L10 in Tirisfal Glades: moveOn=true | next: Silverpine Forest, The Barrens | upcoming: - | You've outleveled Tirisfal Glades. Finish what's on your route, then head to Silverpine Forest (10-20).
+L22 in The Barrens: moveOn=false | next:  | upcoming: 25 Thousand Needles | Stay in The Barrens: 15 quests at your level here.
+L24 in The Barrens: moveOn=true | next: Ashenvale, Thousand Needles | upcoming: - | The Barrens is nearly done for you (2 quests left at your level). Time to move on: Ashenvale (18-30) has 14.

@@ -1,0 +1,4 @@
+after 4 s standing still: refreshes 1
+after 5 s: refreshes 1
+setting 10 s, after 9 s: 0
+after 10 s: 1

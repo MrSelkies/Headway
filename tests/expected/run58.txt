@@ -1,0 +1,10 @@
+== Headway Legacy data (WoW Forever) ==
+LegacySystemFrame_LoadUI: ok
+Globals with 'Legacy': LegacySystemFrame_LoadUI (function)
+
+# Category 15001: Adventure (parent -1) - 1 achievements
+  [9001] Explore Durotar  pts=0 done=false mine=false flags=0
+     Explore Durotar.
+     - Razor Hill  type=0 done=true 0/0 asset=0
+     - Kolkar Crag  type=0 done=false 0/0 asset=0
+copy window shows the dump: true

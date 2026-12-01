@@ -1,0 +1,3 @@
+giver 700 yd behind, its work in the field 500 yd ahead: pick up Hub Quest (700 yd away)  >  work on Field Quest (525 yd away)
+hub quest's work is somewhere else: work on Field Quest (525 yd away)
+screenshot case: giver 800 yd away, field work 150 yd from you: work on Field Quest (146 yd away)

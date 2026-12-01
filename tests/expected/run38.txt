@@ -1,0 +1,7 @@
+slider found: true, setting now 20
+combat starts: fade to 0.20
+slider to 47 mid-fight: saved 45, windows to 0.45
+fade switched off mid-fight: windows to 1.00
+switched back on: windows to 0.45
+combat ends: windows to 1.00
+slider out of combat: saved 30, fades now: 0

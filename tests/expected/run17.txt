@@ -1,0 +1,2 @@
+after setting 125%: main window scale = 1.25
+compact ok: true nil | UIScale() = 1.25

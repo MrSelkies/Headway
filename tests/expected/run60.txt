@@ -1,0 +1,27 @@
+level 18, 42 zones with subzones left. First 12:
+   1. The Barrens            10-25  13/25 left  tier 0  2642yd  [in range]
+   2. Silverpine Forest      10-20  15/15 left  tier 0  other cont  [in range]
+   3. Stonetalon Mountains   15-25  11/11 left  tier 1  5200yd  [in range]
+   4. Ashenvale              18-30  18/18 left  tier 1  ?  [in range]
+   5. Hillsbrad Foothills    20-30  12/12 left  tier 1  ?  [in range]
+   6. Durotar                1-10  1/11 left  tier 2  407yd  [here]
+   7. Mulgore                1-10  14/14 left  tier 2  ?
+   8. Tirisfal Glades        1-10  16/16 left  tier 2  ?
+   9. Darkshore              10-20  9/9 left  tier 4  ?  [in range]  [enemy]
+  10. Duskwood               18-30  13/13 left  tier 4  ?  [in range]  [enemy]
+  11. Loch Modan             10-20  11/11 left  tier 4  ?  [in range]  [enemy]
+  12. Redridge Mountains     15-25  11/11 left  tier 4  ?  [in range]  [enemy]
+  13. Westfall               10-20  14/14 left  tier 4  ?  [in range]  [enemy]
+  14. Wetlands               20-30  15/15 left  tier 4  ?  [in range]  [enemy]
+at level 7: Durotar, Mulgore, Tirisfal Glades, The Barrens, Silverpine Forest, Dun Morogh, Elwynn Forest, Teldrassil
+style menu Explore: chooser shown true, style still efficient (returned false)
+  title: Durotar  1-10  You're here
+  title: The Barrens  10-25  ~6 min away
+  title: Silverpine Forest  10-20  Other continent
+  title: Ashenvale  18-30  Contested  Well above your level
+  title: Wetlands  20-30  Enemy territory  Well above your level
+card: Stonetalon Mountains  15-25  ~12 min away  Contested  Well above your level | Kalimdor. Left: The Charred Vale, Grimtotem Post, Sun Rock Retreat and 8 more. | 11 of 11
+left
+toast: Exploring Stonetalon Mountains | 11 of 11 subzones left to discover
+after picking: style explore, exploring Stonetalon Mountains, 11 stops, first: Grimtotem Post
+route card: Explore: Stonetalon Mountains | button: Change zone

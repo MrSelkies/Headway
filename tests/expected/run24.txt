@@ -1,0 +1,16 @@
+outside: arrow wanted true, tracker shown true
+in Wailing Caverns: arrow wanted false, tracker: Route paused - Wailing Caverns | Afterwards: Orgrimmar 48, 46
+full window: Route paused while you're in Wailing Caverns. It picks up where you left off when you're back outside.
+back outside: arrow wanted true
+cutscene: tracker shown false, arrow wanted false
+after: tracker shown true, arrow wanted true
+mailbox open: tracker shown false
+mailbox closed: tracker shown true
+stop menu: Pin on map, Show on map, Link quest in chat, Skip this stop
+quest menu: Open in quest log, Show on map, Link in chat, Skip its stop
+linked: |cffffff00|Hquest:6:18|h[Rilli Greasygob]|h|r
+shift-click links: true
+registered in game options as: nil
+options shown inside it: true, embedded true
+settings closed: options window shown false, embedded false
+/qr options still opens the window: true

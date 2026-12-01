@@ -1,0 +1,8 @@
+target north, facing north: (0.0, True, 'Test stop', '200 yd', 'no icon')
+target east,  facing north: (-40.5, True, 'Test stop', '200 yd', 'no icon') (expect -90: clockwise = right)
+target east,  facing east:  (-22.274999999999988, True, 'Test stop', '200 yd', 'no icon') (expect -360 = straight ahead)
+target south, facing north: (-180.0, True, 'Test stop', '200 yd', 'no icon') (expect +-180, behind)
+standing on it: (-180.0, False, 'Test stop', "|cff40ff40You're here|r", 'icon')
+real coords, target east, facing north: (-139.5, True, 'east in real coords', '200 yd', 'no icon') (expect -90)
+90 yards away: (-139.5, False, 'Test stop', "|cff40ff40You're here|r", 'icon')
+150 yards away: (-117.22500000000001, True, 'Test stop', '150 yd', 'no icon')

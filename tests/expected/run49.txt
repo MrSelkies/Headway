@@ -1,0 +1,4 @@
+use line found: true, item: item:16114
+secure use button shown: true, item attr: nil
+in combat shown: false
+no leads-to line on screen

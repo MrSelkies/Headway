@@ -1,0 +1,24 @@
+# Checks every push and pull request: Lua syntax, then the test suite (tests/run_all.py), which
+# compares each test's output with its saved result in tests/expected/.
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install lupa
+        run: pip install lupa
+      - name: Lua syntax
+        run: python3 tools/luacheck.py QuestRoute/*.lua
+      - name: Test suite
+        working-directory: tests
+        run: python3 run_all.py

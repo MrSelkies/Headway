@@ -1,0 +1,4 @@
+reward rows with an item: 1
+plain note has item: nil
+tooltip link: item:5425
+leads-to tooltip: Leads to | [5] Burning Blade Medallion  +650 xp | [6] Report to Senjin  +200 xp | Total: ~850 xp

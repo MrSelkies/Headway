@@ -1,0 +1,5 @@
+Orgrimmar -> Crossroads                        network: 2 min   old estimate: 2 min
+Orgrimmar -> Freewind Post                     network: 5 min   old estimate: 5 min
+Orgrimmar -> Sun Rock Retreat                  network: 4 min   old estimate: 4 min
+Orgrimmar -> Freewind (only those two known)   network: NO FLIGHT   old estimate: 5 min
+Orgrimmar -> The Sepulcher (other continent)   network: NO FLIGHT   old estimate: 4 min

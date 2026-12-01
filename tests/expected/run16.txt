@@ -1,0 +1,5 @@
+Thousand Needles -> Dustwallow: straight 2032 yd, walking 6035 yd | Thunder Bluff -> Desolace: straight 1467 yd, walking 12588 yd | same zone unchanged: true
+Barrens -> Stonetalon with the seed pass: 4150 yd; after walking through a closer pass: 4025 yd
+Crossroads -> Desolace: fly Crossroads > Sun Rock Retreat, then 3597 yd
+route hearths: moved=true order: stop1, ORG TURN-IN, stop3 | out of the way left: 0 || route does not hearth: moved=false
+card accent=warn | The route's 4 pick-ups won't fit: your log runs out of room at stop 3. Free 2 slots before then, or skip some pick-ups. || with only 1 pick-up there: overflow=nil

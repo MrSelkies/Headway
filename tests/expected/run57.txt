@@ -1,0 +1,9 @@
+dbg locked 1 avail 2 dj true chain true forme true
+run, chain not added: pick up Leaders of the Fang > pick up Deviate Hides > dungeon
+   row:    1 quest here unlocks through a chain (from DungeonJournal)
+   row:      [18] Serpentbloom  2 steps, starts with Fetch the Herb from Mebok Mizzyrix  - click to add the chain [click]
+chain added: pick up Fetch the Herb > pick up Leaders of the Fang > pick up Deviate Hides > dungeon
+   row:    1 quest here unlocks through a chain (from DungeonJournal)
+step 1 done: pick up Report to Ebru > pick up Leaders of the Fang > pick up Deviate Hides > dungeon
+   row:    1 quest here unlocks through a chain (from DungeonJournal)
+chain done: pick up Leaders of the Fang > pick up Deviate Hides+pick up Serpentbloom > dungeon

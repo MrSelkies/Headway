@@ -1,0 +1,4 @@
+route items with a spawn area: 6 of 27
+arrow target: +85 yd east of me (stop centre is -140)
+among the mobs: nearest one 10 yd away
+quest done: target -300 yd (the stop centre)

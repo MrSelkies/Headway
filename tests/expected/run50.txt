@@ -1,0 +1,26 @@
+   seen: Flight paths known: 0  (open a flight map to sync)
+   seen: Bags: 44/64
+20 free: Bags: 44/64  [icon Interface\Icons\INV_Misc_Bag_08] | vendor stop: false
+   seen: Flight paths known: 0  (open a flight map to sync)
+   seen: Bags: 59/64  - Sell junk  (5 free)
+5 free: Bags: 59/64  - Sell junk  (5 free)  [icon Interface\DialogFrame\UI-Dialog-Icon-AlertNew] | vendor stop: false
+   seen: Flight paths known: 0  (open a flight map to sync)
+   seen: Bags: 63/64  - Sell junk  (1 free)
+1 free: Bags: 63/64  - Sell junk  (1 free)  [icon Interface\DialogFrame\UI-Dialog-Icon-AlertNew] | vendor stop: false
+   seen: Flight paths known: 0  (open a flight map to sync)
+   seen: Bags: 63/64  - Sell junk  (1 free)
+1 free: Bags: 63/64  - Sell junk  (1 free)  [icon Interface\DialogFrame\UI-Dialog-Icon-AlertNew] | vendor stop: false
+   seen: Flight paths known: 0  (open a flight map to sync)
+   seen: Bags: 63/64  - Sell junk  (1 free)
+1 free: Bags: 63/64  - Sell junk  (1 free)  [icon Interface\DialogFrame\UI-Dialog-Icon-AlertNew] | vendor stop: false
+   seen: Flight paths known: 0  (open a flight map to sync)
+   seen: Bags: 62/64  - Sell junk  (2 free)
+2 free: Bags: 62/64  - Sell junk  (2 free)  [icon Interface\DialogFrame\UI-Dialog-Icon-AlertNew] | vendor stop: false
+vendor pin: Trayexir (sell junk) shown true
+pin tooltip: Click: pin the nearest vendor on your map | Right-click: remove any Headway pin
+active pin: Trayexir (sell junk) kind sellJunk
+arrow: Trayexir (sell junk) / on arrival: Sell your junk here icon vendor
+flight line: Flight paths known: 0  (open a flight map to sync)
+fm tooltip: Click: pin nearest flight master
+arrow: Burok (flight master) / on arrival: Talk to the flight master
+font objects made: 1, size 12

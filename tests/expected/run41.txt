@@ -1,0 +1,3 @@
+vendor 120 yd from you: no stop
+vendor 500 yd away, nowhere near the route: no stop
+vendor 500 yd from you but 100 yd from a quest stop: no stop

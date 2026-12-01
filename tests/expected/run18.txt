@@ -1,0 +1,15 @@
+stop rows carry their stop: true
+right-click skipped "trainer": stops 16 -> 15, gone from route: true, skipped count 1
+skipped row: 1 skipped this session  - click to bring them back
+after bring-back: stops 16, skipped count 0
+route: 1=trainer  2=turnin:1450  3=repair  4=active:1350  5=turnin:900  6=active:1700  7=active:1550  8=turnin:nil  9=turnin:nil  10=active:nil  11=turnin:1300  12=active:nil  13=active:nil  14=active:nil,active:nil  15=active:nil,active:nil  16=turnin:nil,turnin:nil
+turn-in stop xp: 1450
+tooltip: You get there in: ~2 min | Getting there: walk, <1 min | Time here: <1 min | XP here: 1,450 | XP per minute: 1,209 | 1 turn-in
+hover on stop row ok: true
+level-up at stop 4 (level 19) | note:    Level 20 around here
+trainer folded in after level-up: nil
+trained at 17: folded=nil far-note at stop 3 |   Level 20 around here
+level-up stop 3
+trainer folded in at stop 4: new spells at level 19
+level-up stop 16
+skipped quest stop "Rilli Greasygob": still in route=false

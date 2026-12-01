@@ -1,0 +1,11 @@
+filters restored: 100; recorded 7
+train: Shadow Bolt 4, Health Funnel 2 (30s) | skip: Curse of Weakness 3
+  panel: Worth training  30s
+  panel: Shadow Bolt 4  you use it
+  panel: Health Funnel 2  you use it
+  panel: Can skip for now
+  panel: Curse of Weakness 3  (you haven't cast it lately)
+needs training now: true, at 20: true, at 22: false, at 24: true
+level 24 toast: Level 24! | Worth training: Corruption 3 (30s) / Talent: Suppression (rank 1)
+trainer stop: worth training: Shadow Bolt 4, Health Funnel 2 (30s)
+check-in: Training  worth training now: Shadow Bolt 4, Health Funnel 2 (30s)

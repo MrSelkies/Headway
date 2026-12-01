@@ -1,0 +1,86 @@
+Level 18  (71%)  -  rested 61% of a level
+Hearth: The Crossroads  (location not learned yet: walk through that town once)
+Quest log: 24 of 20  (nearly full: see ABANDON)
+Flight paths known: 0  (open a flight map to sync)
+
+QUEST ROUTE
+1. Orgrimmar 75, 25  - about 420 yd [PIN]
+   walk ~1 min
+   TURN IN  [18] Rilli Greasygob  > Rilli Greasygob
+2. The Barrens 56, 10  - about 4660 yd [PIN]
+   walk ~11 min
+   [18] Stolen Silver  > 0/1 Stolen Silver
+3. The Barrens 48, 5  - about 500 yd [PIN]
+   walk ~1 min
+   TURN IN  [19] Report to Kadrak  > Kadrak
+4. The Barrens 38, 17  - about 1030 yd [PIN]
+   walk ~2 min
+   [20] Serena Bloodfeather  > 0/1 Serena's Head
+5. The Barrens 38, 22  - about 390 yd [PIN]
+   walk <1 min
+   [19] Hezrul Bloodmark  > 0/1 Hezrul's Head
+6. Stonetalon Mountains 59, 62  - about 3230 yd [PIN]
+   walk ~8 min
+   TURN IN  [21] Ziz Fizziks  > Ziz Fizziks
+7. Stonetalon Mountains 47, 61  - about 360 yd [PIN]
+   walk <1 min
+   TURN IN  [17] The Spirits of Stonetalon  > Tsunaman
+8. Stonetalon Mountains 53, 72  - about 400 yd [PIN]
+   walk <1 min
+   [20] Deepmoss Spider Eggs  > 0/15 Deepmoss Egg
+9. The Barrens 62, 37  - about 4260 yd [PIN]
+   walk ~10 min
+   TURN IN  [18] Miner's Fortune  > Wharfmaster Dizzywig
+10. The Barrens 52, 46  - about 820 yd [PIN]
+   walk ~2 min
+   [17] The Angry Scytheclaws  > Visit Blue Raptor Nest
+11. The Barrens 64, 48  - about 510 yd [PIN]
+   walk ~1 min
+   [16] Stolen Booty  > 0/1 Shipment of Boots; 0/1 Telescopic Lens
+12. The Barrens 60, 54  - about 380 yd [PIN]
+   walk <1 min
+   [20] The Guns of Northwatch  > 0/1 Captain Fairmount slain
+   [15] Chen's Empty Keg (easy)  > 0/1 Thunder Lizard Horn
+13. The Barrens 46, 80  - about 2380 yd [PIN]
+   walk ~6 min
+   [22] Egg Hunt (hard)  > 0/12 Silithid Egg
+   [20] Consumed by Hatred  > 0/60 Bristleback Quilboar Tusk
+14. Thunder Bluff 78, 28  - about 5490 yd [PIN]
+   walk ~13 min
+   TURN IN  [16] Hamuul Runetotem  > Hamuul Runetotem
+   TURN IN  [16] Returning the Lost Satchel  > Rahauro
+
+OTHER CONTINENT  when you next travel there
+- Undercity 56, 92 [PIN]
+   TURN IN  [16] The Power to Destroy...  > Varimathras
+- Silverpine Forest 44, 40 [PIN]
+   TURN IN  [15] Mura Runetotem  > Mura Runetotem
+
+ZONES  when to change zones, and where
+   Orgrimmar (you're here): 0 at your level
+
+OTHER DUNGEON / RAID QUESTS  need a group
+   [18] Smart Drinks  > 0/6 Wailing Essence  [Wailing Caverns]
+   [18] Trouble at the Docks  > 0/1 99-Year-Old Port  [Wailing Caverns]
+
+GROUP / ELITE  bring friends
+   [20] WANTED: Bruuz  > 0/1 Bruuz's Dorsal Fin  [The Barrens]
+   [21] Chol'aruk the Ravener (hard)  > 0/1 Chol'aruk's Head  [The Barrens]
+
+NO LOCATION DATA  learned as you make progress, or select it in your quest log and type /hw mark
+   [20] Her Name Is Olgra  > 0/4 Olgra's Adornments  [The Barrens]
+
+ABANDON  frees quest log space (24 of 20 used)
+   Consider abandoning:  your log is nearly full, so these help too
+   [20] Consumed by Hatred  - long grind: 0/60 Bristleback Quilboar Tusk (it's on your route: drop it only if you need the room)
+   [21] Chol'aruk the Ravener (hard)  - elite and above your level: only worth it with a group
+   Click a quest to open it in your quest log, where you can abandon it.
+
+GEAR  priority: MEDIUM
+   You're at an auction house now, so upgrading costs no travel. Worth doing before you leave.
+   - 3 weak slots (weighted score 3.0; 5.0+ means gear first)
+   - 2 hard (orange) quests on the route
+   Empty: Head
+   White/gray: Shoulder (Canvas Shoulderpads), Hands (Frayed Gloves)
+   Gold on hand: 12g 34s. Cheap greens are enough; the weapon matters most.
+

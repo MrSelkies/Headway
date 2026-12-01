@@ -1,0 +1,3 @@
+before walking out: straight 1260, on foot 1510, via 0 point(s)
+exits learned: 1 (0 yd from where you crossed)
+after: on foot 4118, via 1 point(s)
