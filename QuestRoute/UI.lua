@@ -643,8 +643,9 @@ local function BuildMain()
     { value = "efficient", label = "Standard", desc = "Recommended. The most XP for your time." },
     { value = "chill", label = "Chill", desc = "Leaves out long grinds and hard quests; fewer pick-ups." },
     { value = "group", label = "Group", desc = "Elite quests go on the route and dungeons rank higher." },
+    { value = "dungeon", label = "Dungeon Run", desc = "Leads you to a dungeon: its quests to pick up, then the entrance." },
   }
-  local NAMES = { efficient = "Standard", chill = "Chill", group = "Group" }
+  local NAMES = { efficient = "Standard", chill = "Chill", group = "Group", dungeon = "Dungeon" }
   styleBtn:SetWidth(74)
   local function label() styleBtn.text:SetText(NAMES[QR.Opt("routeStyle") or "efficient"] or "Standard") end
   styleBtn.Update = label
@@ -653,10 +654,8 @@ local function BuildMain()
   styleBtn:SetScript("OnClick", function(self)
     GameTooltip:Hide()
     QR.Dropdown(self, STYLES, QR.Opt("routeStyle") or "efficient", function(v)
-      QR.SetOpt("routeStyle", v)
-      if QR.EndDungeonRun then QR.EndDungeonRun() end
+      QR.SetRouteStyle(v)
       label()
-      QR.ClearRouteCache(); Refresh()
     end, 250)
   end)
   styleBtn:SetScript("OnEnter", function(self)
@@ -665,6 +664,9 @@ local function BuildMain()
     GameTooltip:AddLine("Standard (recommended): the most XP for your time.", 0.8, 0.8, 0.8)
     GameTooltip:AddLine("Chill: leaves out long grinds and hard quests, fewer pick-ups.", 0.8, 0.8, 0.8)
     GameTooltip:AddLine("Group: elites go on the route and dungeons rank higher.", 0.8, 0.8, 0.8)
+    GameTooltip:AddLine("Dungeon Run: leads you to a dungeon, its quests to pick up first.", 0.8, 0.8, 0.8)
+    local run = QR.DungeonRun and QR.DungeonRun()
+    if run then GameTooltip:AddLine("Heading to " .. run.name .. ".", 1, 0.82, 0) end
     GameTooltip:Show()
   end)
   styleBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)

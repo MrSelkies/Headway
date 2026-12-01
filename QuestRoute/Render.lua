@@ -257,9 +257,9 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   if run then
     local sub = run.pickups > 0 and (run.pickups .. " quest" .. (run.pickups == 1 and "" or "s") .. " to pick up, then the entrance")
       or "straight to the entrance"
-    CardOpen(rows, "dungeonrun", "Dungeon run", C(GOLD, "DUNGEON RUN") .. "  " .. run.name, sub)
+    CardOpen(rows, "dungeonrun", "Dungeon Run", C(GOLD, "DUNGEON RUN") .. "  " .. run.name, sub)
     if run.entered then
-      rows[#rows + 1] = { kind = "note", icon = "dungeon", text = "   You've been inside. Your questing route comes back when you leave." }
+      rows[#rows + 1] = { kind = "note", icon = "dungeon", text = "   You've been inside. " .. (QR.styleNames[run.prev] or "Standard") .. " questing comes back when you leave." }
     else
       rows[#rows + 1] = { kind = "note", icon = "dungeon", text = "   " .. (run.pickups > 0
         and "Pick up its quests on the way, then meet your group at the entrance."
@@ -269,7 +269,7 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
       (run.held > 0 and (" (" .. run.held .. " stop" .. (run.held == 1 and "" or "s") .. ")") or "") ..
       " waits until you've been in and come back out.") }
     rows[#rows + 1] = { kind = "meta", icon = "next", onClick = function() if QR.EndDungeonRun then QR.EndDungeonRun("cancel") end end,
-      text = "   " .. C(GOLD, "End the dungeon run") .. C(GREY, " and go back to questing") }
+      text = "   " .. C(GOLD, "End the Dungeon Run") .. C(GREY, " and go back to " .. (QR.styleNames[run.prev] or "Standard")) }
     CardClose(rows)
   end
 
@@ -548,6 +548,16 @@ function QR.RenderDungeons(rows, st, r, dungeons, indexReady)
     rows[#rows + 1] = { text = string.format("%s (%d-%d)  %s", d.name, d.minL, d.maxL, word), pin = d.entrance,
       kind = "stop", title = string.format("%s (%d-%d)", d.name, d.minL, d.maxL), right = word, icon = "dungeon" }
     add("   " .. (d.advice or ""))
+    if d.level ~= "wait" and d.level ~= "outgrown" then
+      local cur = QR.DungeonRun and QR.DungeonRun()
+      if cur and cur.name == d.name then
+        rows[#rows + 1] = { kind = "note", icon = "check", text = "   " .. C(GREEN, "Dungeon Run under way") .. C(GREY, ": the route leads here") }
+      else
+        local target = d
+        rows[#rows + 1] = { kind = "meta", icon = "next", onClick = function() QR.SetRouteStyle("dungeon", target) end,
+          text = "   " .. C(GOLD, "Start a Dungeon Run") .. C(GREY, ": quests to pick up, then the entrance") }
+      end
+    end
     for _, reason in ipairs(d.reasons) do add("   - " .. reason) end
     for _, q in ipairs(d.log) do
       covered[q] = true

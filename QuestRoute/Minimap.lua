@@ -117,7 +117,9 @@ local function FillTooltip(tooltip)
         break
       end
     end
-    local style = ({ efficient = "Standard", chill = "Chill", group = "Group" })[(QR.Opt and QR.Opt("routeStyle")) or "efficient"] or "Standard"
+    local style = ((QR.styleNames or {})[(QR.Opt and QR.Opt("routeStyle")) or "efficient"] or "Standard")
+    local run = QR.DungeonRun and QR.DungeonRun()
+    if run then style = style .. ": " .. run.name end
     local budget = QR.Opt and QR.Opt("budget") or 0
     tt:AddLine(style .. (budget > 0 and ("  -  " .. budget .. " min budget") or ""), GREY[1], GREY[2], GREY[3])
   end

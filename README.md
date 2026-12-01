@@ -23,7 +23,7 @@ Works best with [Questie](https://github.com/Questie/Questie). [GearScout](https
 - Tells you how to travel each leg (**walk, fly or hearth**), with your hearth planned across the route and advice on where to set it.
 - Walks you through real passes, lifts and bridges between zones, and learns city gates and zone crossings as you play.
 - Adds nearby quests to pick up, trainer, repair and vendor stops, and new flight paths you're passing.
-- **Route styles:** Standard (recommended), Chill (no long grinds or hard quests) or Group (elites and dungeons). **Time budget:** 30–120 minutes, keeping the stops worth the most XP per minute.
+- **Route styles:** Standard (recommended), Chill (no long grinds or hard quests), Group (elites go on the route) or Dungeon Run (leads you to a dungeon: its quests to pick up, then the entrance; your usual style comes back once you've been in and out). Start a run from the style menu, the session picker, or any dungeon in the Dungeons card. **Time budget:** 30–120 minutes, keeping the stops worth the most XP per minute.
 - Quest chains, zone advice ("this zone is running dry"), the level where you'll ding, and when you'll be due new spells.
 
 ### 🧭 Leads the way
@@ -44,7 +44,7 @@ Works best with [Questie](https://github.com/Questie/Questie). [GearScout](https
 - Flags weak gear and quest rewards that are real upgrades. With **GearScout**, upgrades are scored for your spec, dungeons list the bosses that drop them, and upgrades sitting in your bags are pointed out.
 
 ### ✨ Feels like part of the game
-- **Session picker at login:** standard leveling, chill questing, a dungeon run (the route leads you there: its quests to pick up, then the entrance, plus a ready-to-copy LFG line; your questing route comes back once you've been in and out) or a short session, each with a live preview of stops, time, XP and levels.
+- **Session picker at login:** standard leveling, chill questing, group questing, a Dungeon Run (with a ready-to-copy LFG line) or a short session, each with a live preview of stops, time, XP and levels.
 - Projected XP on the XP bar, toasts when you finish a stop or level up, a session recap, and a check-in with 200+ greetings.
 - Foldable cards, focus view, right-click menus, Shift-click to link quests, smooth motion, the game's own UI sounds, accent colors, and settings in **Esc → Options → AddOns**.
 - Pauses inside dungeons and battlegrounds, hides for cutscenes, and fades in combat.

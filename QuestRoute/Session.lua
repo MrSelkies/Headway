@@ -70,10 +70,7 @@ end
 
 -- The best dungeon to suggest, if any is worth it.
 local function DungeonPick(result)
-  for _, d in ipairs(result.dungeons or {}) do
-    if d.level == "high" or d.level == "medium" then return d end
-  end
-  return nil
+  return QR.DungeonRunPick and QR.DungeonRunPick(result.dungeons) or nil
 end
 
 ------------------------------------------------------------------------------------------
@@ -172,17 +169,16 @@ local function Choose(kind, arg, result)
   QuestRouteDB.lastSession = kind
   if dlg then dlg:Hide() end
   local d = DungeonPick(result or QR.last or {})
-  if kind ~= "dungeon" and QR.EndDungeonRun then QR.EndDungeonRun() end
-  if kind == "efficient" or kind == "chill" then
+  if kind == "efficient" or kind == "chill" or kind == "group" then
     QR.SetOpt("budget", 0)
-    QR.SetOpt("routeStyle", kind)
+    QR.SetRouteStyle(kind, nil, true)
   elseif kind == "short" then
-    QR.SetOpt("routeStyle", "efficient")
+    QR.SetRouteStyle("efficient", nil, true)
     QR.SetOpt("budget", arg or 45)
     QuestRouteDB.lastShort = arg
   elseif kind == "dungeon" and d then
     QR.SetOpt("budget", 0)
-    if QR.StartDungeonRun then QR.StartDungeonRun(d) end
+    QR.SetRouteStyle("dungeon", d, true)
     QuestRouteDB.cards = QuestRouteDB.cards or {}
     QuestRouteDB.cards.dungeons = false -- open the Dungeons card
     if d.entrance and QR.SetWaypoint then pcall(QR.SetWaypoint, d.entrance) end
@@ -193,8 +189,8 @@ local function Choose(kind, arg, result)
   if QR.ClearRouteCache then QR.ClearRouteCache() end
   if QR.Refresh then QR.Refresh() end
   local p = QR.last and Summarize(QR.last)
-  local names = { efficient = "Standard leveling", chill = "Chill questing", short = (arg or 45) .. "-minute session",
-    dungeon = d and (d.name .. " run") or "Dungeon run" }
+  local names = { efficient = "Standard leveling", chill = "Chill questing", group = "Group questing", short = (arg or 45) .. "-minute session",
+    dungeon = d and ("Dungeon Run: " .. d.name) or "Dungeon Run" }
   if QR.ShowToast then QR.ShowToast(names[kind] or "Session set", p and (Stats(p):gsub("\n", "  -  ")) or "", "check", QR.Theme.gold, "stop") end
 end
 
@@ -295,18 +291,20 @@ function QR.ShowSessionPicker(result)
   local cur = (QR.Opt and QR.Opt("routeStyle")) or "efficient"
   local pEff = (cur == "efficient" and (QR.Opt("budget") or 0) == 0) and Summarize(result) or QR.PreviewRoute("efficient", 0)
   local pChill = QR.PreviewRoute("chill", 0)
+  local pGroup = QR.PreviewRoute("group", 0)
   local d = DungeonPick(result)
   local choices = {
     { kind = "efficient", icon = "trend", title = "Standard leveling", tag = "Recommended",
       desc = "The most XP for your time.", stats = Stats(pEff) },
     { kind = "chill", icon = "star", title = "Chill questing", desc = "No long grinds or hard quests.", stats = Stats(pChill) },
+    { kind = "group", icon = "party", title = "Group questing", desc = "Playing with friends: elite quests go on the route.", stats = Stats(pGroup) },
   }
   if d then
     local why = {}
     if d.log and #d.log > 0 then why[#why + 1] = #d.log .. " quest" .. (#d.log == 1 and "" or "s") .. " for it" end
     if d.gear and d.gear.slots then why[#why + 1] = "gear for " .. d.gear.slots .. " slot" .. (d.gear.slots == 1 and "" or "s") end
     if d.avail and #d.avail > 0 then why[#why + 1] = #d.avail .. " to pick up" end
-    choices[#choices + 1] = { kind = "dungeon", icon = "dungeon", title = "Dungeon: " .. d.name,
+    choices[#choices + 1] = { kind = "dungeon", icon = "dungeon", title = "Dungeon Run: " .. d.name,
       desc = "Leads you there: its quests to pick up, then the entrance" .. (#why > 0 and (". " .. table.concat(why, ", ")) or "") .. ".",
       stats = d.minL .. "-" .. d.maxL }
   end

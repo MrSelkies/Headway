@@ -14,14 +14,14 @@ Read-only and suggestion-only: it never moves, clicks, accepts, turns in, abando
 - Big talents coming up, like Mortal Strike at 40, in your login check-in
 
 ## Choose your session
-Log in and pick how you want to play today: **standard leveling**, **chill questing**, a **dungeon** or a **short session**. Each choice previews the stops, time, XP and levels it'll get you. Picking the dungeon turns your route into the way there (its quests to pick up, then the entrance) and gives you a ready-to-copy LFG line. Your questing route comes back once you've been in and out.
+Log in and pick how you want to play today: **standard leveling**, **chill questing**, **group questing**, a **Dungeon Run** or a **short session**. Each choice previews the stops, time, XP and levels it'll get you. Picking the dungeon turns your route into the way there (its quests to pick up, then the entrance) and gives you a ready-to-copy LFG line. Your questing route comes back once you've been in and out.
 
 ## A plan for the whole trip
 - Quests ordered by distance and value, with each **turn-in** planned after its objectives
 - **Walk, fly or hearth** for every leg, plus advice on where to set your hearth
 - Real routes between zones: passes, lifts and bridges, not straight over mountains
 - Nearby pick-ups, trainer, repair and vendor stops, and new flight paths on the way
-- **Route styles** (Standard, Chill, Group) and a **time budget** (30–120 minutes)
+- **Route styles:** Standard, Chill, Group and **Dungeon Run**, plus a **time budget** (30–120 minutes)
 - Where you'll level, when new spells are due, quest chains, and when to change zones
 
 ## It shows you the way

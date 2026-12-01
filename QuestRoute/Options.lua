@@ -19,7 +19,7 @@ QR.defaults = {
   useGearScout = true,     -- use GearScout's item scores when it's installed
   talentAdvice = true,     -- suggest the next talent from a recommended leveling build
   planTurnins = true,
-  routeStyle = "efficient", -- efficient / chill / group
+  routeStyle = "efficient", -- efficient / chill / group / dungeon (Dungeon Run)
   pauseInInstances = true, -- pause the route inside dungeons and battlegrounds
   hideForPanels = true,    -- tracker and arrow step aside for the mailbox, auction house and bank
   fadeInCombat = true,     -- windows fade back in combat
@@ -138,7 +138,7 @@ local function Stepper(parent, key, text, x, y, minV, maxV, step, fmt)
   controls[#controls + 1] = show
 end
 
-local function Cycle(parent, key, text, x, y, values, labels)
+local function Cycle(parent, key, text, x, y, values, labels, onSet)
   Label(parent, text, x, y - 4)
   local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
   b:SetSize(100, 20); b:SetPoint("TOPLEFT", x + 200, y)
@@ -149,7 +149,7 @@ local function Cycle(parent, key, text, x, y, values, labels)
   b:SetScript("OnClick", function(self)
     local items = {}
     for i, val in ipairs(values) do items[i] = { value = val, label = labels[i] } end
-    QR.Dropdown(self, items, QR.Opt(key), function(v) QR.SetOpt(key, v); show() end, 150)
+    QR.Dropdown(self, items, QR.Opt(key), function(v) if onSet then onSet(v) else QR.SetOpt(key, v) end; show() end, 150)
   end)
   controls[#controls + 1] = show
 end
@@ -221,7 +221,8 @@ local function Build()
     "Quest rewards, dungeon gear and upgrades in your bags are scored by GearScout for your spec."); y = y - 26
   Check(frame, "talentAdvice", "Talent suggestions while leveling", R, y,
     "Which talent to take next, from leveling builds that combine several guides. Shown beside the talent window, at level-ups and in the check-in. You always spend the points yourself. /hw talents for the full list."); y = y - 26
-  Cycle(frame, "routeStyle", "Route style", R + 4, y, { "efficient", "chill", "group" }, { "Standard", "Chill", "Group" }); y = y - 28
+  Cycle(frame, "routeStyle", "Route style", R + 4, y, { "efficient", "chill", "group", "dungeon" }, { "Standard", "Chill", "Group", "Dungeon Run" },
+    function(v) QR.SetRouteStyle(v) end); y = y - 28
   Check(frame, "npcTooltips", "Hints on NPC tooltips", R, y, "\"Headway: turn in 2 here\" when you hover an NPC on the route."); y = y - 26
   Check(frame, "questLogHints", "Route notes under the quest log", R, y, "What the route plans for the quest you select."); y = y - 26
   Check(frame, "townSummary", "Errands when entering a town", R, y, "A short note of what's on the route in the town you just entered."); y = y - 26

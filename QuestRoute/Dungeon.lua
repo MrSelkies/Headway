@@ -354,9 +354,9 @@ function QR.DungeonAnalysis(st, gearVerdict)
 end
 
 ------------------------------------------------------------------------------------------
--- Dungeon run: picked from the session picker. The route becomes the dungeon's quests to pick
--- up, then its entrance. The questing route waits until you've been inside and come back out
--- (or end the run from its card). Still only suggestions: you walk, you form the group.
+-- Dungeon Run, the fourth route style. The route becomes one dungeon's quests to pick up, then
+-- its entrance. Your usual style comes back once you've been inside and come back out, or when
+-- you pick another style. Still only suggestions: you walk there, you form the group.
 ------------------------------------------------------------------------------------------
 
 local function RunDB()
@@ -364,36 +364,74 @@ local function RunDB()
   return QuestRouteCharDB
 end
 
-function QR.DungeonRun() return RunDB().dungeonRun end
+-- The run's target, but only while Dungeon Run is the style.
+function QR.DungeonRun()
+  if (QR.Opt and QR.Opt("routeStyle")) ~= "dungeon" then return nil end
+  return RunDB().dungeonRun
+end
+
+QR.styleNames = { efficient = "Standard", chill = "Chill", group = "Group", dungeon = "Dungeon Run" }
+
+-- The dungeon a Dungeon Run heads for when you don't name one: the best one rated GOOD or
+-- MAYBE, else any in your range that has quests for you.
+function QR.DungeonRunPick(dungeons)
+  for _, d in ipairs(dungeons or {}) do
+    if d.level == "high" or d.level == "medium" then return d end
+  end
+  for _, d in ipairs(dungeons or {}) do
+    if d.level == "low" and ((d.log and #d.log > 0) or (d.avail and #d.avail > 0)) then return d end
+  end
+  return nil
+end
 
 local function RunRefresh()
   if QR.ClearRouteCache then QR.ClearRouteCache() end
+  if QR.styleButton and QR.styleButton.Update then pcall(QR.styleButton.Update) end
   if QR.Refresh then QR.Refresh() end
 end
 
-function QR.StartDungeonRun(d)
-  if not d then return end
-  local e = d.entrance
-  RunDB().dungeonRun = { name = d.name, minL = d.minL, maxL = d.maxL,
-    entrance = e and { uiMap = e.uiMap, zx = e.zx, zy = e.zy } or nil }
+-- Every change of route style goes through here (title bar, Options, session picker, the
+-- Dungeons card). For "dungeon", `d` names the dungeon; without it the best one is picked.
+-- Returns false if Dungeon Run had no dungeon to go to.
+function QR.SetRouteStyle(style, d, quiet)
+  local cur = (QR.Opt and QR.Opt("routeStyle")) or "efficient"
+  if style == "dungeon" then
+    d = d or QR.DungeonRunPick(QR.last and QR.last.dungeons)
+    if not d then
+      if not quiet then print("|cff40ff40Headway:|r no dungeon in your level range has quests for you right now.") end
+      return false
+    end
+    local e = d.entrance
+    local prev = (cur ~= "dungeon" and cur) or (RunDB().dungeonRun and RunDB().dungeonRun.prev) or "efficient"
+    RunDB().dungeonRun = { name = d.name, minL = d.minL, maxL = d.maxL, prev = prev,
+      entrance = e and { uiMap = e.uiMap, zx = e.zx, zy = e.zy } or nil }
+    QR.SetOpt("routeStyle", "dungeon")
+  else
+    RunDB().dungeonRun = nil
+    QR.SetOpt("routeStyle", style)
+  end
+  if not quiet then RunRefresh() end
+  return true
 end
 
--- reason: "done" (came back out), "cancel" (clicked End), or nil (another session or style)
+-- reason: "done" (came back out) or "cancel" (clicked End). Goes back to the style you had.
 function QR.EndDungeonRun(reason)
   local run = RunDB().dungeonRun
-  if not run then return end
+  local prev = (run and run.prev) or "efficient"
+  if prev == "dungeon" then prev = "efficient" end
   RunDB().dungeonRun = nil
+  if (QR.Opt and QR.Opt("routeStyle")) == "dungeon" then QR.SetOpt("routeStyle", prev) end
   if reason == "done" and QR.ShowToast then
-    QR.ShowToast("Welcome back", "Your questing route is back on.", "check", QR.Theme.gold, "stop")
+    QR.ShowToast("Welcome back", "Back to " .. (QR.styleNames[prev] or "Standard") .. " questing.", "check", QR.Theme.gold, "stop")
   end
-  if reason then RunRefresh() end
+  RunRefresh()
 end
 
 local function Bare(name) return (tostring(name or ""):lower():gsub("^the ", "")) end
 
 -- From the instance check: going in marks the run, coming back out ends it.
 function QR.DungeonRunInstance(instanceName)
-  local run = RunDB().dungeonRun
+  local run = QR.DungeonRun()
   if not run then return end
   if instanceName then
     if Bare(instanceName) == Bare(run.name) then run.entered = true end
@@ -404,8 +442,15 @@ end
 
 -- Called from QR.Compute: swaps the route's stops for the run's, if a run is on.
 function QR.ApplyDungeonRun(r, st, dungeons)
+  if (QR.Opt and QR.Opt("routeStyle")) ~= "dungeon" then return false end
   local run = RunDB().dungeonRun
-  if not run then return false end
+  if not run then
+    -- Dungeon Run without a target (say, set from an old saved setting): pick one now
+    local d = QR.DungeonRunPick(dungeons)
+    if not d then return false end
+    QR.SetRouteStyle("dungeon", d, true)
+    run = RunDB().dungeonRun
+  end
   local d
   for _, x in ipairs(dungeons or {}) do if x.name == run.name then d = x break end end
   local entrance = (d and d.entrance) or run.entrance
@@ -486,6 +531,6 @@ function QR.ApplyDungeonRun(r, st, dungeons)
   for _, s in ipairs(r.stops or {}) do if not s.kind then held = held + 1 end end
   r.stops = ordered
   r.dungeonRun = { name = run.name, pickups = pickups, held = held, minL = run.minL, maxL = run.maxL,
-    entered = run.entered, d = d }
+    entered = run.entered, d = d, prev = run.prev }
   return true
 end
