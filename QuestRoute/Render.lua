@@ -404,6 +404,24 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
       and ("You've been inside. " .. (QR.styleNames[run.prev] or "Standard") .. " questing comes back when you leave.")
       or (run.pickups > 0 and "Pick up its quests on the way, then meet your group at the entrance."
         or "Nothing to pick up first: head to the entrance and meet your group.")) }
+    -- Quests here that a chain unlocks (DungeonJournal): click to work the chain into the run.
+    local locked = run.d and run.d.locked or {}
+    if #locked > 0 and not run.entered then
+      rows[#rows + 1] = { kind = "note", icon = "chain", text = "   " .. C(GOLD, #locked .. (#locked == 1 and " quest here unlocks" or " quests here unlock") .. " through a chain") .. C(GREY, " (from DungeonJournal)") }
+      for _, l in ipairs(locked) do
+        local on = run.chains and run.chains[l.id]
+        local stepTxt = l.step.inLog and ("next: finish " .. l.step.name)
+          or (l.step.doable and l.step.starter and l.step.starter.x) and ("starts with " .. l.step.name .. (l.step.starter.name and (" from " .. l.step.starter.name) or ""))
+          or ("next: " .. l.step.name .. ", not available to you yet")
+        local id = l.id
+        rows[#rows + 1] = { kind = "note", icon = on and "check" or "dot",
+          onClick = function() QR.SetDungeonChain(id, not on) end,
+          tip = { l.title, (on and "Click: take the chain off the run" or "Click: add the chain to the run") ..
+            " (" .. l.left .. (l.left == 1 and " step" or " steps") .. " before this quest unlocks)" },
+          text = "     " .. QuestLabel(l) .. C(GREY, "  " .. l.left .. (l.left == 1 and " step" or " steps") .. ", " .. stepTxt) ..
+            (on and C(GREY, "  - on the run; click to remove") or C(GOLD, "  - click to add the chain")) }
+      end
+    end
   else
     CardOpen(rows, "route", "Quest route", C(GOLD, "QUEST ROUTE"), (done > 0 and (done .. " done  -  ") or "") .. stopsText)
     if done > 0 and nStops > 0 then rows[#rows].progress = done / (done + nStops) end

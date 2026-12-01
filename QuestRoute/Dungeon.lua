@@ -197,6 +197,64 @@ local function AvailableQuests(area, level, inLog)
 end
 
 ------------------------------------------------------------------------------------------
+-- Quests locked behind a chain (DungeonJournal knows the chains)
+------------------------------------------------------------------------------------------
+
+local function Completed(qid)
+  local f = (C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted) or rawget(_G, "IsQuestFlaggedCompleted")
+  if not f then return false end
+  local ok, done = pcall(f, qid)
+  return ok and done and true or false
+end
+
+-- DungeonJournal's list of the quests that unlock `qid`, in order, or nil.
+function QR.DJChain(qid)
+  local ns = rawget(_G, "ForeverDungeonJournal_NS")
+  local chains = type(ns) == "table" and ns.QUEST_PREREQ_CHAINS
+  local c = type(chains) == "table" and chains[qid]
+  return type(c) == "table" and #c > 0 and c or nil
+end
+function QR.DJInstalled()
+  local ns = rawget(_G, "ForeverDungeonJournal_NS")
+  return type(ns) == "table" and type(ns.QUEST_PREREQ_CHAINS) == "table"
+end
+
+-- A dungeon's quests you can't pick up yet because a chain comes first: each with the chain's
+-- next step for you (to pick up, or already in your log) and how many steps are left.
+local function LockedQuests(area, level, inLog)
+  local out = {}
+  if not (questIndex and QR.DJInstalled()) then return out end
+  for _, qid in ipairs(questIndex[area] or {}) do
+    local chain = QR.DJChain(qid)
+    if chain and not inLog[qid] and not Completed(qid) and not IsDoable(qid)
+      and (not QR.QuestForMe or QR.QuestForMe(qid)) then
+      local req = QR.dbGet("Quest", qid, "requiredLevel") or 0
+      local qLevel = QR.dbGet("Quest", qid, "questLevel") or req
+      if qLevel > 0 and req <= level + 3 and QR.Difficulty(qLevel, level) ~= "gray" then
+        local left, step = 0, nil
+        for _, c in ipairs(chain) do
+          if c.id and c.id ~= qid and not c.itemStep and not c.startsInDungeon and not c.needsDungeon
+            and not Completed(c.id) and (not QR.QuestForMe or QR.QuestForMe(c.id)) then
+            left = left + 1
+            if not step then
+              step = { id = c.id, name = QR.dbGet("Quest", c.id, "name") or c.name or ("Quest " .. c.id),
+                inLog = inLog[c.id] or false, doable = IsDoable(c.id) }
+              if not step.inLog then step.starter = Starter(c.id) end
+            end
+          end
+        end
+        if step then
+          out[#out + 1] = { id = qid, title = QR.dbGet("Quest", qid, "name") or ("Quest " .. qid), level = qLevel,
+            color = QR.Difficulty(qLevel, level), step = step, left = left }
+        end
+      end
+    end
+  end
+  table.sort(out, function(a, b) return a.left < b.left end)
+  return out
+end
+
+------------------------------------------------------------------------------------------
 -- The verdict
 ------------------------------------------------------------------------------------------
 
@@ -238,7 +296,8 @@ function QR.DungeonAnalysis(st, gearVerdict)
       local avail = fits and AvailableQuests(area, level, inLog) or {}
       local gd = fits and QR.GSDungeon and QR.GSDungeon(info.name, area) or nil
       if #logQuests > 0 or #avail > 0 or gd then
-        local r = { name = info.name, area = area, minL = minL, maxL = maxL, log = logQuests, avail = avail, reasons = {} }
+        local r = { name = info.name, area = area, minL = minL, maxL = maxL, log = logQuests, avail = avail, reasons = {},
+          locked = fits and LockedQuests(area, level, inLog) or {} }
 
         local value, graySoon, grayNow = 0, 0, 0
         for _, q in ipairs(logQuests) do
@@ -445,6 +504,16 @@ function QR.DungeonRunInstance(instanceName)
 end
 
 -- Called from QR.Compute: swaps the route's stops for the run's, if a run is on.
+-- Add (or remove) a locked quest's chain to the Dungeon Run.
+function QR.SetDungeonChain(qid, on)
+  local run = RunDB().dungeonRun
+  if not run then return end
+  run.chains = run.chains or {}
+  run.chains[qid] = on and true or nil
+  if QR.ClearRouteCache then QR.ClearRouteCache() end
+  if QR.Refresh then QR.Refresh() end
+end
+
 function QR.ApplyDungeonRun(r, st, dungeons)
   if (QR.Opt and QR.Opt("routeStyle")) ~= "dungeon" then return false end
   local run = RunDB().dungeonRun
@@ -458,6 +527,33 @@ function QR.ApplyDungeonRun(r, st, dungeons)
   local d
   for _, x in ipairs(dungeons or {}) do if x.name == run.name then d = x break end end
   local entrance = (d and d.entrance) or run.entrance
+
+  -- Chains you chose to work through first (from DungeonJournal): each one's next step leads the
+  -- run, in the order your questing route already does it. Finish it and the next step takes over.
+  local chainStops, chainsShown = {}, {}
+  local wanted = run.chains or {}
+  for _, l in ipairs(d and d.locked or {}) do
+    if wanted[l.id] then
+      local step = l.step
+      chainsShown[#chainsShown + 1] = l
+      if step.inLog then
+        for _, s in ipairs(r.stops or {}) do
+          local mine = {}
+          for _, it in ipairs(s.items or {}) do if it.q and it.q.id == step.id then mine[#mine + 1] = it end end
+          if #mine > 0 then
+            chainStops[#chainStops + 1] = { cont = s.cont, x = s.x, y = s.y, uiMap = s.uiMap, zx = s.zx, zy = s.zy,
+              label = s.label, items = mine, value = 1, area = s.area, dungeonChain = l.id }
+          end
+        end
+      elseif step.doable and step.starter and step.starter.x then
+        local s0 = step.starter
+        local q = { id = step.id, title = step.name, level = QR.dbGet("Quest", step.id, "questLevel"), complete = false,
+          objectives = {}, pickup = true, npc = s0.name, bucket = "pickup" }
+        chainStops[#chainStops + 1] = { cont = s0.cont, x = s0.x, y = s0.y, uiMap = s0.uiMap, zx = s0.zx, zy = s0.zy,
+          label = s0.name, items = { { q = q, value = 1 } }, value = 1, dungeonChain = l.id }
+      end
+    end
+  end
 
   -- quests for it you can pick up now, one stop per quest giver
   local stops = {}
@@ -530,12 +626,15 @@ function QR.ApplyDungeonRun(r, st, dungeons)
     end
   end
   if finish then ordered[#ordered + 1] = finish end
+  if #chainStops > 0 then
+    for i = #chainStops, 1, -1 do table.insert(ordered, 1, chainStops[i]) end
+  end
 
   local held = 0
   for _, s in ipairs(r.stops or {}) do if not s.kind then held = held + 1 end end
   r.questStops = r.stops -- your questing route, shown (waiting) in the Quest route card
   r.stops = ordered
   r.dungeonRun = { name = run.name, pickups = pickups, held = held, minL = run.minL, maxL = run.maxL,
-    entered = run.entered, d = d, prev = run.prev }
+    entered = run.entered, d = d, prev = run.prev, chains = wanted, chainStops = #chainStops }
   return true
 end
