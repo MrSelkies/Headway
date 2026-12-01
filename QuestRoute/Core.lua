@@ -1122,6 +1122,9 @@ function QR.BuildRoute(st)
     end
   end
 
+  -- Legacy leveling: quests in undiscovered subzones are worth more.
+  if QR.ApplyLegacyBonus then pcall(QR.ApplyLegacyBonus, items, st) end
+
   -- Class quests in your log: core ones first, optional ones held unless you added them.
   if QR.ApplyClassQuests then
     local ok, err = pcall(QR.ApplyClassQuests, items, st)
@@ -1139,6 +1142,7 @@ function QR.BuildRoute(st)
         cnd.q.bucket = "pickup"
         if QR.RewardUpgrade then cnd.q.reward = QR.RewardUpgrade(cnd.q.id, st) end
         cnd.value = QR.Value(cnd.q, "pickup", st)
+        if QR.ApplyLegacyBonus then pcall(QR.ApplyLegacyBonus, { cnd }, st) end
         local tier, what
         if QR.ClassQuestTier then tier, what = QR.ClassQuestTier(cnd.q.id, cnd.q.title) end
         cnd.q.classTier, cnd.q.classWhat = tier, what

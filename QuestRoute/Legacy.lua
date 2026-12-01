@@ -12,6 +12,10 @@ local QR = ns.QR
 QR.legacyRules = {
   onTheWay = 250,     -- yards: a subzone this much of a detour (or less) goes on a questing route
   onTheWayMax = 5,    -- at most this many on-the-way subzones on a questing route
+  legacyOnTheWay = 400, legacyOnTheWayMax = 8, -- the same, in the Legacy leveling style
+  questBonus = 1.0,   -- Legacy leveling: added to a quest whose work or giver is in a subzone you haven't discovered
+  questReach = 200,   -- yards from an undiscovered subzone's centre that count as "in" it
+  spelunkerBonus = 1.5, -- Legacy leveling: added to a dungeon's score when Spelunker still needs it
   tooHigh = 5,        -- a zone whose range starts this far above your level isn't suggested to explore
   cacheSeconds = 30,  -- re-read the challenges at least this often (and whenever they change)
 }
@@ -344,7 +348,10 @@ end
 -- Exploring while questing: subzones that are nearly on the way join the route
 ------------------------------------------------------------------------------------------
 
+function QR.LegacyLeveling() return (QR.Opt and QR.Opt("routeStyle")) == "legacy" end
+
 function QR.ExploreOnTheWayOn()
+  if QR.LegacyLeveling() then return true end
   return QuestRouteCharDB and QuestRouteCharDB.exploreOnTheWay and true or false
 end
 function QR.SetExploreOnTheWay(on)
@@ -373,8 +380,10 @@ function QR.ApplyExploreOnTheWay(r, st)
     for _, s in ipairs(stops) do s.onTheWay = true; cands[#cands + 1] = s end
   end
   local rules, added = QR.legacyRules, 0
+  local maxN = QR.LegacyLeveling() and rules.legacyOnTheWayMax or rules.onTheWayMax
+  local reach = QR.LegacyLeveling() and rules.legacyOnTheWay or rules.onTheWay
   local path = r.stops or {}
-  while added < rules.onTheWayMax and #cands > 0 do
+  while added < maxN and #cands > 0 do
     local bestC, bestI, bestCost
     for ci, c in ipairs(cands) do
       for i = 1, #path + 1 do
@@ -393,13 +402,71 @@ function QR.ApplyExploreOnTheWay(r, st)
         end
       end
     end
-    if not bestCost or bestCost > rules.onTheWay then break end
+    if not bestCost or bestCost > reach then break end
     table.insert(path, bestI, table.remove(cands, bestC))
     added = added + 1
   end
   r.stops = path
   r.exploreOnTheWay = added
   return added
+end
+
+------------------------------------------------------------------------------------------
+-- Legacy leveling: quests that take you into undiscovered subzones are worth more
+------------------------------------------------------------------------------------------
+
+-- Every undiscovered subzone with a known spot, on your continent (world positions).
+local function MissingSpots(st)
+  local d = QR.LegacyData()
+  local cont = st and st.player and st.player.cont
+  if not (d and cont) then return {} end
+  local out = {}
+  for _, z in ipairs(d.explore.list) do
+    if not z.done then
+      for _, s in ipairs(z.subs) do
+        if not s.done then
+          local stop = SubStop(z, s)
+          if stop and stop.cont == cont then out[#out + 1] = stop end
+        end
+      end
+    end
+  end
+  return out
+end
+
+-- The undiscovered subzone a quest takes you into (its giver or turn-in spot, or any of its
+-- mobs and objects), or nil.
+local function SubzoneFor(spots, spot, area)
+  local R = QR.legacyRules.questReach
+  local function near(p)
+    if not (p and p.x) then return nil end
+    for _, s in ipairs(spots) do
+      if s.cont == p.cont and math.abs(s.x - p.x) <= R and math.abs(s.y - p.y) <= R and QR.Dist(s, p) <= R then return s end
+    end
+  end
+  local hit = near(spot)
+  if hit then return hit end
+  for _, p in ipairs(area or {}) do
+    hit = near(p)
+    if hit then return hit end
+  end
+end
+
+-- Adds the bonus to route items (and pick-up candidates) in the Legacy leveling style.
+function QR.ApplyLegacyBonus(list, st)
+  if not QR.LegacyLeveling() then return 0 end
+  local spots = MissingSpots(st)
+  if #spots == 0 then return 0 end
+  local n = 0
+  for _, it in ipairs(list or {}) do
+    local s = it.q and SubzoneFor(spots, it.spot, it.area)
+    if s then
+      it.value = (it.value or 0) + QR.legacyRules.questBonus
+      it.q.legacySub = s.label
+      n = n + 1
+    end
+  end
+  return n
 end
 
 ------------------------------------------------------------------------------------------

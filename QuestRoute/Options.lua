@@ -274,7 +274,7 @@ local function Build()
     "Quest rewards, dungeon gear and upgrades in your bags are scored by GearScout for your spec."); y = y - 26
   Check(frame, "talentAdvice", "Talent suggestions while leveling", R, y,
     "Which talent to take next, from leveling builds that combine several guides. Shown beside the talent window, at level-ups and in the check-in. You always spend the points yourself. /hw talents for the full list."); y = y - 26
-  Cycle(frame, "routeStyle", "Route style", R + 4, y, { "efficient", "chill", "group", "dungeon", "explore" }, { "Standard", "Chill", "Group", "Dungeon Run", "Explore" },
+  Cycle(frame, "routeStyle", "Route style", R + 4, y, { "efficient", "chill", "group", "legacy", "dungeon", "explore" }, { "Standard", "Chill", "Group", "Legacy leveling", "Dungeon Run", "Explore" },
     function(v) QR.SetRouteStyle(v) end); y = y - 28
   Check(frame, "npcTooltips", "Hints on NPC tooltips", R, y, "\"Headway: turn in 2 here\" when you hover an NPC on the route."); y = y - 26
   Check(frame, "questLogHints", "Route notes under the quest log", R, y, "What the route plans for the quest you select."); y = y - 26

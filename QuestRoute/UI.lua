@@ -784,10 +784,11 @@ local function BuildMain()
     { value = "efficient", label = "Standard", desc = "Recommended. The most XP for your time." },
     { value = "chill", label = "Chill", desc = "Leaves out long grinds and hard quests; fewer pick-ups." },
     { value = "group", label = "Group", desc = "Elite quests go on the route and dungeons rank higher." },
+    { value = "legacy", label = "Legacy leveling", desc = "Standard questing that also works on Legacy challenges: quests in subzones you haven't discovered go first, nearby subzones join the route, and dungeons you need for Spelunker rank higher." },
     { value = "dungeon", label = "Dungeon Run", desc = "Leads you to a dungeon: its quests to pick up, then the entrance." },
     { value = "explore", label = "Explore", desc = "Legacy: Explorer. The shortest way through the subzones you haven't discovered yet." },
   }
-  local NAMES = { efficient = "Standard", chill = "Chill", group = "Group", dungeon = "Dungeon", explore = "Explore" }
+  local NAMES = { efficient = "Standard", chill = "Chill", group = "Group", dungeon = "Dungeon", explore = "Explore", legacy = "Legacy" }
   styleBtn:SetWidth(74)
   local function label() styleBtn.text:SetText(NAMES[QR.Opt("routeStyle") or "efficient"] or "Standard") end
   styleBtn.Update = label
@@ -807,6 +808,7 @@ local function BuildMain()
     GameTooltip:AddLine("Chill: leaves out long grinds and hard quests, fewer pick-ups.", 0.8, 0.8, 0.8)
     GameTooltip:AddLine("Group: elites go on the route and dungeons rank higher.", 0.8, 0.8, 0.8)
     GameTooltip:AddLine("Dungeon Run: leads you to a dungeon, its quests to pick up first.", 0.8, 0.8, 0.8)
+    GameTooltip:AddLine("Legacy leveling: Standard, plus quests and subzones that earn Legacy progress.", 0.8, 0.8, 0.8)
     GameTooltip:AddLine("Explore: through the subzones you haven't discovered (Legacy: Explorer).", 0.8, 0.8, 0.8)
     local run = QR.DungeonRun and QR.DungeonRun()
     if run then GameTooltip:AddLine("Heading to " .. run.name .. ".", 1, 0.82, 0) end

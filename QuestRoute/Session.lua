@@ -168,7 +168,7 @@ local function Choose(kind, arg, result)
   QuestRouteDB = QuestRouteDB or {}
   QuestRouteDB.lastSession = kind
   if dlg then dlg:Hide() end
-  if kind == "efficient" or kind == "chill" or kind == "group" then
+  if kind == "efficient" or kind == "chill" or kind == "group" or kind == "legacy" then
     QR.SetOpt("budget", 0)
     QR.SetRouteStyle(kind, nil, true)
   elseif kind == "short" then
@@ -188,7 +188,7 @@ local function Choose(kind, arg, result)
   if QR.Refresh then QR.Refresh() end
   local p = QR.last and Summarize(QR.last)
   local names = { efficient = "Standard leveling", chill = "Chill questing", group = "Group questing", short = (arg or 45) .. "-minute session",
-    explore = "Exploring" }
+    explore = "Exploring", legacy = "Legacy leveling" }
   if QR.ShowToast then QR.ShowToast(names[kind] or "Session set", p and (Stats(p):gsub("\n", "  -  ")) or "", "check", QR.Theme.gold, "stop") end
 end
 
@@ -305,6 +305,11 @@ function QR.ShowSessionPicker(result)
   end
   -- Legacy: exploring (Explorer). Where you'd go, and how far along you are.
   local L = QR.LegacyData and QR.LegacyData()
+  if L then
+    choices[#choices + 1] = { kind = "legacy", icon = "star", title = "Legacy leveling",
+      desc = "Standard questing that also works toward Legacy points: quests in subzones you haven't discovered go first, nearby subzones join the route, and Spelunker dungeons rank higher.",
+      stats = Stats(QR.PreviewRoute("legacy", 0)) }
+  end
   if L and not L.explore.pointDone then
     local zone, stops = nil, nil
     if QR.ExploreTarget then zone, stops = QR.ExploreTarget(st) end

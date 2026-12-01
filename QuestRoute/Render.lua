@@ -37,6 +37,7 @@ local function QuestLabel(q, extras)
     if q.shared and #q.shared > 0 then s = s .. C(GREEN, "  with " .. table.concat(q.shared, ", ")) end
     if q.learned then s = s .. C(GREY, "  (spot learned from your play)") end
   end
+  if extras and q.legacySub then s = s .. C(GOLD, "  Legacy: reveals " .. q.legacySub) end
   local cq = q.parentQ or q
   if cq.classTier == "core" then s = s .. C(GOLD, "  Class: " .. (cq.classWhat or "class quest")) end
   return s
@@ -450,6 +451,17 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   else
     CardOpen(rows, "route", "Quest route", C(GOLD, "QUEST ROUTE"), (done > 0 and (done .. " done  -  ") or "") .. stopsText)
     if done > 0 and nStops > 0 then rows[#rows].progress = done / (done + nStops) end
+    if QR.LegacyLeveling and QR.LegacyLeveling() then
+      local quests, subs = 0, 0
+      for _, s in ipairs(r.stops) do
+        if s.kind == "explore" then subs = subs + 1 end
+        for _, it in ipairs(s.items or {}) do if it.q and it.q.legacySub then quests = quests + 1 end end
+      end
+      rows[#rows + 1] = { kind = "note", icon = "star", text = "   " .. C(GOLD, "Legacy leveling: ") ..
+        (quests + subs > 0 and (quests .. (quests == 1 and " quest" or " quests") .. " in undiscovered subzones moved up, " ..
+          subs .. (subs == 1 and " subzone" or " subzones") .. " on the way")
+          or C(GREY, "nothing undiscovered near this route; it's plain Standard questing for now")) }
+    end
   end
   if #r.stops == 0 then add("  Nothing routable right now.") end
   for i, s in ipairs(r.stops) do
@@ -577,7 +589,10 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
           C(GREY, " (" .. table.concat(names, ", ") .. (here.left > #names and ", ..." or "") .. ")") ..
           (exploring and "" or C(GOLD, "  - click to explore")) }
     end
-    if (QR.Opt and QR.Opt("routeStyle")) ~= "explore" then
+    if QR.LegacyLeveling and QR.LegacyLeveling() then
+      rows[#rows + 1] = { kind = "note", icon = "check", text = "     Explore while questing: " .. C(GREEN, "on") ..
+        C(GREY, "  (part of Legacy leveling" .. ((r.exploreOnTheWay or 0) > 0 and (": " .. r.exploreOnTheWay .. " on this route") or "") .. ")") }
+    elseif (QR.Opt and QR.Opt("routeStyle")) ~= "explore" then
       local on = QR.ExploreOnTheWayOn and QR.ExploreOnTheWayOn()
       rows[#rows + 1] = { kind = "note", icon = on and "check" or "dot",
         onClick = function() QR.SetExploreOnTheWay(not on) end,

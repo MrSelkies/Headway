@@ -321,6 +321,11 @@ function QR.DungeonAnalysis(st, gearVerdict)
         if graySoon > 0 then score = score + 1 end
         if gearVerdict and gearVerdict.level == "high" then score = score + 0.5 end
         if QR.Opt and QR.Opt("routeStyle") == "group" and value > 0 then score = score + 1 end
+        local spel = QR.SpelunkerNeed and QR.SpelunkerNeed(info.name)
+        if spel then
+          r.spelunker = spel
+          if QR.LegacyLeveling and QR.LegacyLeveling() then score = score + QR.legacyRules.spelunkerBonus end
+        end
         r.score, r.guildies, r.graySoon, r.value = score, guildies, graySoon, value
 
         if level < minL - 1 then
@@ -429,7 +434,8 @@ function QR.DungeonRun()
   return RunDB().dungeonRun
 end
 
-QR.styleNames = { efficient = "Standard", chill = "Chill", group = "Group", dungeon = "Dungeon Run", explore = "Explore" }
+QR.styleNames = { efficient = "Standard", chill = "Chill", group = "Group", dungeon = "Dungeon Run", explore = "Explore",
+  legacy = "Legacy leveling" }
 
 -- The dungeon a Dungeon Run heads for when you don't name one: the best one rated GOOD or
 -- MAYBE, else any in your range that has quests for you.
