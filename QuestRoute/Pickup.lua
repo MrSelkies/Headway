@@ -5,8 +5,13 @@ local _, ns = ...
 local QR = ns.QR
 
 QR.pickupRules = {
-  nearPlayer = 1500,  -- yards: quest givers this close to you are worth a look
-  nearRoute = 450,    -- yards: ...or this close to somewhere you're already going
+  -- While you have quest work or turn-ins open, a quest giver only joins the route when it's on
+  -- the way: this close to you or to a stop you're going to anyway. Leaving the area to collect
+  -- new quests waits until the work here is done.
+  nearPlayer = 200,   -- yards
+  nearRoute = 200,    -- yards
+  -- With nothing left to do nearby, givers this far away lead you on to the next area.
+  nextArea = 1500,    -- yards
   valueFactor = 0.5,  -- a pick-up is worth this share of the quest's XP value now
 }
 
@@ -99,6 +104,12 @@ function QR.PickupCandidates(st, items)
   local rules = QR.pickupRules
   local from = (st.player and st.player.x) and st.player or nil
   local out = {}
+  -- busy: you have quest work or turn-ins on this continent
+  local busy = false
+  for _, it in ipairs(items or {}) do
+    if it.spot and (not from or it.spot.cont == from.cont) then busy = true break end
+  end
+  local playerRange = busy and rules.nearPlayer or rules.nextArea
   local skipPvP = QR.Opt("skipPvP")
   for qid in pairs(set) do
     if not inLog[qid] and not (skipPvP and QR.IsPvPQuest(qid)) and (not QR.QuestForMe or QR.QuestForMe(qid)) then
@@ -117,7 +128,7 @@ function QR.PickupCandidates(st, items)
               if d and (not bd or d < bd) then best, bd = p, d end
             end
             best = best or s.points[1]
-            local near = bd and bd <= rules.nearPlayer
+            local near = bd and bd <= playerRange
             -- a core class quest is worth the trip anywhere on your continent
             if not near and from and best.cont == from.cont and QR.ClassQuestTier
               and QR.classQuestRules.coreAnyDistance and QR.ClassQuestTier(qid) == "core" then near = true end
