@@ -225,6 +225,13 @@ local function NewRow(parent)
     end
     if not (self.quest or self.onClick) then return end
     self.hl:Show()
+    if self.tip and not self.quest then
+      GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
+      for k, line in ipairs(self.tip) do
+        if k == 1 then GameTooltip:AddLine(line) else GameTooltip:AddLine(line, 0.8, 0.8, 0.8, true) end
+      end
+      GameTooltip:Show()
+    end
     if self.quest then
       GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
       GameTooltip:AddLine(self.quest.title or "Quest")
@@ -254,6 +261,7 @@ local function ResetRow(row)
   if row.right.SetWordWrap then row.right:SetWordWrap(true) end
   row.icon:ClearAllPoints()
   row.quest, row.onClick, row.stop, row.stopTitle, row.focusSig, row.ownerStop = nil, nil, nil, nil, nil, nil
+  row.tip = nil
 end
 
 -- A small button inside a row (a card header's action, like Switch on the Quest route card).
@@ -370,6 +378,7 @@ function QR.LayoutRows(view, rows, width, opts)
   local parent = view.parent
   local n, nc, y = 0, 0, 0
   view.placed, view.cardInfo = {}, {}
+  view.hearthRow = nil
   local card, cardTop, cardKey, inCard = nil, 0, nil, false
   local stopsInCard = 0
 
@@ -630,7 +639,8 @@ function QR.LayoutRows(view, rows, width, opts)
       local pinW = SetPin(row, r.pin, -4)
       row.text:SetWidth(math.max(40, cw - tx - pinW - 4))
       row.text:SetText(Strip(r.text))
-      row.onClick = r.onClick
+      row.onClick, row.tip = r.onClick, r.tip
+      if r.hearthButton then view.hearthRow = row end
       Place(row, cx, cw, TextHeight(row.text, 11) + 5)
 
     elseif kind == "xp" then
@@ -640,6 +650,7 @@ function QR.LayoutRows(view, rows, width, opts)
       row.text:SetPoint("TOPLEFT", 2, -2)
       row.text:SetWidth(cw * 0.6)
       row.text:SetText("Level " .. (r.level or "?") .. (r.class and ("  |cff9a9484" .. r.class .. "|r") or ""))
+      row.onClick, row.tip = r.onClick, r.tip
       row.right:SetFontObject(_G[F.meta] or GameFontDisableSmall)
       row.right:SetPoint("TOPRIGHT", -2, -4)
       row.right:SetWidth(cw * 0.45)

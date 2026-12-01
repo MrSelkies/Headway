@@ -280,8 +280,96 @@ local function Layout(view, parent, rows, width, _, opts)
   view.rows = view.rows or {}
   view.cards = view.cards or {}
   view.parent = parent
-  return QR.LayoutRows(view, rows, width, opts)
+  local h = QR.LayoutRows(view, rows, width, opts)
+  if view == mainRows and QR.SoonUpdateHearth then QR.SoonUpdateHearth() end
+  return h
 end
+
+------------------------------------------------------------------------------------------
+-- Clickable lines at the top of the main window: quest log, character window, hearth.
+------------------------------------------------------------------------------------------
+
+function QR.OpenQuestLog()
+  if ToggleQuestLog then pcall(ToggleQuestLog)
+  elseif QuestLogFrame then if QuestLogFrame:IsShown() then HideUIPanel(QuestLogFrame) else ShowUIPanel(QuestLogFrame) end end
+end
+
+function QR.OpenCharacter()
+  if InCombatLockdown and InCombatLockdown() then Say("the character window can't be opened from here in combat (press C).") return end
+  if ToggleCharacter then pcall(ToggleCharacter, "PaperDollFrame") end
+end
+
+-- The Hearth line: a secure game button (like an action bar button) laid over it, so your click
+-- uses your Hearthstone. Secure frames can't be moved in combat, so it steps aside when combat
+-- starts and comes back after (a Hearthstone can't be used in combat anyway).
+local HEARTHSTONE = 6948
+local hearthBtn
+local function HearthButton()
+  if hearthBtn or not CreateFrame then return hearthBtn end
+  local ok, b = pcall(CreateFrame, "Button", "QuestRouteHearthButton", UIParent, "SecureActionButtonTemplate")
+  if not ok or not b then return nil end
+  b:RegisterForClicks("AnyUp", "AnyDown")
+  b:SetAttribute("type", "item")
+  b:SetAttribute("item", "item:" .. HEARTHSTONE)
+  b:Hide()
+  b:SetScript("OnEnter", function(self)
+    if self.row and self.row.hl then self.row.hl:Show() end
+    local info = self.info or {}
+    GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
+    GameTooltip:AddLine("Hearthstone" .. (info.bind and (": " .. info.bind) or ""))
+    if info.ready then GameTooltip:AddLine("Click: use your Hearthstone", 0.8, 0.8, 0.8)
+    else GameTooltip:AddLine("On cooldown" .. (info.remaining and (": " .. QR.FormatTime(info.remaining)) or ""), 0.8, 0.8, 0.8) end
+    GameTooltip:Show()
+  end)
+  b:SetScript("OnLeave", function(self)
+    if self.row and self.row.hl then self.row.hl:Hide() end
+    GameTooltip:Hide()
+  end)
+  hearthBtn = b
+  return b
+end
+
+function QR.UpdateHearthButton()
+  if InCombatLockdown and InCombatLockdown() then return end
+  local row = mainRows.hearthRow
+  local show = row and row:IsShown() and main and main:IsShown() and mainScroll
+  if show then
+    -- only while the line is inside the scrolled area, not scrolled out of view
+    local top, bottom = row:GetTop(), row:GetBottom()
+    local sTop, sBottom = mainScroll:GetTop(), mainScroll:GetBottom()
+    show = top and bottom and sTop and sBottom and top <= sTop + 1 and bottom >= sBottom - 1
+  end
+  local b = (show or hearthBtn) and HearthButton()
+  if not b then return end
+  if show then
+    b:ClearAllPoints()
+    b:SetAllPoints(row)
+    b:SetFrameStrata(main:GetFrameStrata() or "MEDIUM")
+    b:SetFrameLevel((row:GetFrameLevel() or 1) + 5)
+    b.row = row
+    for _, r in ipairs(QR.last and QR.last.rows or {}) do if r.hearthButton then b.info = r.hearthInfo break end end
+    b:Show()
+  else
+    b:Hide()
+  end
+end
+
+local function SoonUpdateHearth()
+  if C_Timer and C_Timer.After then C_Timer.After(0, function() pcall(QR.UpdateHearthButton) end)
+  else pcall(QR.UpdateHearthButton) end
+end
+QR.SoonUpdateHearth = SoonUpdateHearth
+
+local hearthEv = CreateFrame("Frame")
+hearthEv:RegisterEvent("PLAYER_REGEN_DISABLED")
+hearthEv:RegisterEvent("PLAYER_REGEN_ENABLED")
+hearthEv:SetScript("OnEvent", function(_, event)
+  if event == "PLAYER_REGEN_DISABLED" then
+    if hearthBtn then hearthBtn:Hide() end -- before combat lockdown starts
+  else
+    SoonUpdateHearth()
+  end
+end)
 
 function QR.UpdatePinButtons()
   QR.RefreshPinIcons(mainRows.rows)
@@ -678,6 +766,7 @@ local function BuildMain()
   mainChild = CreateFrame("Frame", nil, mainScroll)
   mainChild:SetSize(MainWidth() + 6, 10)
   mainScroll:SetScrollChild(mainChild)
+  mainScroll:HookScript("OnVerticalScroll", function() if QR.SoonUpdateHearth then QR.SoonUpdateHearth() end end)
 
   -- Resizing: drag the grip in the bottom-right corner.
   local size = QuestRouteDB and QuestRouteDB.size
@@ -719,7 +808,7 @@ local function BuildMain()
     QuestRouteDB.mode = "full"
     Refresh(); UpdateTicker()
   end)
-  main:SetScript("OnHide", function() UpdateTicker(); if QR.UISound and not (QR.context and QR.context.cinematic) then QR.UISound("close") end end)
+  main:SetScript("OnHide", function() UpdateTicker(); if QR.UpdateHearthButton then pcall(QR.UpdateHearthButton) end; if QR.UISound and not (QR.context and QR.context.cinematic) then QR.UISound("close") end end)
   main:Hide()
 end
 

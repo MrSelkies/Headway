@@ -283,7 +283,8 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     (rested > 0 and ("  -  rested " .. rested .. "% of a level") or ""),
     kind = "xp", level = st.level, class = st.class, pct = st.xpMax > 0 and st.xp / st.xpMax or 0,
     rested = st.xpMax > 0 and (st.rested or 0) / st.xpMax or 0, restedPct = rested, xpPct = pct,
-    proj = st.xpMax > 0 and projXP / st.xpMax or 0 }
+    proj = st.xpMax > 0 and projXP / st.xpMax or 0,
+    onClick = function() if QR.OpenCharacter then QR.OpenCharacter() end end, tip = { "Character", "Click: open your character window" } }
 
   -- XP: this route, and your pace
   local routeXP = 0
@@ -325,14 +326,18 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     local where = h and (h.approx and "location guessed from flight path" or "location known")
       or "location not learned yet: walk through that town once"
     local uses = (tinfo.hearthUses or 0) > 1 and ("; used " .. tinfo.hearthUses .. " times on this route") or ""
-    rows[#rows + 1] = { kind = "meta", icon = "hearth", text = "Hearth: " .. st.bind .. "  " .. C(GREY, "(" .. status .. "; " .. where .. uses .. ")") }
+    -- With a Hearthstone in your bags, a secure game button sits over this line (UI.lua): your
+    -- click uses it, the same way an action bar button does.
+    rows[#rows + 1] = { kind = "meta", icon = "hearth", text = "Hearth: " .. st.bind .. "  " .. C(GREY, "(" .. status .. "; " .. where .. uses .. ")"),
+      hearthButton = hs.have and true or nil, hearthInfo = { bind = st.bind, ready = hs.ready, remaining = hs.remaining } }
   end
   if abandon then
     local full = abandon.nearlyFull and C(ORANGE, "  (nearly full: see ABANDON)") or ""
     if abandon.overflow then
       full = C(ORANGE, "  (no room for the route's pick-ups: see ABANDON)")
     end
-    rows[#rows + 1] = { kind = "meta", icon = "log", text = "Quest log: " .. abandon.count .. " of " .. abandon.capacity .. full }
+    rows[#rows + 1] = { kind = "meta", icon = "log", text = "Quest log: " .. abandon.count .. " of " .. abandon.capacity .. full,
+      onClick = function() if QR.OpenQuestLog then QR.OpenQuestLog() end end, tip = { "Quest log", "Click: open your quest log" } }
   end
   rows[#rows + 1] = { kind = "meta", icon = "fly", text = "Flight paths known: " .. tinfo.taxiCount ..
     C(GREY, tinfo.taxiCount < 2 and "  (open any flight master's map to teach me yours)" or "") }
