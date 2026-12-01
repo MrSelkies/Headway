@@ -695,8 +695,11 @@ end
 function QR.Compute()
   if QR.ScanBags then pcall(QR.ScanBags) end
   local st = QR.Gather()
+  QR.MaybeYield()
   local r = QR.BuildRoute(st)
+  QR.MaybeYield()
   local verdict = QR.GearVerdict(st, r)
+  QR.MaybeYield()
   if verdict.ah and verdict.ah.x and not (QR.IsSkippedKind and QR.IsSkippedKind("ah")) then
     local ah = verdict.ah
     table.insert(r.stops, 1, {
@@ -705,6 +708,7 @@ function QR.Compute()
     })
   end
   local tinfo = QR.AdviseLegs(r.stops, st)
+  QR.MaybeYield()
   if QR.FoldHearthStops then
     local ok, moved = pcall(QR.FoldHearthStops, r, tinfo)
     if ok and moved then tinfo = QR.AdviseLegs(r.stops, st) end
@@ -720,20 +724,24 @@ function QR.Compute()
   if r.cut and #r.cut > 0 and QR.MarkLevelUps then pcall(QR.MarkLevelUps, r, st, true) end
   if QR.HearthTip then pcall(QR.HearthTip, r, st, tinfo) end
   if QR.FlightPathTips then pcall(QR.FlightPathTips, r, st) end
+  QR.MaybeYield()
   local dungeons, indexReady = {}, true
   if QR.DungeonAnalysis then
     local ok, d, ready = pcall(QR.DungeonAnalysis, st, verdict)
     if ok then dungeons, indexReady = d or {}, ready end
   end
+  QR.MaybeYield()
   if QR.ZoneAdvice then
     local ok, z = pcall(QR.ZoneAdvice, st)
     if ok then r.zones = z end
   end
+  QR.MaybeYield()
   local abandon
   if QR.AbandonAnalysis then
     local ok, a = pcall(QR.AbandonAnalysis, st, r, dungeons)
     if ok then abandon = a end
   end
+  QR.MaybeYield()
   local rows = QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   return { st = st, route = r, travel = tinfo, verdict = verdict, rows = rows, dungeons = dungeons, abandon = abandon,
     dungeonsReady = indexReady }

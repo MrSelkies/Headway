@@ -56,7 +56,11 @@ end
 -- What you know (highest rank of each spell in your spellbook)
 ------------------------------------------------------------------------------------------
 
+-- The spellbook only changes when you learn something, so it's read once and kept until then.
+local knownCache
+function QR.ClearKnownSpells() knownCache = nil end
 local function KnownRanks()
+  if knownCache then return knownCache end
   local known = {}
   local function add(name, sub)
     if name then
@@ -89,6 +93,7 @@ local function KnownRanks()
       end
     end
   end
+  knownCache = known
   return known
 end
 
@@ -266,6 +271,10 @@ for _, e in ipairs({ "PLAYER_LOGIN", "ADDON_LOADED", "TRAINER_SHOW", "TRAINER_UP
   pcall(ev.RegisterEvent, ev, e)
 end
 ev:SetScript("OnEvent", function(_, event, a1, a2, a3)
+  if event == "SPELLS_CHANGED" or event == "LEARNED_SPELL_IN_TAB" then
+    QR.ClearKnownSpells()
+    if QR.ClearReagentCache then QR.ClearReagentCache() end
+  end
   if event == "UNIT_SPELLCAST_SUCCEEDED" then
     if a1 == "player" then pcall(QR.NoteCast, a3) end
   elseif event == "TRAINER_SHOW" then

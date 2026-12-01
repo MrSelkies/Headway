@@ -33,14 +33,28 @@ local function lower(s) return type(s) == "string" and s:lower() or "" end
 
 local function LQ() return rawget(_G, "LibQuestieDB") end
 
+-- Questie's database doesn't change during a session, so each answer is looked up once and kept.
+-- (Lookups decode Questie's packed data and were the biggest cost of a refresh.) The cache is
+-- emptied when Questie reports it's ready, in case anything was asked before it finished loading.
+local dbCache, NIL = {}, {}
 local function dbGet(kind, id, key)
+  if not id then return nil end
+  local ck = kind .. ":" .. tostring(id) .. ":" .. tostring(key)
+  local hit = dbCache[ck]
+  if hit ~= nil then
+    if hit == NIL then return nil end
+    return hit
+  end
   local L = LQ()
   local entity = L and L[kind]
-  if not (entity and entity.Get and id) then return nil end
+  if not (entity and entity.Get) then return nil end
   local ok, v = pcall(entity.Get, id, key)
-  if ok then return v end
-  return nil
+  if not ok then return nil end
+  -- "Nothing" is only kept once Questie has said it's ready: before that it may just be loading.
+  if v ~= nil then dbCache[ck] = v elseif QR.questieReady then dbCache[ck] = NIL end
+  return v
 end
+function QR.ClearDbCache(ready) dbCache = {}; if ready then QR.questieReady = true end; if QR.ClearQuestFixed then QR.ClearQuestFixed() end end
 
 local function ZoneDB()
   local loader = rawget(_G, "QuestieLoader")
@@ -542,13 +556,40 @@ local function QuestTag(id)
   return nil, nil
 end
 
+-- Is the player looking at their quest log right now (the classic one, or the one in the map)?
+local function LogOpen()
+  for _, name in ipairs({ "QuestLogFrame", "QuestLogExFrame", "ClassicQuestLog", "WorldMapFrame" }) do
+    local f = rawget(_G, name)
+    if f and f.IsShown and f:IsShown() then return true end
+  end
+  return false
+end
+
+-- What doesn't change about a quest (its level, elite, dungeon), worked out once per quest.
+local questFixed = {}
+local lastQuests
+function QR.ClearQuestFixed() questFixed = {} end
+
+local function CopyQuests(list)
+  local out = {}
+  for i, q in ipairs(list) do
+    local c = {}
+    for k, v in pairs(q) do c[k] = v end
+    out[i] = c
+  end
+  return out
+end
+
 function QR.ReadQuestLog()
   local n = NumEntries()
-  -- Only expand headers when one is collapsed, so expanding can't retrigger itself forever.
+  -- Collapsed headers hide their quests. Expand them, but never while the log is open: that
+  -- would undo the player's click and set off another round of quest log updates. Until it's
+  -- closed, the last full read stands in.
   if ExpandQuestHeader then
     for i = 1, n do
       local title, _, isHeader, _, _, _, isCollapsed = LogEntry(i)
       if title and isHeader and isCollapsed then
+        if LogOpen() and lastQuests then return CopyQuests(lastQuests) end
         pcall(ExpandQuestHeader, 0)
         n = NumEntries()
         break
@@ -567,19 +608,27 @@ function QR.ReadQuestLog()
           id = questID, title = title, level = level, complete = complete and true or false,
           header = header, objectives = LogObjectives(questID, i),
         }
-        if (not q.level or q.level <= 0) and questID then q.level = dbGet("Quest", questID, "questLevel") end
-        local tid, tname = QuestTag(questID)
-        local tn = lower(tname)
-        q.elite = (group and group > 0) or tn:find("elite", 1, true) or tn:find("group", 1, true) or tid == 1
-        q.dungeon = tn:find("dungeon", 1, true) or tn:find("raid", 1, true) or tid == 81 or tid == 62
-        local zos = questID and dbGet("Quest", questID, "zoneOrSort")
-        if type(zos) == "number" and zos > 0 and IsDungeonArea(zos) then q.dungeon = true end
-        q.elite = q.elite and true or false
-        q.dungeon = q.dungeon and true or false
+        local fx = questID and questFixed[questID]
+        if not fx then
+          fx = {}
+          if questID then fx.dbLevel = dbGet("Quest", questID, "questLevel") end
+          local tid, tname = QuestTag(questID)
+          local tn = lower(tname)
+          fx.elite = (group and group > 0) or tn:find("elite", 1, true) or tn:find("group", 1, true) or tid == 1
+          fx.dungeon = tn:find("dungeon", 1, true) or tn:find("raid", 1, true) or tid == 81 or tid == 62
+          local zos = questID and dbGet("Quest", questID, "zoneOrSort")
+          if type(zos) == "number" and zos > 0 and IsDungeonArea(zos) then fx.dungeon = true end
+          fx.elite = fx.elite and true or false
+          fx.dungeon = fx.dungeon and true or false
+          if questID then questFixed[questID] = fx end
+        end
+        if (not q.level or q.level <= 0) then q.level = fx.dbLevel end
+        q.elite, q.dungeon = fx.elite, fx.dungeon
         quests[#quests + 1] = q
       end
     end
   end
+  lastQuests = CopyQuests(quests)
   return quests
 end
 

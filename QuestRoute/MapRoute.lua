@@ -162,7 +162,14 @@ local function Segment(x0, y0, x1, y1, w, h, thick, r, g, b, a)
 end
 
 local SetupWorldMap
+local DrawMapRouteInner
 function QR.DrawMapRoute()
+  local t0 = debugprofilestop and debugprofilestop()
+  local ok, err = pcall(DrawMapRouteInner)
+  if t0 and QR.perf then QR.perf.mapMs = debugprofilestop() - t0 end
+  if not ok then error(err, 0) end
+end
+DrawMapRouteInner = function()
   if not overlay and SetupWorldMap then pcall(SetupWorldMap) end
   if not overlay then return end
   for i = 1, lineN do lines[i]:Hide() end

@@ -28,7 +28,18 @@ QR.supplyRules = {
 local function ClassFile() return UnitClass and select(2, UnitClass("player")) end
 
 local scanner
+-- What a spell needs doesn't change, so each answer is kept (until you learn something new).
+local reagentCache = {}
+function QR.ClearReagentCache() reagentCache = {} end
+local ReagentsUncached
 local function Reagents(spellName)
+  local hit = reagentCache[spellName]
+  if hit then return hit end
+  local out = ReagentsUncached(spellName)
+  if out then reagentCache[spellName] = out end
+  return out
+end
+ReagentsUncached = function(spellName)
   -- GetSpellInfo by name only answers for spells in your spellbook
   local ok, name, id, _
   if GetSpellInfo then

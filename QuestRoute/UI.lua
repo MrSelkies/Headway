@@ -351,17 +351,30 @@ end
 -- Working out the plan is spread over several frames when it's big, so the game never stutters:
 -- the heavy steps pause (QR.MaybeYield) once a frame's small time budget is used.
 QR.frameBudgetMs = 6
+-- Numbers for /hw perf: how long the last refresh took, its longest single frame, and how many
+-- refreshes and quest log updates there have been.
+QR.perf = { qlu = 0, refreshes = 0, lastMs = 0, lastSlices = 0, lastMaxSlice = 0, worstSlice = 0, mapMs = 0, since = 0 }
+local qluPending
 local computeCo, computeDirty
+local runMs, runSlices, runMax = 0, 0, 0
 local slicer = CreateFrame("Frame")
 slicer:Hide()
 local Refresh
 local function Step()
   if not computeCo then slicer:Hide() return end
-  QR.sliceStart = debugprofilestop()
+  local t0 = debugprofilestop()
+  QR.sliceStart = t0
   QR.inSlice = true
   local ok, res = coroutine.resume(computeCo)
   QR.inSlice = false
+  local dt = debugprofilestop() - t0
+  runMs, runSlices = runMs + dt, runSlices + 1
+  if dt > runMax then runMax = dt end
   if coroutine.status(computeCo) == "dead" then
+    local P = QR.perf
+    P.refreshes, P.lastMs, P.lastSlices, P.lastMaxSlice = P.refreshes + 1, runMs, runSlices, runMax
+    if runMax > P.worstSlice then P.worstSlice = runMax end
+    runMs, runSlices, runMax = 0, 0, 0
     computeCo = nil
     slicer:Hide()
     if ok then Apply(res) else Fail(res) end
@@ -423,7 +436,10 @@ local function Watch()
   local now = GetTime and GetTime() or 0
   local every = tonumber(QR.Opt and QR.Opt("refresh")) or 5
   if every < 3 then every = 3 end
-  local need = now - (QR.lastRefreshTime or 0) >= every
+  -- While the world map is open, only real changes (moving, quest progress) refresh, so
+  -- browsing the map stays smooth.
+  local mapOpen = WorldMapFrame and WorldMapFrame.IsShown and WorldMapFrame:IsShown()
+  local need = (not mapOpen) and now - (QR.lastRefreshTime or 0) >= every
   local p = QR.PlayerPosition and QR.PlayerPosition()
   if p and p.x then
     local lp = QR.lastRefreshPos
@@ -930,6 +946,14 @@ SlashCmdList.QUESTROUTE = function(msg)
     end
   elseif msg == "talents" or msg:match("^talents%s") then
     if QR.TalentsCommand then QR.TalentsCommand(msg:match("^talents%s+(%S+)")) end
+  elseif msg == "perf" then
+    local P = QR.perf
+    local mins = math.max(1, ((GetTime and GetTime() or 0) - (P.since or 0)) / 60)
+    Say(string.format("last refresh %.1f ms over %d frame(s), longest frame %.1f ms (worst so far %.1f ms)",
+      P.lastMs, P.lastSlices, P.lastMaxSlice, P.worstSlice))
+    Say(string.format("map lines last drawn in %.1f ms. %d refreshes and %d quest log updates in %.0f min",
+      P.mapMs or 0, P.refreshes, P.qlu, mins))
+    P.worstSlice = 0
   elseif msg == "new" or msg == "whatsnew" then
     if QR.ShowWhatsNew then QR.ShowWhatsNew() end
   elseif msg == "checkin" or msg == "today" then
@@ -1006,6 +1030,7 @@ events:SetScript("OnEvent", function(_, event, ...)
     pcall(QR.OnAddonMessage, ...)
     return
   elseif event == "PLAYER_LOGIN" then
+    QR.perf.since = GetTime and GetTime() or 0
     QuestRouteDB = QuestRouteDB or {}
     QR.CharDB()
     pcall(QR.ApplyOptions)
@@ -1013,6 +1038,7 @@ events:SetScript("OnEvent", function(_, event, ...)
     pcall(QR.OnXPUpdate)
     if Questie and Questie.API and Questie.API.RegisterOnReady then
       pcall(Questie.API.RegisterOnReady, function()
+        if QR.ClearDbCache then QR.ClearDbCache(true) end
         QR.ClearCache()
         if QR.ClearPickupCache then QR.ClearPickupCache() end
         if QR.BuildDungeonIndex then pcall(QR.BuildDungeonIndex, RequestRefresh) end
@@ -1057,8 +1083,17 @@ events:SetScript("OnEvent", function(_, event, ...)
     pcall(QR.SaveCharacter, true)
     return
   elseif event == "QUEST_LOG_UPDATE" then
-    pcall(QR.PartyBroadcast)
-    pcall(QR.OnQuestProgress)
+    -- The game sends these in bursts (opening the map or quest log sends many). Read the log
+    -- once per burst, not once per event.
+    QR.perf.qlu = QR.perf.qlu + 1
+    if not qluPending then
+      qluPending = true
+      C_Timer.After(0.5, function()
+        qluPending = false
+        pcall(QR.PartyBroadcast)
+        pcall(QR.OnQuestProgress)
+      end)
+    end
   elseif event == "GROUP_ROSTER_UPDATE" then
     pcall(QR.PartyPrune)
     pcall(QR.PartyBroadcast, true)
