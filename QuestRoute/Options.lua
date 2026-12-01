@@ -138,6 +138,48 @@ local function Stepper(parent, key, text, x, y, minV, maxV, step, fmt)
   controls[#controls + 1] = show
 end
 
+-- A slider built from plain parts (no slider template, so it works on every client).
+local function Slider(parent, key, text, x, y, minV, maxV, step, fmt, onSet)
+  local label = Label(parent, text, x, y - 4)
+  local s = CreateFrame("Slider", nil, parent)
+  s:SetOrientation("HORIZONTAL")
+  s:SetSize(120, 14)
+  s:SetPoint("TOPLEFT", x + 200, y - 3)
+  s:SetMinMaxValues(minV, maxV)
+  if s.SetValueStep then s:SetValueStep(step) end
+  if s.SetObeyStepOnDrag then s:SetObeyStepOnDrag(true) end
+  s:EnableMouse(true)
+  local track = s:CreateTexture(nil, "BACKGROUND")
+  track:SetPoint("LEFT", 0, 0); track:SetPoint("RIGHT", 0, 0); track:SetHeight(4)
+  track:SetColorTexture(0.25, 0.25, 0.3, 1)
+  local thumb = s:CreateTexture(nil, "ARTWORK")
+  thumb:SetSize(10, 16)
+  thumb:SetColorTexture(QR.Theme.gold[1], QR.Theme.gold[2], QR.Theme.gold[3], 1)
+  s:SetThumbTexture(thumb)
+  local value = Label(parent, "", x + 328, y - 4)
+  local setting = false
+  local function show()
+    local v = QR.Opt(key) or minV
+    setting = true; s:SetValue(v); setting = false
+    value:SetText(string.format(fmt or "%s", v))
+  end
+  s:SetScript("OnValueChanged", function(_, v)
+    if setting then return end
+    v = math.floor(v / step + 0.5) * step
+    if v == QR.Opt(key) then return end
+    QR.SetOpt(key, v)
+    value:SetText(string.format(fmt or "%s", v))
+    if onSet then onSet(v) end
+  end)
+  s:SetScript("OnMouseWheel", function(self, d)
+    local v = math.max(minV, math.min(maxV, (QR.Opt(key) or minV) + d * step))
+    self:SetValue(v)
+  end)
+  if s.EnableMouseWheel then s:EnableMouseWheel(true) end
+  controls[#controls + 1] = show
+  return s, label, value
+end
+
 local function Cycle(parent, key, text, x, y, values, labels, onSet)
   Label(parent, text, x, y - 4)
   local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
@@ -189,8 +231,19 @@ local function Build()
   Check(frame, "toastSound", "...with a sound", L + 20, y); y = y - 26
   Cycle(frame, "accent", "Accent color", L + 4, y, { "gold", "class", "blue", "green", "purple", "teal" },
     { "Gold", "Class", "Blue", "Green", "Purple", "Teal" }); y = y - 28
-  Check(frame, "fadeInCombat", "Fade windows in combat", L, y,
+  local fadeCb = Check(frame, "fadeInCombat", "Fade windows in combat", L, y,
     "The window and tracker fade back while you fight and return when combat ends. The arrow stays."); y = y - 26
+  local fadeSl, fadeLabel, fadeVal = Slider(frame, "combatAlpha", "Opacity in combat (%)", L + 20, y, 0, 100, 5, "%d%%",
+    function() if QR.ApplyCombatFade then QR.ApplyCombatFade() end end); y = y - 26
+  -- the slider only matters while fading is on
+  local function fadeEnabled()
+    local on = QR.Opt("fadeInCombat") ~= false
+    local a = on and 1 or 0.4
+    fadeSl:SetAlpha(a); fadeLabel:SetAlpha(a); fadeVal:SetAlpha(a)
+    if fadeSl.EnableMouse then fadeSl:EnableMouse(on) end
+  end
+  controls[#controls + 1] = fadeEnabled
+  fadeCb:HookScript("OnClick", function() fadeEnabled(); if QR.ApplyCombatFade then QR.ApplyCombatFade() end end)
   Check(frame, "motion", "Gentle motion", L, y, "Fades for rows and windows, and an arrow that eases as it turns."); y = y - 26
   Check(frame, "uiSounds", "Interface sounds", L, y, "The game's own click sounds on buttons, menus, cards and pins."); y = y - 26
   Check(frame, "pauseInInstances", "Pause in dungeons and battlegrounds", L, y,

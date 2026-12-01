@@ -59,6 +59,15 @@ function QR.OnCombat(inCombat)
   end
 end
 
+-- After changing the fade settings: apply them right away if you're in a fight.
+function QR.ApplyCombatFade()
+  if not QR.InCombat then return end
+  local on = not (QR.Opt and QR.Opt("fadeInCombat") == false)
+  for _, f in ipairs(Windows()) do
+    if f and f:IsShown() then QR.FadeTo(f, on and QR.CombatAlpha() or 1, 0.2) end
+  end
+end
+
 ------------------------------------------------------------------------------------------
 -- 3. Hints on NPC tooltips
 ------------------------------------------------------------------------------------------
