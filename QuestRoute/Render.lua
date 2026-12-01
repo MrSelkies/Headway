@@ -252,27 +252,6 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
       C(GREY, ". It picks up where you left off when you're back outside.") }
   end
 
-  -- A dungeon run is on: say so first, and how to get the questing route back.
-  local run = r.dungeonRun
-  if run then
-    local sub = run.pickups > 0 and (run.pickups .. " quest" .. (run.pickups == 1 and "" or "s") .. " to pick up, then the entrance")
-      or "straight to the entrance"
-    CardOpen(rows, "dungeonrun", "Dungeon Run", C(GOLD, "DUNGEON RUN") .. "  " .. run.name, sub)
-    if run.entered then
-      rows[#rows + 1] = { kind = "note", icon = "dungeon", text = "   You've been inside. " .. (QR.styleNames[run.prev] or "Standard") .. " questing comes back when you leave." }
-    else
-      rows[#rows + 1] = { kind = "note", icon = "dungeon", text = "   " .. (run.pickups > 0
-        and "Pick up its quests on the way, then meet your group at the entrance."
-        or "Nothing to pick up first: head to the entrance and meet your group.") }
-    end
-    rows[#rows + 1] = { kind = "note", icon = "clock", text = "   " .. C(GREY, "Your questing route" ..
-      (run.held > 0 and (" (" .. run.held .. " stop" .. (run.held == 1 and "" or "s") .. ")") or "") ..
-      " waits until you've been in and come back out.") }
-    rows[#rows + 1] = { kind = "meta", icon = "next", onClick = function() if QR.EndDungeonRun then QR.EndDungeonRun("cancel") end end,
-      text = "   " .. C(GOLD, "End the Dungeon Run") .. C(GREY, " and go back to " .. (QR.styleNames[run.prev] or "Standard")) }
-    CardClose(rows)
-  end
-
   -- Things to act on now go first. Dungeons aren't among them: a good dungeon is an option
   -- (it needs a group), shown in its own card further down, not a reason to drop the route.
   local bagUps = QR.GSBagUpgrades and QR.GSBagUpgrades() or {}
@@ -375,10 +354,19 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
 
   local nStops = #r.stops
   local done = QR.session and QR.session.stopsDone or 0
-  CardOpen(rows, "route", "Quest route", C(GOLD, "QUEST ROUTE"),
-    (done > 0 and (done .. " done  -  ") or "") ..
-    (nStops == 0 and "nothing routable" or (nStops .. (nStops == 1 and " stop" or " stops") .. (done > 0 and " to go" or ""))))
-  if done > 0 and nStops > 0 then rows[#rows].progress = done / (done + nStops) end
+  local run = r.dungeonRun
+  local stopsText = (nStops == 0 and "nothing routable" or (nStops .. (nStops == 1 and " stop" or " stops") .. (done > 0 and " to go" or "")))
+  if run then
+    -- The route you're following is the run: it gets the route's card (numbers, arrow, focus).
+    CardOpen(rows, "route", "Dungeon Run: " .. run.name, C(GOLD, "DUNGEON RUN: " .. run.name:upper()), stopsText)
+    rows[#rows + 1] = { kind = "note", icon = "dungeon", text = "   " .. (run.entered
+      and ("You've been inside. " .. (QR.styleNames[run.prev] or "Standard") .. " questing comes back when you leave.")
+      or (run.pickups > 0 and "Pick up its quests on the way, then meet your group at the entrance."
+        or "Nothing to pick up first: head to the entrance and meet your group.")) }
+  else
+    CardOpen(rows, "route", "Quest route", C(GOLD, "QUEST ROUTE"), (done > 0 and (done .. " done  -  ") or "") .. stopsText)
+    if done > 0 and nStops > 0 then rows[#rows].progress = done / (done + nStops) end
+  end
   if #r.stops == 0 then add("  Nothing routable right now.") end
   for i, s in ipairs(r.stops) do
     local n0 = #rows
@@ -390,6 +378,25 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   if nskip > 0 then
     rows[#rows + 1] = { kind = "meta", icon = "next", onClick = function() QR.UnskipAll() end,
       text = nskip .. " skipped this session  " .. C(GOLD, "- click to bring them back") }
+  end
+
+  -- On a Dungeon Run, your questing route waits in its own card, with a button to switch back.
+  if run then
+    local qs = r.questStops or {}
+    local back = QR.styleNames[run.prev] or "Standard"
+    CardOpen(rows, "questroute", "Quest route", C(GOLD, "QUEST ROUTE") .. "  " .. C(GREY, "waiting"),
+      #qs .. (#qs == 1 and " stop" or " stops") .. " waiting")
+    rows[#rows].button = { text = "Switch", onClick = function() if QR.EndDungeonRun then QR.EndDungeonRun("cancel") end end,
+      tip = "End the Dungeon Run and go back to " .. back .. " questing." }
+    rows[#rows + 1] = { kind = "note", icon = "clock", text = "   " .. C(GREY, "Your " .. back ..
+      " route, waiting until you've been in and come back out. Switch to follow it now.") }
+    local shown = 0
+    for _, s in ipairs(qs) do
+      if shown >= 5 then break end
+      StopRows(rows, s, "- ", false, verdict)
+      shown = shown + 1
+    end
+    if #qs > shown then add("   " .. C(GREY, "+" .. (#qs - shown) .. " more stops")) end
   end
 
   local function stopSection(key, cardTitle, title, note, list)
@@ -468,7 +475,7 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   end
   QR.RenderDungeons(rows, st, r, dungeons, indexReady)
   section("GROUP / ELITE", r.buckets.group, "bring friends", true, "group", "Group and elite")
-  local style = QR.Opt and QR.Opt("routeStyle") or "efficient"
+  local style = QR.QuestingStyle and QR.QuestingStyle() or "efficient"
   section("LATER", r.buckets.later, style == "chill" and "too high for now, or left out by the Chill style" or "too high for now", false, "later", "Later")
   section("NO LOCATION DATA", r.buckets.nodata, "learned as you make progress, or select it in your quest log and type /hw mark", true, "nodata", "No location yet")
   QR.RenderAbandon(rows, abandon)

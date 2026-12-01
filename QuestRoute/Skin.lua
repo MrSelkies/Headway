@@ -247,10 +247,38 @@ local function ResetRow(row)
   for _, k in ipairs({ "icon", "badge", "badgeText", "right", "chev", "barBg", "barFill", "barRest", "barProj", "tick" }) do row[k]:Hide() end
   row.pin:Hide()
   row.pin.data = nil
+  if row.btn then row.btn:Hide(); row.btn.onClick = nil end
   row.text:ClearAllPoints()
   row.right:ClearAllPoints()
   row.icon:ClearAllPoints()
   row.quest, row.onClick, row.stop, row.stopTitle, row.focusSig, row.ownerStop = nil, nil, nil, nil, nil, nil
+end
+
+-- A small button inside a row (a card header's action, like Switch on the Quest route card).
+local function RowButton(row, label, onClick, tip)
+  local b = row.btn
+  if not b then
+    b = CreateFrame("Button", nil, row, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    QR.SkinFlat(b, T.bar, T.gold)
+    b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    b.text:SetPoint("CENTER", 0, 0)
+    b:SetScript("OnClick", function(self) QR.UISound("click"); if self.onClick then self.onClick() end end)
+    b:SetScript("OnEnter", function(self)
+      self:SetBackdropColor(T.gold[1], T.gold[2], T.gold[3], 0.25)
+      if self.tip then GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:AddLine(self.tip, 1, 1, 1, true); GameTooltip:Show() end
+    end)
+    b:SetScript("OnLeave", function(self)
+      self:SetBackdropColor(T.bar[1], T.bar[2], T.bar[3], 1)
+      GameTooltip:Hide()
+    end)
+    row.btn = b
+  end
+  b.text:SetText(label)
+  b:SetSize(math.max(48, (b.text:GetStringWidth() or 30) + 16), 16)
+  b.onClick, b.tip = onClick, tip
+  b:SetFrameLevel((row:GetFrameLevel() or 1) + 2)
+  b:Show()
+  return b
 end
 
 local function SetPin(row, pin, x)
@@ -415,9 +443,16 @@ function QR.LayoutRows(view, rows, width, opts)
       row.chev:SetTexture(ICONS .. (collapsed and "chevron_down" or "chevron_up"))
       row.chev:SetVertexColor(T.dim[1], T.dim[2], T.dim[3])
       row.chev:Show()
+      local rightEdge = -24
+      if r.button then
+        local b = RowButton(row, r.button.text, r.button.onClick, r.button.tip)
+        b:ClearAllPoints()
+        b:SetPoint("TOPRIGHT", row, "TOPRIGHT", -24, -4)
+        rightEdge = -24 - (b:GetWidth() or 48) - 8
+      end
       if r.summary then
         row.right:SetFontObject(_G[F.meta] or GameFontDisableSmall)
-        row.right:SetPoint("TOPRIGHT", -24, -6)
+        row.right:SetPoint("TOPRIGHT", rightEdge, -6)
         row.right:SetWidth(math.max(40, width * 0.55 - 30))
         row.right:SetText(r.summary)
         row.right:Show()

@@ -937,10 +937,21 @@ function QR.Value(q, bucket, st)
   return v
 end
 
+-- The style questing follows. On a Dungeon Run, that's the style you came from: it shapes the
+-- questing route waiting behind the run.
+function QR.QuestingStyle()
+  local style = (QR.Opt and QR.Opt("routeStyle")) or "efficient"
+  if style == "dungeon" then
+    local run = QuestRouteCharDB and QuestRouteCharDB.dungeonRun
+    style = (run and run.prev ~= "dungeon" and run.prev) or "efficient"
+  end
+  return style
+end
+
 function QR.BuildRoute(st)
   local buckets = { later = {}, group = {}, dungeon = {}, skip = {}, nodata = {} }
   local items = {}
-  local style = (QR.Opt and QR.Opt("routeStyle")) or "efficient"
+  local style = QR.QuestingStyle()
   for _, q in ipairs(st.quests) do
     QR.MaybeYield()
     local b = QR.Classify(q, st.level, st.gear)

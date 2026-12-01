@@ -529,6 +529,7 @@ function QR.ApplyDungeonRun(r, st, dungeons)
 
   local held = 0
   for _, s in ipairs(r.stops or {}) do if not s.kind then held = held + 1 end end
+  r.questStops = r.stops -- your questing route, shown (waiting) in the Quest route card
   r.stops = ordered
   r.dungeonRun = { name = run.name, pickups = pickups, held = held, minL = run.minL, maxL = run.maxL,
     entered = run.entered, d = d, prev = run.prev }
