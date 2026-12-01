@@ -250,6 +250,8 @@ local function ResetRow(row)
   if row.btn then row.btn:Hide(); row.btn.onClick = nil end
   row.text:ClearAllPoints()
   row.right:ClearAllPoints()
+  if row.text.SetWordWrap then row.text:SetWordWrap(true) end
+  if row.right.SetWordWrap then row.right:SetWordWrap(true) end
   row.icon:ClearAllPoints()
   row.quest, row.onClick, row.stop, row.stopTitle, row.focusSig, row.ownerStop = nil, nil, nil, nil, nil, nil
 end
@@ -434,7 +436,10 @@ function QR.LayoutRows(view, rows, width, opts)
         row.icon:SetSize(14, 14); row.icon:SetPoint("TOPLEFT", 8, -5); QR.SetIcon(row.icon, "alert"); tx = 27
       end
       row.text:SetPoint("TOPLEFT", tx, -5)
-      row.text:SetWidth(math.max(60, width * 0.5))
+      -- One line: the title gets the room it needs, the summary what's left; anything that still
+      -- doesn't fit ends in "..." rather than wrapping out of the header.
+      if row.text.SetWordWrap then row.text:SetWordWrap(false) end
+      row.text:SetWidth(width)
       row.text:SetText(r.title or Strip(QR.StripColors(r.text or "")))
       if r.accent == "warn" then local rr, gg, bb = Pal("warn"); if rr then row.text:SetTextColor(rr, gg, bb) end
       else row.text:SetTextColor(T.gold[1], T.gold[2], T.gold[3]) end
@@ -450,10 +455,14 @@ function QR.LayoutRows(view, rows, width, opts)
         b:SetPoint("TOPRIGHT", row, "TOPRIGHT", -24, -4)
         rightEdge = -24 - (b:GetWidth() or 48) - 8
       end
+      local room = width - tx + rightEdge - 12 -- between the title's start and the right-hand items
+      local titleW = math.min((row.text:GetStringWidth() or 100) + 4, math.max(80, room - (r.summary and 60 or 0)))
+      row.text:SetWidth(titleW)
       if r.summary then
         row.right:SetFontObject(_G[F.meta] or GameFontDisableSmall)
         row.right:SetPoint("TOPRIGHT", rightEdge, -6)
-        row.right:SetWidth(math.max(40, width * 0.55 - 30))
+        if row.right.SetWordWrap then row.right:SetWordWrap(false) end
+        row.right:SetWidth(math.max(40, room - titleW))
         row.right:SetText(r.summary)
         row.right:Show()
       end
