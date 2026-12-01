@@ -15,6 +15,7 @@ local tinsert, tremove, tsort = table.insert, table.remove, table.sort
 QR.config = {
   clusterRadius = 350,     -- yards: quests whose spots are this close share one stop
   mixRadius = 80,          -- yards: ...but a quest giver and field work (kill, collect) only this close
+  hubRadius = 200,         -- yards: quest givers this close to you come first (take a hub's quests before leaving)
   spotRadius = 300,        -- yards: spawns this close to the nearest one form "the spot"
   baseDistance = 300,      -- yards added to every leg, so value matters as well as distance
   continentPenalty = 8000, -- yard-equivalent cost of changing continent
@@ -1193,9 +1194,19 @@ function QR.BuildRoute(st)
   -- turn-ins that belong at the end of the trip get pulled to the front.
   local R = QR.config.clusterRadius
   local mixR = QR.config.mixRadius or 80
+  -- A turn-in that's only possible once you've done the quest ("later") never shares a stop with
+  -- what you can do right now: you'd pick up and turn in now, then come back for those.
   local function Kind(it)
-    local b = it.q and it.q.bucket
-    return (b == "turnin" or b == "pickup") and "npc" or "field"
+    local q = it.q or {}
+    if q.projected then return "later" end
+    return (q.bucket == "turnin" or q.bucket == "pickup") and "npc" or "field"
+  end
+  local function Radius(s, kind)
+    local only = true
+    for k in pairs(s.kinds) do if k ~= kind then only = false break end end
+    if only then return R end
+    if kind == "later" or s.kinds.later then return nil end
+    return mixR
   end
   local stops = {}
   for _, it in ipairs(items) do
@@ -1203,8 +1214,8 @@ function QR.BuildRoute(st)
     local kind = Kind(it)
     for _, s in ipairs(stops) do
       local d = Dist(s, it.spot)
-      local same = s.kinds[kind] and not s.kinds[kind == "npc" and "field" or "npc"]
-      if s.cont == it.spot.cont and d and d <= (same and R or mixR) then
+      local r = Radius(s, kind)
+      if s.cont == it.spot.cont and d and r and d <= r then
         s.kinds[kind] = true
         tinsert(s.items, it)
         s.value = s.value + it.value
@@ -1247,7 +1258,35 @@ function QR.BuildRoute(st)
     if s.cont == homeCont then local_[#local_ + 1] = s else elsewhere[#elsewhere + 1] = s end
   end
 
+  -- Quest givers where you're standing (a hub's pick-ups, quests ready to hand in) come first:
+  -- take the hub's quests before heading out.
+  if start then
+    for _, s in ipairs(local_) do
+      local now = not s.kind and s.kinds and not s.kinds.later and not s.kinds.field
+      local d = now and Dist(start, s)
+      s.hereFirst = (d and d <= (QR.config.hubRadius or 200)) or nil
+    end
+  end
   local ordered = QR.CachedOrder(local_, start)
+
+  -- "Now" and "once it's done" visits to the same quest givers were kept apart so the route could
+  -- put work in between; when nothing ended up in between, they're one visit again.
+  do
+    local i = 1
+    while i < #ordered do
+      local a, b = ordered[i], ordered[i + 1]
+      local d = not a.kind and not b.kind and a.kinds and b.kinds and not a.kinds.field and not b.kinds.field
+        and (a.kinds.later or b.kinds.later) and a.cont == b.cont and Dist(a, b)
+      if d and d <= 150 then
+        for _, it in ipairs(b.items) do tinsert(a.items, it) end
+        for k in pairs(b.kinds) do a.kinds[k] = true end
+        a.value = (a.value or 0) + (b.value or 0)
+        tremove(ordered, i + 1)
+      else
+        i = i + 1
+      end
+    end
+  end
 
   -- Drop low-value stops that cost a long detour; list them separately.
   local outOfWay = {}
@@ -1394,6 +1433,15 @@ function QR.OrderStops(stops, start)
         after[s] = after[s] or {}
         after[s][ps] = true
         anyDeps = true
+      end
+      if s.hereFirst then
+        for _, o in ipairs(stops) do
+          if o ~= s and not o.hereFirst then
+            after[o] = after[o] or {}
+            after[o][s] = true
+            anyDeps = true
+          end
+        end
       end
       -- a pick-up whose work is at another stop comes first, so you have it when you get there
       for _, w in ipairs(it.before or {}) do
