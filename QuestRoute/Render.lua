@@ -319,16 +319,16 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   -- Travel status
   if st.bind then
     local hs, h = tinfo.hearthStatus, tinfo.hearth
-    local status
-    if not hs.have then status = "no hearthstone in bags"
-    elseif hs.ready then status = "ready"
-    else status = "cooldown " .. QR.FormatTime(hs.remaining) end
-    local where = h and (h.approx and "location guessed from flight path" or "location known")
-      or "location not learned yet: walk through that town once"
-    local uses = (tinfo.hearthUses or 0) > 1 and ("; used " .. tinfo.hearthUses .. " times on this route") or ""
+    -- Only what's worth knowing: a cooldown, no stone, or a location that isn't certain yet.
+    local notes = {}
+    if not hs.have then notes[#notes + 1] = "no hearthstone in bags"
+    elseif not hs.ready then notes[#notes + 1] = "cooldown " .. QR.FormatTime(hs.remaining) end
+    if not h then notes[#notes + 1] = "location not learned yet: walk through that town once"
+    elseif h.approx then notes[#notes + 1] = "location guessed from flight path" end
+    if (tinfo.hearthUses or 0) > 1 then notes[#notes + 1] = "used " .. tinfo.hearthUses .. " times on this route" end
     -- With a Hearthstone in your bags, a secure game button sits over this line (UI.lua): your
     -- click uses it, the same way an action bar button does. Same for the quest log and level lines.
-    rows[#rows + 1] = { kind = "meta", icon = "hearth", text = "Hearth: " .. st.bind .. "  " .. C(GREY, "(" .. status .. "; " .. where .. uses .. ")"),
+    rows[#rows + 1] = { kind = "meta", icon = "hearth", text = "Hearth: " .. st.bind .. (#notes > 0 and ("  " .. C(GREY, "(" .. table.concat(notes, "; ") .. ")")) or ""),
       secure = hs.have and "hearth" or nil, secureInfo = { bind = st.bind, ready = hs.ready, remaining = hs.remaining } }
   end
   if abandon then
