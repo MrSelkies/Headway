@@ -96,8 +96,9 @@ ArrowTargetRaw = function()
     -- Killing or collecting over a wide area: lead to the nearest of the mobs or objects you
     -- still need, not to the middle of the stop (which can be behind you, or where nothing is).
     local p = QR.PlayerPosition and QR.PlayerPosition()
-    local w, _, wq = QR.NearestWorkPoint and QR.NearestWorkPoint(s, p)
-    if w then return { cont = w.cont, x = w.x, y = w.y, label = (wq and wq.title) or name } end
+    local w, _, wq
+    if QR.NearestWorkPoint then w, _, wq = QR.NearestWorkPoint(s, p) end
+    if w then return { cont = w.cont, x = w.x, y = w.y, label = (wq and wq.title) or name, work = wq } end
     return { cont = s.cont, x = s.x, y = s.y, label = name }
   end
   return nil
@@ -194,6 +195,15 @@ local function Update(_, dt)
   local dist = sqrt(dx * dx + dy * dy)
   if dist < (QR.arrivalRadius or 100) and not t.via then
     arrow:Hide()
+    if t.work then
+      -- among the mobs or objects you need: say what's left to do, not "you're here"
+      local q = t.work
+      for _, lq in ipairs(QR.last and QR.last.st and QR.last.st.quests or {}) do if lq.id == q.id then q = lq break end end
+      QR.SetIcon(hereIcon, "objective")
+      label:SetText("|cff" .. (Hex("good") or "40ff40") .. "Here:|r " .. (q.title or t.label))
+      sub:SetText(QR.ObjectivesLeft and QR.ObjectivesLeft(q) or "")
+      return
+    end
     QR.SetIcon(hereIcon, t.arrive and "fly" or "check")
     label:SetText(t.label)
     sub:SetText("|cff" .. (Hex("good") or "40ff40") .. (t.arrive or "You're here") .. "|r")

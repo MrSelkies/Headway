@@ -177,10 +177,23 @@ end
 
 QR.arrivalRadius = 100 -- yards: within this of a stop, you're "here"
 
-local function ItemText(it)
+-- What's left of a quest's objectives, from your quest log: "0/4 Durotar Tiger Fur".
+function QR.ObjectivesLeft(q)
+  local left = {}
+  for _, o in ipairs(q and q.objectives or {}) do
+    if not o.finished and o.text and o.text ~= "" then
+      local name, have, need = o.text:match("^(.-):%s*(%d+)%s*/%s*(%d+)")
+      left[#left + 1] = name and (have .. "/" .. need .. " " .. name) or o.text
+    end
+  end
+  return #left > 0 and table.concat(left, ", ") or nil
+end
+
+local function ItemText(it, inLog)
   if it.bucket == "turnin" then return "Turn in " .. (it.title or "?") .. (it.npc and (" to " .. it.npc) or "")
   elseif it.bucket == "pickup" then return "Pick up " .. (it.title or "?") .. (it.npc and (" from " .. it.npc) or "") end
-  return "Finish " .. (it.title or "?")
+  local left = inLog and QR.ObjectivesLeft(inLog[it.id])
+  return (it.title or "?") .. (left and (": " .. left) or "")
 end
 
 -- { here = true, items = { { text, done } }, left = n, nextName } when you're at the next stop, else nil.
@@ -192,7 +205,11 @@ function QR.ArrivalChecklist()
   local dx, dy = p.x - w.x, p.y - w.y
   if dx * dx + dy * dy > QR.arrivalRadius * QR.arrivalRadius then
     -- among the mobs or objects of the stop's quest work counts as here, too
-    local _, d = QR.NearestWorkPoint and QR.NearestWorkPoint(w.stop, p)
+    -- (the route's current copy of the stop: it has the spawn areas of the quests still open)
+    local stops = QR.last and QR.last.route and QR.last.route.stops or {}
+    local cur = (stops[1] and stops[1].sig == w.sig) and stops[1] or w.stop
+    local d
+    if QR.NearestWorkPoint then d = select(2, QR.NearestWorkPoint(cur, p)) end
     if not (d and d <= QR.arrivalRadius) then return nil end
   end
   local st = QR.last and QR.last.st or {}
@@ -207,7 +224,7 @@ function QR.ArrivalChecklist()
     for _, it in ipairs(w.items) do
       local d = ItemDone(it, inLog) and true or false
       local b = it.q and it.q.bucket
-      out[#out + 1] = { text = ItemText(it), done = d,
+      out[#out + 1] = { text = ItemText(it, inLog), done = d,
         icon = (b == "turnin" and "turnin") or (b == "pickup" and "pickup") or "objective" }
       if not d then left = left + 1 end
     end
