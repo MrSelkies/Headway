@@ -412,16 +412,18 @@ local function RequestRefresh()
 end
 QR.RequestRefresh = RequestRefresh
 
--- Refresh when something changes, not on a timer. Game events (quest progress, XP, bags, gear,
--- zones, landing) already ask for a refresh; this light watcher adds the two things events miss:
--- moving a fair distance, and arriving at or leaving the next stop. A slow safety refresh covers
--- anything time-based (hearth cooldown, pace).
-QR.watchRules = { moved = 60, arrive = 45, safety = 30 }
+-- Refreshes regularly while a window is open (every few seconds, set in Options), and right
+-- away when something changes: game events (quest progress, XP, bags, gear, zones, landing)
+-- ask for one, and this watcher adds moving a fair distance and arriving at or leaving the next
+-- stop. The heavy work is spread across frames, so a regular refresh doesn't stutter.
+QR.watchRules = { moved = 40, arrive = 45 }
 local lastIn
 local function Watch()
   if not AnyShown() then return end
   local now = GetTime and GetTime() or 0
-  local need = now - (QR.lastRefreshTime or 0) >= QR.watchRules.safety
+  local every = tonumber(QR.Opt and QR.Opt("refresh")) or 5
+  if every < 3 then every = 3 end
+  local need = now - (QR.lastRefreshTime or 0) >= every
   local p = QR.PlayerPosition and QR.PlayerPosition()
   if p and p.x then
     local lp = QR.lastRefreshPos

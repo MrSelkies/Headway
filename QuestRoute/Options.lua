@@ -181,6 +181,7 @@ local function Build()
     "Uses colors that stay distinct with common kinds of color blindness. Difficulty is always written out in words too."); y = y - 26
   Stepper(frame, "bgAlpha", "Window opacity (%)", L + 4, y, 50, 100, 5); y = y - 28
   Stepper(frame, "uiScale", "Window size (%)", L + 4, y, 70, 160, 5); y = y - 28
+  Stepper(frame, "refresh", "Refresh every (seconds)", L + 4, y, 3, 15, 1); y = y - 28
   Check(frame, "focusView", "Focus on the next stop", L, y,
     "The next stop shows in full; later stops are one line each. Click a stop to open it."); y = y - 26
   Check(frame, "showToasts", "Celebrate finished stops and level-ups", L, y,
