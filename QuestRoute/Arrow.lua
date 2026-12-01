@@ -89,7 +89,8 @@ ArrowTargetRaw = function()
       if leg then return leg end
     end
     return { cont = a.world.cont, x = a.world.x, y = a.world.y, label = a.label or "Pinned stop", pinKind = a.kind,
-      arrive = a.kind == "sellJunk" and "Sell your junk here" or nil, arriveIcon = a.kind == "sellJunk" and "vendor" or nil }
+      arrive = (a.kind == "sellJunk" and "Sell your junk here") or (a.kind == "flightMaster" and "Talk to the flight master") or nil,
+      arriveIcon = (a.kind == "sellJunk" and "vendor") or (a.kind == "flightMaster" and "fly") or nil }
   end
   if s and s.x then
     local leg = FirstLeg(s, name)

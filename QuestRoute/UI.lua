@@ -67,7 +67,7 @@ function QR.SetWaypoint(pin)
   if via then
     local cont, wx, wy = QR.ToWorld(pin.uiMap, pin.zx / 100, pin.zy / 100)
     QR.activePin = { key = PinKey(pin), via = via, world = wx and { cont = cont, x = wx, y = wy } or nil,
-      ids = pin.ids, kind = pin.kind, label = pin.label }
+      ids = pin.ids, kind = pin.kind, label = pin.label, taxiAt = pin.taxiAt }
   end
   if QR.UpdatePinButtons then QR.UpdatePinButtons() end
 end
@@ -127,6 +127,11 @@ end
 
 local function StopStillThere(a, stops)
   -- the vendor pin from the Bags line stays until your bags have room again
+  -- the flight master pin stays until you've learned a new flight path there
+  if a.kind == "flightMaster" then
+    local known = QR.KnownTaxi and #(QR.KnownTaxi() or {}) or 0
+    return known <= (a.taxiAt or 0)
+  end
   if a.kind == "sellJunk" then
     local free = QR.FreeBagSlots and QR.FreeBagSlots()
     return free ~= nil and free <= (QR.serviceRules.bagsWarnAt or 5)

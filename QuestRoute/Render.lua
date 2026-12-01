@@ -350,8 +350,11 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     rows[#rows + 1] = { kind = "meta", icon = "log", text = "Quest log: " .. abandon.count .. " of " .. abandon.capacity .. full,
       secure = "questlog" }
   end
+  local fm = QR.NearestTownsfolk and QR.NearestTownsfolk("Flight Master", st)
   rows[#rows + 1] = { kind = "meta", icon = "fly", text = "Flight paths known: " .. tinfo.taxiCount ..
-    C(GREY, tinfo.taxiCount < 2 and "  (open any flight master's map to teach me yours)" or "") }
+    C(GREY, tinfo.taxiCount < 2 and "  (open a flight map to sync)" or ""),
+    pin = fm and fm.uiMap and { uiMap = fm.uiMap, zx = fm.zx, zy = fm.zy, label = (fm.name or "Flight master") .. " (flight master)",
+      kind = "flightMaster", taxiAt = tinfo.taxiCount, tip = "Click: pin nearest flight master" } or nil }
   local used, total, free
   if QR.BagSlots then used, total, free = QR.BagSlots() end
   if used then
