@@ -471,20 +471,29 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   end
   stopSection("elsewhere", "Other continent", "OTHER CONTINENT", "when you next travel there", r.elsewhere or {})
 
-  -- Zones: how much is left here, and where the most is waiting
+  -- Zones: stay or move on, and where to (a zone for your level that you'd really go to)
   local z = r.zones
   if z and z.current and z.current.name then
-    local zs = z.current.name .. ": " .. z.current.good .. " left"
-    if z.next[1] then zs = zs .. " - next " .. z.next[1].name end
-    CardOpen(rows, "zones", "Zones", C(GOLD, "ZONES") .. "  " .. C(GREY, "quests at your level: in your log plus ones you can pick up"), zs)
     local c = z.current
-    add(string.format("   %s (you're here): %d at your level%s", c.name, c.good,
+    local range = c.min and (" (" .. c.min .. "-" .. c.max .. ")") or ""
+    local zs = c.name .. ": " .. c.good .. " left"
+    if z.moveOn and z.next[1] then zs = zs .. " - move on: " .. z.next[1].name
+    elseif z.upcoming then zs = zs .. " - next at " .. z.upcomingAt .. ": " .. z.upcoming.name end
+    CardOpen(rows, "zones", "Zones", C(GOLD, "ZONES") .. "  " .. C(GREY, "when to change zones, and where"), zs,
+      z.moveOn and "warn" or nil)
+    add(string.format("   %s%s (you're here): %d at your level%s", c.name, range, c.good,
       c.green > 0 and (", " .. c.green .. " turning green") or ""))
-    if z.advice and not z.moveOn then add("   " .. C(GREY, z.advice)) end
+    if z.advice and not z.moveOn then add("   " .. C(GREY, z.advice)) end -- (when it's time to move, the top of the window says so)
     if #z.next > 0 then
       local parts = {}
-      for _, e in ipairs(z.next) do parts[#parts + 1] = e.name .. " " .. e.good end
-      add("   Next: " .. table.concat(parts, "  -  "))
+      for _, e in ipairs(z.next) do
+        parts[#parts + 1] = e.name .. C(GREY, " (" .. e.min .. "-" .. e.max .. ", " .. e.good .. " quests" ..
+          (e.sameCont == false and ", other continent" or "") .. ")")
+      end
+      add("   " .. (z.moveOn and "Where to: " or "Good next zones: ") .. table.concat(parts, "  -  "))
+    elseif z.upcoming then
+      add("   " .. C(GREY, "Coming up at level " .. z.upcomingAt .. ": ") .. z.upcoming.name ..
+        C(GREY, " (" .. z.upcoming.min .. "-" .. z.upcoming.max .. ")"))
     end
   end
 
