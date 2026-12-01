@@ -176,7 +176,7 @@ local function Choose(kind, arg, result)
     QR.SetOpt("budget", arg or 45)
     QuestRouteDB.lastShort = arg
   elseif kind == "dungeon" then
-    QR.ShowDungeonPicker(result) -- you pick the dungeon; that starts the run
+    QR.ShowDungeonPicker(result, true) -- you pick the dungeon; that starts the run
     return
   end
   if QR.budgetButton and QR.BudgetLabel then QR.budgetButton:SetText(QR.BudgetLabel()) end
@@ -397,7 +397,8 @@ end
 local ddlg
 local dcards = {}
 
-function QR.ShowDungeonPicker(result)
+-- fromSession: opened from the session picker, so a Back button leads there again.
+function QR.ShowDungeonPicker(result, fromSession)
   result = result or QR.last or {}
   local list = {}
   for _, d in ipairs(result.dungeons or {}) do
@@ -434,6 +435,15 @@ function QR.ShowDungeonPicker(result)
     ddlg.later.text = ddlg.later:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     ddlg.later.text:SetPoint("CENTER"); ddlg.later.text:SetText("Not now")
     ddlg.later:SetScript("OnClick", function() QR.UISound("click"); ddlg:Hide() end)
+    ddlg.back = CreateFrame("Button", nil, ddlg, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    ddlg.back:SetSize(90, 20)
+    QR.SkinFlat(ddlg.back, T.bar, T.cardBorder)
+    ddlg.back.text = ddlg.back:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    ddlg.back.text:SetPoint("CENTER"); ddlg.back.text:SetText("< Back")
+    ddlg.back:SetScript("OnClick", function(self)
+      QR.UISound("click"); ddlg:Hide()
+      QR.ShowSessionPicker(self.result)
+    end)
     tinsert(UISpecialFrames, "QuestRouteDungeonPicker")
   end
   QR.SkinFlat(ddlg, T.winBg, T.gold, 0.97)
@@ -473,6 +483,9 @@ function QR.ShowDungeonPicker(result)
   for i = #list + 1, #dcards do dcards[i]:Hide() end
   y = y - 6
   ddlg.later:ClearAllPoints(); ddlg.later:SetPoint("TOPRIGHT", -16, y)
+  ddlg.back:ClearAllPoints(); ddlg.back:SetPoint("TOPLEFT", 16, y)
+  ddlg.back.result = result
+  if fromSession then ddlg.back:Show() else ddlg.back:Hide() end
   ddlg:SetHeight(-y + 34)
   local base = (QR.UIScale and QR.UIScale()) or 1
   ddlg:SetScale(base * (QR.checkInScale or 1.3) * 0.85)
