@@ -145,6 +145,24 @@ local function Fonts()
 end
 QR.SkinFonts = Fonts
 
+-- A copy of a game font a few points bigger, made once and reused. (Changing a line's own font
+-- size would stack: each refresh would grow it again.)
+local bigger = {}
+function QR.BiggerFont(name, by)
+  local key = name .. "+" .. by
+  if bigger[key] ~= nil then return bigger[key] or nil end
+  local base = _G[name]
+  local ok, f = pcall(function()
+    local path, size, flags = base:GetFont()
+    local fo = CreateFont("QuestRouteFont_" .. name .. "_" .. by)
+    fo:CopyFontObject(base)
+    fo:SetFont(path, size + by, flags)
+    return fo
+  end)
+  bigger[key] = ok and f or false
+  return bigger[key] or base
+end
+
 ------------------------------------------------------------------------------------------
 -- Rows
 ------------------------------------------------------------------------------------------
@@ -656,11 +674,7 @@ function QR.LayoutRows(view, rows, width, opts)
           if r.iconFull then row.icon:SetTexCoord(0, 1, 0, 1) else row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) end; row.icon:SetVertexColor(1, 1, 1)
         else QR.SetIcon(row.icon, icon) end
       end
-      row.text:SetFontObject(_G[F.meta] or GameFontDisableSmall)
-      if r.bigger and row.text.GetFont then
-        local path, size, flags = row.text:GetFont()
-        if path and size then row.text:SetFont(path, size + r.bigger, flags) end
-      end
+      row.text:SetFontObject(r.bigger and QR.BiggerFont(F.meta, r.bigger) or _G[F.meta] or GameFontDisableSmall)
       if kind == "summary" or (kind == "meta" and not r.warn) then row.text:SetTextColor(T.dim[1], T.dim[2], T.dim[3])
       else row.text:SetTextColor(T.text[1] * 0.85, T.text[2] * 0.85, T.text[3] * 0.85) end
       row.text:SetPoint("TOPLEFT", tx, -2)
