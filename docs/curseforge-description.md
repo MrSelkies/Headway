@@ -14,7 +14,7 @@ Read-only and suggestion-only: it never moves, clicks, accepts, turns in, abando
 - Big talents coming up, like Mortal Strike at 40, in your login check-in
 
 ## Choose your session
-Log in and pick how you want to play today: **standard leveling**, **chill questing**, a **dungeon** or a **short session**. Each choice previews the stops, time, XP and levels it'll get you. Picking the dungeon pins the entrance and gives you a ready-to-copy LFG line.
+Log in and pick how you want to play today: **standard leveling**, **chill questing**, a **dungeon** or a **short session**. Each choice previews the stops, time, XP and levels it'll get you. Picking the dungeon turns your route into the way there (its quests to pick up, then the entrance) and gives you a ready-to-copy LFG line. Your questing route comes back once you've been in and out.
 
 ## A plan for the whole trip
 - Quests ordered by distance and value, with each **turn-in** planned after its objectives

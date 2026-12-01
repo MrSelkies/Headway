@@ -352,3 +352,140 @@ function QR.DungeonAnalysis(st, gearVerdict)
   end)
   return results, questIndex ~= nil
 end
+
+------------------------------------------------------------------------------------------
+-- Dungeon run: picked from the session picker. The route becomes the dungeon's quests to pick
+-- up, then its entrance. The questing route waits until you've been inside and come back out
+-- (or end the run from its card). Still only suggestions: you walk, you form the group.
+------------------------------------------------------------------------------------------
+
+local function RunDB()
+  QuestRouteCharDB = QuestRouteCharDB or {}
+  return QuestRouteCharDB
+end
+
+function QR.DungeonRun() return RunDB().dungeonRun end
+
+local function RunRefresh()
+  if QR.ClearRouteCache then QR.ClearRouteCache() end
+  if QR.Refresh then QR.Refresh() end
+end
+
+function QR.StartDungeonRun(d)
+  if not d then return end
+  local e = d.entrance
+  RunDB().dungeonRun = { name = d.name, minL = d.minL, maxL = d.maxL,
+    entrance = e and { uiMap = e.uiMap, zx = e.zx, zy = e.zy } or nil }
+end
+
+-- reason: "done" (came back out), "cancel" (clicked End), or nil (another session or style)
+function QR.EndDungeonRun(reason)
+  local run = RunDB().dungeonRun
+  if not run then return end
+  RunDB().dungeonRun = nil
+  if reason == "done" and QR.ShowToast then
+    QR.ShowToast("Welcome back", "Your questing route is back on.", "check", QR.Theme.gold, "stop")
+  end
+  if reason then RunRefresh() end
+end
+
+local function Bare(name) return (tostring(name or ""):lower():gsub("^the ", "")) end
+
+-- From the instance check: going in marks the run, coming back out ends it.
+function QR.DungeonRunInstance(instanceName)
+  local run = RunDB().dungeonRun
+  if not run then return end
+  if instanceName then
+    if Bare(instanceName) == Bare(run.name) then run.entered = true end
+  elseif run.entered then
+    QR.EndDungeonRun("done")
+  end
+end
+
+-- Called from QR.Compute: swaps the route's stops for the run's, if a run is on.
+function QR.ApplyDungeonRun(r, st, dungeons)
+  local run = RunDB().dungeonRun
+  if not run then return false end
+  local d
+  for _, x in ipairs(dungeons or {}) do if x.name == run.name then d = x break end end
+  local entrance = (d and d.entrance) or run.entrance
+
+  -- quests for it you can pick up now, one stop per quest giver
+  local stops = {}
+  local pickups = 0
+  for _, a in ipairs(d and d.avail or {}) do
+    local s0 = a.starter
+    if not a.notYet and a.color ~= "red" and s0 and s0.x then
+      local stop
+      for _, s in ipairs(stops) do
+        if s.cont == s0.cont and QR.Dist(s, s0) and QR.Dist(s, s0) <= 30 then stop = s break end
+      end
+      if not stop then
+        stop = { cont = s0.cont, x = s0.x, y = s0.y, uiMap = s0.uiMap, zx = s0.zx, zy = s0.zy, label = s0.name,
+          items = {}, value = 1, dungeonPrep = true }
+        stops[#stops + 1] = stop
+      end
+      local q = { id = a.id, title = a.title, level = a.level, complete = false, objectives = {}, pickup = true,
+        color = a.color, npc = s0.name, bucket = "pickup" }
+      stop.items[#stop.items + 1] = { q = q, value = 1 }
+      pickups = pickups + 1
+    end
+  end
+  local finish
+  if entrance and entrance.uiMap and QR.ToWorld then
+    local cont, x, y = QR.ToWorld(entrance.uiMap, entrance.zx / 100, entrance.zy / 100)
+    if cont then
+      finish = { kind = "dungeon", cont = cont, x = x, y = y, uiMap = entrance.uiMap,
+        zx = entrance.zx, zy = entrance.zy, label = run.name, items = {}, value = 1 }
+    end
+  end
+
+  -- Shortest way from you through the quest givers, ending at the entrance. There are only a
+  -- few givers, so every order is tried (nearest-first beyond seven).
+  local p = st and st.player
+  local function D(a, b)
+    if not (a and b and a.x and b.x) then return 0 end
+    return QR.Dist(a, b) or 1e6 -- other continent: very far
+  end
+  local ordered = stops
+  if #stops > 1 and p and p.x then
+    if #stops <= 7 then
+      local best, bestLen = nil, math.huge
+      local used, cur = {}, {}
+      local function try(depth, len, last)
+        if len >= bestLen then return end
+        if depth > #stops then
+          local total = len + (finish and D(last, finish) or 0)
+          if total < bestLen then bestLen, best = total, { unpack(cur) } end
+          return
+        end
+        for i, s in ipairs(stops) do
+          if not used[i] then
+            used[i], cur[depth] = true, s
+            try(depth + 1, len + D(last, s), s)
+            used[i], cur[depth] = nil, nil
+          end
+        end
+      end
+      try(1, 0, p)
+      ordered = best or stops
+    else
+      local left, at = { unpack(stops) }, p
+      ordered = {}
+      while #left > 0 do
+        local bi, bd = 1, math.huge
+        for i, s in ipairs(left) do local dd = D(at, s) if dd < bd then bi, bd = i, dd end end
+        at = table.remove(left, bi)
+        ordered[#ordered + 1] = at
+      end
+    end
+  end
+  if finish then ordered[#ordered + 1] = finish end
+
+  local held = 0
+  for _, s in ipairs(r.stops or {}) do if not s.kind then held = held + 1 end end
+  r.stops = ordered
+  r.dungeonRun = { name = run.name, pickups = pickups, held = held, minL = run.minL, maxL = run.maxL,
+    entered = run.entered, d = d }
+  return true
+end

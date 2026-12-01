@@ -172,6 +172,7 @@ local function Choose(kind, arg, result)
   QuestRouteDB.lastSession = kind
   if dlg then dlg:Hide() end
   local d = DungeonPick(result or QR.last or {})
+  if kind ~= "dungeon" and QR.EndDungeonRun then QR.EndDungeonRun() end
   if kind == "efficient" or kind == "chill" then
     QR.SetOpt("budget", 0)
     QR.SetOpt("routeStyle", kind)
@@ -181,7 +182,7 @@ local function Choose(kind, arg, result)
     QuestRouteDB.lastShort = arg
   elseif kind == "dungeon" and d then
     QR.SetOpt("budget", 0)
-    QR.SetOpt("routeStyle", "group")
+    if QR.StartDungeonRun then QR.StartDungeonRun(d) end
     QuestRouteDB.cards = QuestRouteDB.cards or {}
     QuestRouteDB.cards.dungeons = false -- open the Dungeons card
     if d.entrance and QR.SetWaypoint then pcall(QR.SetWaypoint, d.entrance) end
@@ -306,7 +307,7 @@ function QR.ShowSessionPicker(result)
     if d.gear and d.gear.slots then why[#why + 1] = "gear for " .. d.gear.slots .. " slot" .. (d.gear.slots == 1 and "" or "s") end
     if d.avail and #d.avail > 0 then why[#why + 1] = #d.avail .. " to pick up" end
     choices[#choices + 1] = { kind = "dungeon", icon = "dungeon", title = "Dungeon: " .. d.name,
-      desc = (d.level == "high" and "Worth forming a group" or "Worth joining if a group's going") .. (#why > 0 and (": " .. table.concat(why, ", ")) or "") .. ".",
+      desc = "Leads you there: its quests to pick up, then the entrance" .. (#why > 0 and (". " .. table.concat(why, ", ")) or "") .. ".",
       stats = d.minL .. "-" .. d.maxL }
   end
   choices[#choices + 1] = { kind = "short", icon = "clock", title = "Short on time?", desc = "Keeps the stops worth the most XP per minute.", chips = { 30, 45, 60 } }

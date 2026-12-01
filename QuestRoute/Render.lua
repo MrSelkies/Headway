@@ -118,7 +118,7 @@ local function StopRows(rows, s, prefix, withTravel, verdict, bind)
   local names = {}
   if s.kind then
     names[1] = (s.kind == "trainer" and "Class trainer") or (s.kind == "repair" and "Repair") or (s.kind == "vendor" and "Sell junk")
-      or (s.kind == "ah" and "Auction house") or s.kind
+      or (s.kind == "ah" and "Auction house") or (s.kind == "dungeon" and ((s.label or "Dungeon") .. " entrance")) or s.kind
   else
     for _, it in ipairs(s.items or {}) do
       local q = it.q
@@ -158,6 +158,11 @@ local function StopRows(rows, s, prefix, withTravel, verdict, bind)
     for _, e in ipairs(verdict and verdict.gearSlots or {}) do need[#need + 1] = e end
     rows[#rows + 1] = { text = "   " .. C(GOLD, "AUCTION HOUSE") .. (s.label and ("  > " .. s.label) or ""), kind = "item", icon = "ah" }
     if #need > 0 then rows[#rows + 1] = { text = "   Buy greens for: " .. table.concat(need, ", "), kind = "note" } end
+    return
+  end
+  if s.kind == "dungeon" then
+    rows[#rows + 1] = { text = "   " .. C(GOLD, "DUNGEON ENTRANCE") .. (s.label and ("  > " .. s.label) or "") ..
+      C(GREY, "  - meet your group here"), kind = "item", icon = "dungeon" }
     return
   end
   if s.kind == "trainer" or s.kind == "repair" or s.kind == "vendor" then
@@ -245,6 +250,27 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   if pausedIn then
     rows[#rows + 1] = { kind = "meta", icon = "clock", text = C(GOLD, "Route paused") .. " while you're in " .. pausedIn ..
       C(GREY, ". It picks up where you left off when you're back outside.") }
+  end
+
+  -- A dungeon run is on: say so first, and how to get the questing route back.
+  local run = r.dungeonRun
+  if run then
+    local sub = run.pickups > 0 and (run.pickups .. " quest" .. (run.pickups == 1 and "" or "s") .. " to pick up, then the entrance")
+      or "straight to the entrance"
+    CardOpen(rows, "dungeonrun", "Dungeon run", C(GOLD, "DUNGEON RUN") .. "  " .. run.name, sub)
+    if run.entered then
+      rows[#rows + 1] = { kind = "note", icon = "dungeon", text = "   You've been inside. Your questing route comes back when you leave." }
+    else
+      rows[#rows + 1] = { kind = "note", icon = "dungeon", text = "   " .. (run.pickups > 0
+        and "Pick up its quests on the way, then meet your group at the entrance."
+        or "Nothing to pick up first: head to the entrance and meet your group.") }
+    end
+    rows[#rows + 1] = { kind = "note", icon = "clock", text = "   " .. C(GREY, "Your questing route" ..
+      (run.held > 0 and (" (" .. run.held .. " stop" .. (run.held == 1 and "" or "s") .. ")") or "") ..
+      " waits until you've been in and come back out.") }
+    rows[#rows + 1] = { kind = "meta", icon = "next", onClick = function() if QR.EndDungeonRun then QR.EndDungeonRun("cancel") end end,
+      text = "   " .. C(GOLD, "End the dungeon run") .. C(GREY, " and go back to questing") }
+    CardClose(rows)
   end
 
   -- Things to act on now go first. Dungeons aren't among them: a good dungeon is an option
@@ -623,7 +649,7 @@ function QR.RenderCompact(st, r, tinfo, verdict, dungeons)
     rows[#rows + 1] = { kind = "note", icon = "gear", text = C(GOLD, "Gear: ") .. (verdict.level == "high" and C(ORANGE, "HIGH") or C(MID, "MEDIUM")) }
   end
   local top = dungeons and dungeons[1]
-  if top and top.level == "high" then
+  if top and top.level == "high" and not r.dungeonRun then
     rows[#rows + 1] = { kind = "note", icon = "dungeon", text = C(GREY, "Option: ") .. top.name .. C(GREY, " with a group"), pin = top.entrance }
   end
   return rows
@@ -693,7 +719,19 @@ function QR.Compute()
   QR.MaybeYield()
   local verdict = QR.GearVerdict(st, r)
   QR.MaybeYield()
-  if verdict.ah and verdict.ah.x and not (QR.IsSkippedKind and QR.IsSkippedKind("ah")) then
+  local dungeons, indexReady = {}, true
+  if QR.DungeonAnalysis then
+    local ok, d, ready = pcall(QR.DungeonAnalysis, st, verdict)
+    if ok then dungeons, indexReady = d or {}, ready end
+  end
+  QR.MaybeYield()
+  -- A dungeon run (from the session picker) replaces the stops with the way to the dungeon.
+  local inRun = false
+  if QR.ApplyDungeonRun then
+    local ok, applied = pcall(QR.ApplyDungeonRun, r, st, dungeons)
+    inRun = ok and applied or false
+  end
+  if not inRun and verdict.ah and verdict.ah.x and not (QR.IsSkippedKind and QR.IsSkippedKind("ah")) then
     local ah = verdict.ah
     table.insert(r.stops, 1, {
       kind = "ah", cont = ah.cont, x = ah.x, y = ah.y, uiMap = ah.uiMap, zx = ah.zx, zy = ah.zy,
@@ -717,12 +755,6 @@ function QR.Compute()
   if r.cut and #r.cut > 0 and QR.MarkLevelUps then pcall(QR.MarkLevelUps, r, st, true) end
   if QR.HearthTip then pcall(QR.HearthTip, r, st, tinfo) end
   if QR.FlightPathTips then pcall(QR.FlightPathTips, r, st) end
-  QR.MaybeYield()
-  local dungeons, indexReady = {}, true
-  if QR.DungeonAnalysis then
-    local ok, d, ready = pcall(QR.DungeonAnalysis, st, verdict)
-    if ok then dungeons, indexReady = d or {}, ready end
-  end
   QR.MaybeYield()
   if QR.ZoneAdvice then
     local ok, z = pcall(QR.ZoneAdvice, st)

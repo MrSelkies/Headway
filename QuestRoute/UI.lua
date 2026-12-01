@@ -654,6 +654,7 @@ local function BuildMain()
     GameTooltip:Hide()
     QR.Dropdown(self, STYLES, QR.Opt("routeStyle") or "efficient", function(v)
       QR.SetOpt("routeStyle", v)
+      if QR.EndDungeonRun then QR.EndDungeonRun() end
       label()
       QR.ClearRouteCache(); Refresh()
     end, 250)

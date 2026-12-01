@@ -40,11 +40,11 @@ Works best with [Questie](https://github.com/Questie/Questie). [GearScout](https
 - **Talent milestones** in the check-in, like "Mortal Strike at 40".
 
 ### ⚔️ Gear and dungeons
-- Rates each dungeon for whether it's worth forming a group: your quests, level, gear, and which guildmates are online.
+- Rates each dungeon as an option if you can get a group: your quests, level, gear, and which guildmates are online.
 - Flags weak gear and quest rewards that are real upgrades. With **GearScout**, upgrades are scored for your spec, dungeons list the bosses that drop them, and upgrades sitting in your bags are pointed out.
 
 ### ✨ Feels like part of the game
-- **Session picker at login:** standard leveling, chill questing, a dungeon (with a ready-to-copy LFG line) or a short session, each with a live preview of stops, time, XP and levels.
+- **Session picker at login:** standard leveling, chill questing, a dungeon run (the route leads you there: its quests to pick up, then the entrance, plus a ready-to-copy LFG line; your questing route comes back once you've been in and out) or a short session, each with a live preview of stops, time, XP and levels.
 - Projected XP on the XP bar, toasts when you finish a stop or level up, a session recap, and a check-in with 200+ greetings.
 - Foldable cards, focus view, right-click menus, Shift-click to link quests, smooth motion, the game's own UI sounds, accent colors, and settings in **Esc → Options → AddOns**.
 - Pauses inside dungeons and battlegrounds, hides for cutscenes, and fades in combat.
