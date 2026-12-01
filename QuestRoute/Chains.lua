@@ -155,7 +155,7 @@ function QR.QuestChain(qid, level)
   local key = qid .. ":" .. (level or 0)
   if cache[key] ~= nil then return cache[key] or nil end
   local rules = QR.chainRules
-  local total, count, first = 0, 0, nil
+  local total, count, first, list = 0, 0, nil, {}
   local seen = { [qid] = true }
   local frontier = { qid }
   for _ = 1, rules.depth do
@@ -167,6 +167,7 @@ function QR.QuestChain(qid, level)
           count = count + 1
           local xp = QR.QuestXP and QR.QuestXP(f, level) or 0
           total = total + (xp or 0)
+          list[#list + 1] = { id = f, name = QR.dbGet("Quest", f, "name"), level = QR.dbGet("Quest", f, "questLevel"), xp = xp }
           if not first then
             first = { id = f, name = QR.dbGet("Quest", f, "name"), level = QR.dbGet("Quest", f, "questLevel"), xp = xp }
           end
@@ -177,7 +178,7 @@ function QR.QuestChain(qid, level)
     frontier = nextFrontier
     if #frontier == 0 then break end
   end
-  local res = count > 0 and { first = first, count = count, total = total } or false
+  local res = count > 0 and { first = first, count = count, total = total, list = list } or false
   cache[key] = res
   return res or nil
 end

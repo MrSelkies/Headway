@@ -203,7 +203,8 @@ local function StopRows(rows, s, prefix, withTravel, verdict, bind)
       local use = QR.QuestUseItem and QR.QuestUseItem(q)
       if use then
         rows[#rows + 1] = { kind = "note", icon = "objective", iconTex = use.icon,
-          text = "      " .. C(GOLD, "Use: ") .. use.name .. C(GREY, " (in your bags)") }
+          text = "      " .. C(GOLD, "Use: ") .. use.name .. C(GREY, " (in your bags)"),
+          item = "item:" .. use.id, secure = "use:" .. use.id, secureInfo = { item = use.id, name = use.name } }
       end
     end
     local rl = RewardLine(q)
@@ -219,7 +220,13 @@ local function StopRows(rows, s, prefix, withTravel, verdict, bind)
       if ch.count > 1 then
         t = t .. C(GREY, string.format("  (%d follow-ups worth ~%s xp)", ch.count, QR.FormatNumber(ch.total)))
       end
-      rows[#rows + 1] = { text = t, kind = "note", icon = "chain" }
+      local tip = { "Leads to" }
+      for _, f in ipairs(ch.list or { ch.first }) do
+        tip[#tip + 1] = string.format("[%s] %s%s", f.level and f.level > 0 and f.level or "?", f.name or "?",
+          (f.xp and f.xp > 0) and ("  +" .. QR.FormatNumber(f.xp) .. " xp") or "")
+      end
+      if ch.count > 1 then tip[#tip + 1] = "Total: ~" .. QR.FormatNumber(ch.total) .. " xp" end
+      rows[#rows + 1] = { text = t, kind = "note", icon = "chain", tip = tip }
     end
   end
 end

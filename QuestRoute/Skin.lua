@@ -245,7 +245,7 @@ local function NewRow(parent)
       GameTooltip:Show()
       return
     end
-    if not (self.quest or self.onClick) then return end
+    if not (self.quest or self.onClick or self.tip) then return end
     self.hl:Show()
     if self.tip and not self.quest then
       GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
@@ -422,7 +422,7 @@ function QR.LayoutRows(view, rows, width, opts)
   local function Place(row, x, w, h)
     row:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -y)
     row:SetSize(w, h)
-    row:EnableMouse(row.quest ~= nil or row.onClick ~= nil or row.stop ~= nil or row.item ~= nil or false)
+    row:EnableMouse(row.quest ~= nil or row.onClick ~= nil or row.stop ~= nil or row.item ~= nil or row.tip ~= nil or false)
     view.placed[#view.placed + 1] = { f = row, x = x, y = y, h = h }
     y = y + h
   end

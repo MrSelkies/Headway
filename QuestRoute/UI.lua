@@ -309,13 +309,24 @@ local SECURE = {
 }
 local secureBtns = {}
 
+-- A quest item to use ("use:<itemID>"): a secure item button, like the Hearth line. Your click
+-- uses it, exactly as from your bags.
+local function UseDef(key)
+  local id = tonumber(key:match("^use:(%d+)$") or "")
+  if not id then return nil end
+  SECURE[key] = { attrs = { type = "item", item = "item:" .. id }, item = id, tip = function()
+    return nil, "Click: use it"
+  end }
+  return SECURE[key]
+end
+
 local function SecureButton(key)
   if secureBtns[key] then return secureBtns[key] end
-  local def = SECURE[key]
+  local def = SECURE[key] or UseDef(key)
   if not (def and CreateFrame) then return nil end
   local a = def.attrs
   if a.clickbutton and not rawget(_G, a.clickbutton) then return nil end -- no such button in this client
-  local ok, b = pcall(CreateFrame, "Button", "QuestRouteSecure_" .. key, UIParent, "SecureActionButtonTemplate")
+  local ok, b = pcall(CreateFrame, "Button", "QuestRouteSecure_" .. key:gsub(":", "_"), UIParent, "SecureActionButtonTemplate")
   if not ok or not b then return nil end
   b:RegisterForClicks("AnyUp", "AnyDown")
   for k, v in pairs(a) do
@@ -326,7 +337,8 @@ local function SecureButton(key)
     if self.row and self.row.hl then self.row.hl:Show() end
     local t1, t2 = def.tip(self.info)
     GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
-    GameTooltip:AddLine(t1)
+    if def.item then pcall(GameTooltip.SetHyperlink, GameTooltip, "item:" .. def.item) end
+    if t1 then GameTooltip:AddLine(t1) end
     if t2 then GameTooltip:AddLine(t2, 0.8, 0.8, 0.8) end
     GameTooltip:Show()
   end)
@@ -348,7 +360,10 @@ end
 function QR.UpdateSecureButtons()
   if InCombatLockdown and InCombatLockdown() then return end
   local rowsBy = mainRows.secureRows or {}
-  for key in pairs(SECURE) do
+  local keys = {}
+  for key in pairs(SECURE) do keys[key] = true end
+  for key in pairs(rowsBy) do keys[key] = true end
+  for key in pairs(keys) do
     local row = rowsBy[key]
     local show = InView(row)
     local b = (show or secureBtns[key]) and SecureButton(key)
