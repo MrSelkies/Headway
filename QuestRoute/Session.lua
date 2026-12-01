@@ -590,7 +590,7 @@ function QR.ShowExplorePicker(result, fromSession)
   QR.SetIcon(xdlg.icon, "explore")
   local L = QR.LegacyData and QR.LegacyData()
   xdlg.sub:SetText("Level " .. (st.level or "?") .. ". Zones for your level first, then the most left to discover. " ..
-    "The route takes the shortest way through the one you pick; your questing route waits." ..
+    "The route takes the shortest way through the one you pick; your questing route waits. Times are as the crow flies, on foot." ..
     (L and ("  Explorer: " .. L.explore.done .. " of " .. L.explore.total .. " zones done.") or ""))
 
   local top = -14 - 30 - 8 - math.max(12, xdlg.sub:GetStringHeight() or 24) - 10
@@ -607,7 +607,13 @@ function QR.ShowExplorePicker(result, fromSession)
     c:SetPoint("TOPLEFT", 0, y)
     QR.SetIcon(c.icon, "explore")
     local tags = {}
-    if z.here then tags[#tags + 1] = "|cff7fd97fYou're here|r" end
+    if z.here then tags[#tags + 1] = "|cff7fd97fYou're here|r"
+    elseif z.distance then
+      local secs = z.distance / ((QR.TravelSpeed and QR.TravelSpeed(st.level or 1)) or 7)
+      tags[#tags + 1] = "|cff9ad0ff" .. (secs < 60 and "<1 min away" or ("~" .. QR.FormatTime(secs) .. " away")) .. "|r"
+    elseif z.otherCont then
+      tags[#tags + 1] = "|cff9ad0ffOther continent|r"
+    end
     if z.enemy then tags[#tags + 1] = "|cffff8040Enemy territory|r" end
     if z.tooHigh then tags[#tags + 1] = "|cffff8040Well above your level|r" end
     c.title:SetText(z.name .. (z.min and ("|cff9a9484  " .. (z.min == z.max and z.min or (z.min .. "-" .. z.max)) .. "|r") or "") ..

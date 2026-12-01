@@ -261,7 +261,18 @@ function QR.ExploreZoneList(st)
       local zi = RangeOf(z)
       local left = {}
       for _, s in ipairs(z.subs) do if not s.done then left[#left + 1] = s.name end end
-      out[#out + 1] = { zone = z, name = z.name, cont = z.cont, left = z.left, total = #z.subs, names = left,
+      -- how far: to the nearest subzone you'd discover there (straight line), or another continent
+      local p = st and st.player
+      local dist, otherCont
+      for _, stop in ipairs((ZoneStops(z))) do
+        if p and p.cont and stop.cont ~= p.cont then otherCont = true
+        else
+          local dd = Dist(p, stop)
+          if dd and (not dist or dd < dist) then dist = dd end
+        end
+      end
+      if dist then otherCont = nil end
+      out[#out + 1] = { zone = z, distance = dist, otherCont = otherCont, name = z.name, cont = z.cont, left = z.left, total = #z.subs, names = left,
         min = zi and zi[1], max = zi and zi[2],
         inRange = zi ~= nil and zi[1] <= level + 2 and zi[2] >= level,
         tooHigh = zi ~= nil and zi[1] > level + QR.legacyRules.tooHigh,
