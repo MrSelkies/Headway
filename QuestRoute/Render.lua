@@ -352,6 +352,18 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   end
   rows[#rows + 1] = { kind = "meta", icon = "fly", text = "Flight paths known: " .. tinfo.taxiCount ..
     C(GREY, tinfo.taxiCount < 2 and "  (open any flight master's map to teach me yours)" or "") }
+  local used, total, free
+  if QR.BagSlots then used, total, free = QR.BagSlots() end
+  if used then
+    -- Clicking opens your backpack through a secure game button (UI.lua), like the quest log line.
+    if free <= (QR.serviceRules.bagsWarnAt or 5) then
+      rows[#rows + 1] = { kind = "meta", warn = true, iconFull = true, iconTex = "Interface\\DialogFrame\\UI-Dialog-Icon-AlertNew",
+        text = C(GOLD, "Bags: " .. used .. "/" .. total .. "  - Sell junk") ..
+          C(GREY, "  (" .. free .. " free)"), secure = "bags" }
+    else
+      rows[#rows + 1] = { kind = "meta", icon = "bags", text = "Bags: " .. used .. "/" .. total, secure = "bags" }
+    end
+  end
   if not st.hasDB then
     rows[#rows + 1] = { kind = "meta", warn = true, text = C(ORANGE, "Questie's database isn't loaded, so locations are unknown. Quests are grouped but not routed.") }
   elseif st.player and not st.player.x then

@@ -8,7 +8,7 @@ local QR = ns.QR
 QR.serviceRules = {
   repairBelow = 0.3,    -- repair when your most-worn item is below this share of durability
   bagsFreeBelow = 3,    -- sell when you have fewer free bag slots than this
-  vendorNear = 150,     -- yards: sell junk only at a vendor this close to you or to a stop on the route
+  bagsWarnAt = 5,       -- free bag slots: at or below this, the Bags line says to sell junk
   trainEvery = 2,       -- new spell ranks arrive every 2 levels in Classic-style games
 }
 
@@ -92,6 +92,23 @@ function QR.LowestDurability()
   return lowest
 end
 
+-- Regular bag slots (not ammo, soul or profession bags): used, total.
+function QR.BagSlots()
+  local freeFn = (C_Container and C_Container.GetContainerNumFreeSlots) or GetContainerNumFreeSlots
+  local numFn = (C_Container and C_Container.GetContainerNumSlots) or GetContainerNumSlots
+  if not (freeFn and numFn) then return nil end
+  local free, total = 0, 0
+  for bag = 0, 4 do
+    local ok, n, bagType = pcall(freeFn, bag)
+    if ok and n and (bagType == nil or bagType == 0) then
+      local ok2, size = pcall(numFn, bag)
+      free, total = free + n, total + (ok2 and size or 0)
+    end
+  end
+  if total == 0 then return nil end
+  return total - free, total, free
+end
+
 function QR.FreeBagSlots()
   local fn = (C_Container and C_Container.GetContainerNumFreeSlots) or GetContainerNumFreeSlots
   if not fn then return nil end
@@ -156,25 +173,8 @@ function QR.ServiceStops(st, items)
   if dur and dur < QR.serviceRules.repairBelow then
     add("repair", "Repair", string.format("gear at %d%% durability%s", math.floor(dur * 100),
       (free and free < QR.serviceRules.bagsFreeBelow) and " and bags nearly full" or ""), 1.5)
-  elseif free and free < QR.serviceRules.bagsFreeBelow then
-    -- Selling junk is never worth leaving your quests for: only a vendor right by you, or right by
-    -- a stop the route already goes to, gets a stop (and the route then visits it in passing).
-    local near = QR.serviceRules.vendorNear or 150
-    local best, bd
-    local function consider(from)
-      local p = from and from.x and QR.NearestTownsfolk("Repair", st, from)
-      if p and p.distance and p.distance <= near and (not bd or p.distance < bd) then best, bd = p, p.distance end
-    end
-    consider(st.player)
-    for _, it in ipairs(items or {}) do consider(it.spot) end
-    if best then
-      stops[#stops + 1] = {
-        kind = "vendor", cont = best.cont, x = best.x, y = best.y, uiMap = best.uiMap, zx = best.zx, zy = best.zy,
-        label = best.name, why = free .. " free bag slot" .. (free == 1 and "" or "s") .. ": sell junk while you're here",
-        items = {}, value = 1.0, n = 1,
-      }
-    end
   end
+  -- Selling junk isn't a route stop: the Bags line at the top of the window warns when space runs low.
   st.durability, st.freeBags = dur, free
   return stops
 end

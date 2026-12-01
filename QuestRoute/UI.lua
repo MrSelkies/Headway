@@ -306,6 +306,8 @@ local SECURE = {
     tip = function() return "Character", "Click: open your character window" end },
   questlog = { attrs = { type = "click", clickbutton = "QuestLogMicroButton" },
     tip = function() return "Quest log", "Click: open your quest log" end },
+  bags = { attrs = { type = "click", clickbutton = "MainMenuBarBackpackButton" },
+    tip = function() return "Bags", "Click: open your backpack" end },
 }
 local secureBtns = {}
 

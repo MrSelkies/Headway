@@ -38,13 +38,14 @@ local GAME = {
   gear = "Interface\\Icons\\INV_Chest_Chain",
   dungeon = "Interface\\Icons\\INV_Misc_Key_03",
   reward = "Interface\\Icons\\INV_Box_01",
+  bags = "Interface\\Icons\\INV_Misc_Bag_08",
 }
 local GLYPH_TINT = {
   walk = "dim", objective = "gold", chain = "dim", next = "dim", clock = "gold", star = "gold", trend = "gold",
   log = "dim", zone = "warn", alert = "warn", abandon = "warn", party = "good", dot = "gold", check = "good",
 }
 local FALLBACK = { fly = "next", dungeon = "objective", reward = "star", hearth = "dot", gear = "objective",
-  trainer = "dot", repair = "dot", vendor = "dot", ah = "dot", turnin = "objective", pickup = "objective" }
+  trainer = "dot", repair = "dot", vendor = "dot", bags = "dot", ah = "dot", turnin = "objective", pickup = "objective" }
 
 local function Tint(tex, name)
   local c = T[name] or T.dim
@@ -651,7 +652,8 @@ function QR.LayoutRows(view, rows, width, opts)
       if icon or r.iconTex then
         row.icon:SetSize(12, 12); row.icon:SetPoint("TOPLEFT", indent, -2); tx = indent + 17
         if r.iconTex then
-          row.icon:Show(); row.icon:SetTexture(r.iconTex); row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92); row.icon:SetVertexColor(1, 1, 1)
+          row.icon:Show(); row.icon:SetTexture(r.iconTex)
+          if r.iconFull then row.icon:SetTexCoord(0, 1, 0, 1) else row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) end; row.icon:SetVertexColor(1, 1, 1)
         else QR.SetIcon(row.icon, icon) end
       end
       row.text:SetFontObject(_G[F.meta] or GameFontDisableSmall)
