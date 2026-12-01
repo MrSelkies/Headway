@@ -357,7 +357,11 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   if used then
     -- Clicking opens your backpack through a secure game button (UI.lua), like the quest log line.
     if free <= (QR.serviceRules.bagsWarnAt or 5) then
-      rows[#rows + 1] = { kind = "meta", warn = true, iconFull = true, iconTex = "Interface\\DialogFrame\\UI-Dialog-Icon-AlertNew",
+      local v = QR.NearestVendor and QR.NearestVendor(st)
+      local pin = v and v.uiMap and { uiMap = v.uiMap, zx = v.zx, zy = v.zy, label = (v.name or "Vendor") .. " (sell junk)",
+        kind = "sellJunk", tip = "Click: pin the nearest vendor on your map" .. (v.name and (" (" .. v.name .. ")") or "") ..
+          "; the arrow points to it" } or nil
+      rows[#rows + 1] = { pin = pin, kind = "meta", warn = true, iconFull = true, iconTex = "Interface\\DialogFrame\\UI-Dialog-Icon-AlertNew",
         text = C(GOLD, "Bags: ") .. C("ff3333", used .. "/" .. total) .. C(GOLD, "  - Sell junk") ..
           C(GREY, "  (" .. free .. " free)"), secure = "bags", bigger = 2 }
     else

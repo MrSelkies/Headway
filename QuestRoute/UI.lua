@@ -126,6 +126,11 @@ end
 ------------------------------------------------------------------------------------------
 
 local function StopStillThere(a, stops)
+  -- the vendor pin from the Bags line stays until your bags have room again
+  if a.kind == "sellJunk" then
+    local free = QR.FreeBagSlots and QR.FreeBagSlots()
+    return free ~= nil and free <= (QR.serviceRules.bagsWarnAt or 5)
+  end
   for _, s in ipairs(stops) do
     if a.kind and s.kind == a.kind then return true end
     if a.ids then
@@ -372,7 +377,10 @@ function QR.UpdateSecureButtons()
     if b then
       if show then
         b:ClearAllPoints()
-        b:SetAllPoints(row)
+        -- leave a line's pin button uncovered, so it stays clickable
+        local pinShown = row.pin and row.pin:IsShown()
+        b:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0)
+        b:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", pinShown and -24 or 0, 0)
         b:SetFrameStrata(main:GetFrameStrata() or "MEDIUM")
         b:SetFrameLevel((row:GetFrameLevel() or 1) + 5)
         b.row, b.info = row, row.secureInfo

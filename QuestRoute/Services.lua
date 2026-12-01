@@ -75,6 +75,17 @@ function QR.NearestTownsfolk(kind, st, from)
   return best
 end
 
+-- The nearest NPC who'll buy your junk: any vendor Questie knows (repair, food, drink, innkeepers...).
+QR.vendorKinds = { "Repair", "Food", "Drink", "Innkeeper", "Reagents", "Ammo", "Bags", "General Goods" }
+function QR.NearestVendor(st)
+  local best
+  for _, kind in ipairs(QR.vendorKinds) do
+    local ok, p = pcall(QR.NearestTownsfolk, kind, st)
+    if ok and p and p.distance and (not best or p.distance < best.distance) then best = p end
+  end
+  return best
+end
+
 ------------------------------------------------------------------------------------------
 -- What does the character need?
 ------------------------------------------------------------------------------------------
