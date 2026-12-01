@@ -1,4 +1,4 @@
--- Quest Route: windows, map pins, slash commands and refresh timing.
+-- Headway: windows, map pins, slash commands and refresh timing.
 -- Everything here displays information. The only things it changes are a map pin / arrow
 -- when you click Pin, and its own saved settings.
 
@@ -14,7 +14,7 @@ local ticker, pending = nil, false
 -- Map pins
 ------------------------------------------------------------------------------------------
 
-local function Say(msg) print("|cff40ff40Quest Route:|r " .. msg) end
+local function Say(msg) print("|cff40ff40Headway:|r " .. msg) end
 
 local function TryUserWaypoint(uiMap, x, y)
   if not (C_Map and C_Map.SetUserWaypoint and UiMapPoint and UiMapPoint.CreateFromCoordinates) then return false end
@@ -87,7 +87,7 @@ SetWaypointRaw = function(pin)
   if TomTom and TomTom.AddWaypoint then
     if QR.tomUid and TomTom.RemoveWaypoint then pcall(TomTom.RemoveWaypoint, TomTom, QR.tomUid) end
     local ok, uid = pcall(TomTom.AddWaypoint, TomTom, pin.uiMap, x, y,
-      { title = pin.label or "Quest Route", crazy = true, from = "Quest Route" })
+      { title = pin.label or "Headway", crazy = true, from = "Headway" })
     if ok then
       QR.tomUid = uid
       Say("TomTom arrow set: " .. where .. ". Click Unpin (or right-click Pin) to remove it.")
@@ -178,7 +178,7 @@ local function OpenMapAt(uiMap)
   return false
 end
 
--- Debugging aid for quest clicks: /qr clickdebug
+-- Debugging aid for quest clicks: /hw clickdebug
 QR.clickDebug = false
 local function Dbg(msg) if QR.clickDebug then Say("|cffaaaaaa[click]|r " .. msg) end end
 
@@ -212,7 +212,7 @@ local function EnsureQuestDetailsShown(questID)
     end
     if QuestMapFrame_ShowQuestDetails then pcall(QuestMapFrame_ShowQuestDetails, questID) end
     if details and not details:IsVisible() then
-      Say("Opened your map, but couldn't show the quest's details panel. Type /qr clickdebug and send Sam the output.")
+      Say("Opened your map, but couldn't show the quest's details panel. Type /hw clickdebug and send Sam the output.")
     end
   end)
 end
@@ -307,7 +307,7 @@ local function AnyShown()
   return (main and main:IsShown()) or (compact and compact:IsShown()) or (QR.ArrowShown and QR.ArrowShown())
 end
 
--- Errors are kept (not shown as pop-ups): /qr errors lists them.
+-- Errors are kept (not shown as pop-ups): /hw errors lists them.
 QR.errors = {}
 function QR.LogError(where, err)
   local msg = tostring(err)
@@ -339,11 +339,11 @@ local function Fail(err)
   QR.LogError("refresh", err)
   QR.updateFailed = true
   if QR.last then
-    if main and main:IsShown() then mainStatus:SetText("|cff9a9484couldn't update (/qr errors)|r") end
+    if main and main:IsShown() then mainStatus:SetText("|cff9a9484couldn't update (/hw errors)|r") end
     return
   end
-  local rows = { { kind = "meta", icon = "alert", text = "Quest Route couldn't build a plan yet." },
-    { kind = "meta", text = "It will try again as you play. Type /qr errors to see why, and send that to the author." } }
+  local rows = { { kind = "meta", icon = "alert", text = "Headway couldn't build a plan yet." },
+    { kind = "meta", text = "It will try again as you play. Type /hw errors to see why, and send that to the author." } }
   if main and main:IsShown() then mainChild:SetHeight(Layout(mainRows, mainChild, rows, MainWidth()) + 10) end
   if compact and compact:IsShown() then compact:SetHeight(Layout(compactRows, compact.body, rows, COMPACT_W) + 44) end
 end
@@ -459,7 +459,7 @@ function QR.ToggleMapLines()
   local on = not QR.MapLinesOn()
   QR.SetOpt("showMapRoute", on)
   QR.SetOpt("showMinimapTrail", on)
-  print("|cff40ff40Quest Route:|r map lines " .. (on and "on." or "off."))
+  print("|cff40ff40Headway:|r map lines " .. (on and "on." or "off."))
 end
 
 function QR.OnOptionsChanged()
@@ -553,7 +553,7 @@ local function BuildMain()
   logo:SetTexture("Interface\\AddOns\\QuestRoute\\Media\\logo")
   local title = main:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   title:SetPoint("LEFT", logo, "RIGHT", 6, 0)
-  title:SetText("Quest Route")
+  title:SetText("Headway")
   mainStatus = main:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   mainStatus:SetPoint("LEFT", title, "RIGHT", 8, -1)
 
@@ -787,9 +787,9 @@ ShowCopy = function()
   local text
   if ok then
     local ok2, t = pcall(QR.ExportText, result.st, result.route, result.travel, result.verdict, result.rows)
-    text = ok2 and t or ("Quest Route export error: " .. tostring(t))
+    text = ok2 and t or ("Headway export error: " .. tostring(t))
   else
-    text = "Quest Route error: " .. tostring(result)
+    text = "Headway error: " .. tostring(result)
   end
   copyFrame.eb:SetText(text)
   copyFrame:Show()
@@ -882,8 +882,11 @@ end
 -- Slash commands
 ------------------------------------------------------------------------------------------
 
-SLASH_QUESTROUTE1 = "/qr"
-SLASH_QUESTROUTE2 = "/questroute"
+SLASH_QUESTROUTE1 = "/headway"
+SLASH_QUESTROUTE2 = "/hw"
+-- Old names from before the rename to Headway; kept working, not advertised.
+SLASH_QUESTROUTE3 = "/qr"
+SLASH_QUESTROUTE4 = "/questroute"
 SlashCmdList.QUESTROUTE = function(msg)
   msg = (msg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
   if msg == "reset" then
@@ -904,7 +907,7 @@ SlashCmdList.QUESTROUTE = function(msg)
     local n = tonumber(arg or "")
     if arg == "off" or n == 0 then QR.SetOpt("budget", 0)
     elseif n and n > 0 then QR.SetOpt("budget", math.floor(n))
-    else Say("Usage: /qr budget 45  (minutes)  or  /qr budget off") return end
+    else Say("Usage: /hw budget 45  (minutes)  or  /hw budget off") return end
     if QR.budgetButton then QR.budgetButton:SetText(QR.BudgetLabel()) end
     Say((QR.Opt("budget") or 0) > 0 and ("Planning for " .. QR.Opt("budget") .. " minutes.") or "No time limit.")
     Refresh()
@@ -945,7 +948,7 @@ SlashCmdList.QUESTROUTE = function(msg)
   elseif msg == "clickdebug" then
     QR.clickDebug = not QR.clickDebug
     QR.ClickDebugInfo()
-    if QR.clickDebug then Say("Now click a quest in the Quest Route window; each step will print here.") end
+    if QR.clickDebug then Say("Now click a quest in the Headway window; each step will print here.") end
   elseif msg == "alts" then
     QR.ShowAlts()
   elseif msg == "options" or msg == "config" or msg == "settings" then
@@ -953,17 +956,17 @@ SlashCmdList.QUESTROUTE = function(msg)
   elseif msg == "minimap" then
     if QR.ToggleMinimapButton then QR.ToggleMinimapButton() end
   elseif msg == "help" then
-    Say("/qr (toggle)  /qr compact  /qr full  /qr copy  /qr alts  /qr options  /qr budget 45  /qr mark  /qr session  /qr checkin  /qr talents  /qr tour  /qr help  /qr errors  /qr arrow  /qr lines  /qr maproute  /qr trail  /qr minimap  /qr refresh  /qr reset")
+    Say("/hw (toggle)  /hw compact  /hw full  /hw copy  /hw alts  /hw options  /hw budget 45  /hw mark  /hw session  /hw checkin  /hw talents  /hw tour  /hw help  /hw errors  /hw arrow  /hw lines  /hw maproute  /hw trail  /hw minimap  /hw refresh  /hw reset")
   else
     if AnyShown() then HideAll() else QR.ShowMain() end
   end
 end
 
 ------------------------------------------------------------------------------------------
--- Keybindings (Esc > Options > Keybindings > AddOns > Quest Route)
+-- Keybindings (Esc > Options > Keybindings > AddOns > Headway)
 ------------------------------------------------------------------------------------------
 
-BINDING_HEADER_QUESTROUTE = "Quest Route"
+BINDING_HEADER_QUESTROUTE = "Headway"
 BINDING_NAME_QUESTROUTE_TOGGLE = "Toggle full window"
 BINDING_NAME_QUESTROUTE_COMPACT = "Toggle compact tracker"
 BINDING_NAME_QUESTROUTE_COPY = "Copy for Claude"

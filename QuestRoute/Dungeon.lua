@@ -1,4 +1,4 @@
--- Quest Route: dungeons. For each level-appropriate dungeon, weighs the quests you have and the
+-- Headway: dungeons. For each level-appropriate dungeon, weighs the quests you have and the
 -- quests you could pick up against level fit, quests about to go gray, gear and who's around to
 -- group with, and says whether to form a group, join one if it's there, wait, or skip.
 -- Read-only: it reads the guild roster and party size but never invites, whispers or queues.

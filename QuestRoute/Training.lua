@@ -1,6 +1,6 @@
--- Quest Route: training advice.
+-- Headway: training advice.
 --
--- When you open your class trainer, Quest Route notes everything it lists (spell, rank,
+-- When you open your class trainer, Headway notes everything it lists (spell, rank,
 -- level, cost), now and for later levels. It also counts the spells you cast. Then:
 --   worth training: new spells, and new ranks of spells you use;
 --   can skip:       new ranks of spells you haven't cast lately.

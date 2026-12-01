@@ -1,4 +1,4 @@
--- Quest Route: recommended leveling talent builds for WoW: Forever.
+-- Headway: recommended leveling talent builds for WoW: Forever.
 --
 -- Every build comes from Forever leveling guides, not Classic ones; Forever reworked
 -- the talent trees. For each spec we read the full level-by-level order from several
@@ -9,7 +9,7 @@
 --
 -- In game, each talent name is checked against your actual talent tree before it's
 -- suggested; anything that no longer matches the game is left out and reported in
--- /qr talents.
+-- /hw talents.
 --
 -- steps: { talent, rank after this step, level you'd have it by, note, alt }
 

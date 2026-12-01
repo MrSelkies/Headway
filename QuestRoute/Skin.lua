@@ -1,4 +1,4 @@
--- Quest Route: the look. Flat dark panels with thin gold borders, foldable cards, numbered stop
+-- Headway: the look. Flat dark panels with thin gold borders, foldable cards, numbered stop
 -- badges, icons instead of words, and small progress bars. Lays out the structured rows that
 -- Render.lua produces (each row still carries plain text for the Copy for Claude export).
 
@@ -72,7 +72,7 @@ function QR.SetIcon(tex, key)
 end
 
 ------------------------------------------------------------------------------------------
--- The game's own interface sounds, so Quest Route sounds like the rest of the UI.
+-- The game's own interface sounds, so Headway sounds like the rest of the UI.
 ------------------------------------------------------------------------------------------
 
 local SOUNDS = {
@@ -188,7 +188,7 @@ local function NewRow(parent)
   row.pin:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:AddLine(QR.IsPinActive(self.data) and "Click: remove this pin" or "Click: pin this spot on your map")
-    GameTooltip:AddLine("Right-click: remove any Quest Route pin", 0.8, 0.8, 0.8)
+    GameTooltip:AddLine("Right-click: remove any Headway pin", 0.8, 0.8, 0.8)
     GameTooltip:Show()
   end)
   row.pin:SetScript("OnLeave", function() GameTooltip:Hide() end)

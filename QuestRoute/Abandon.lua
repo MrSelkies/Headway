@@ -1,4 +1,4 @@
--- Quest Route: what to abandon. Suggests quests to drop to free quest log space and keep the
+-- Headway: what to abandon. Suggests quests to drop to free quest log space and keep the
 -- log simple. Suggestions only: abandoning is always done by you, in the quest log.
 -- Completed quests are never suggested (turning them in is free XP).
 

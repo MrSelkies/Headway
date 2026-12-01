@@ -1,4 +1,4 @@
--- Quest Route: gear. Finds empty, white/grey and outdated slots, then weighs them against how
+-- Headway: gear. Finds empty, white/grey and outdated slots, then weighs them against how
 -- the questing is going to say whether gear or quests should come first.
 
 local _, ns = ...

@@ -1,7 +1,7 @@
--- Quest Route: class supplies.
+-- Headway: class supplies.
 --
 -- Spells that use up an item (Ankh for Reincarnation, Soul Shards, Rune of Teleportation...)
--- say so on their own tooltip. For each such spell you know, Quest Route reads the
+-- say so on their own tooltip. For each such spell you know, Headway reads the
 -- "Reagents:" line from the game and checks your bags, so it follows whatever Forever
 -- changed. Hunters also get an ammo check. Read-only: you buy (or farm) them yourself.
 

@@ -1,6 +1,6 @@
--- Quest Route: the session picker. At login, a dialog asks what kind of session you want today:
+-- Headway: the session picker. At login, a dialog asks what kind of session you want today:
 -- efficient leveling, chill questing, a dungeon, or a short session. Each choice shows a live
--- preview, and picking one sets the route up for it. Read-only: it changes Quest Route's own
+-- preview, and picking one sets the route up for it. Read-only: it changes Headway's own
 -- settings, a map pin and a chat line you can copy, never anything about your character.
 
 local _, ns = ...

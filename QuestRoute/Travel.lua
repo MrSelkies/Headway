@@ -1,4 +1,4 @@
--- Quest Route: travel. Learns where your hearth and flight paths are (by watching, never by
+-- Headway: travel. Learns where your hearth and flight paths are (by watching, never by
 -- acting), then compares walking, flying and hearthing for each leg of the route.
 
 local _, ns = ...

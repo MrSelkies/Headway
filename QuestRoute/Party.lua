@@ -1,5 +1,5 @@
--- Quest Route: party sync. Shares which quests you have (and how far along) with party members
--- who also run Quest Route, through the game's addon message channel. Shared quests get a
+-- Headway: party sync. Shares which quests you have (and how far along) with party members
+-- who also run Headway, through the game's addon message channel. Shared quests get a
 -- higher priority so you and your group head the same way. Nothing is sent outside the group.
 
 local _, ns = ...

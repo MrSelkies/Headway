@@ -1,4 +1,4 @@
--- Quest Route: settings, color palettes and the options window.
+-- Headway: settings, color palettes and the options window.
 
 local _, ns = ...
 local QR = ns.QR
@@ -9,12 +9,12 @@ QR.defaults = {
   refresh = 5,             -- seconds between automatic refreshes while a window is open
   showArrow = true,        -- compass arrow at the top of the screen
   bgAlpha = 94,            -- window background opacity, percent
-  uiScale = 100,           -- size of the Quest Route windows, percent
+  uiScale = 100,           -- size of the Headway windows, percent
   budget = 0,              -- minutes you have (0 = no limit): trims the route to the best XP per minute
   showMapRoute = true,     -- draw the route on the world map
   showMinimapTrail = true, -- dotted trail on the minimap toward the next stops
   autoAdvance = true,      -- move the pin to the next stop when you reach the pinned one
-  partySync = true,        -- share quest progress with party members who also run Quest Route
+  partySync = true,        -- share quest progress with party members who also run Headway
   showPickups = true,      -- add nearby quests you can pick up to the route
   useGearScout = true,     -- use GearScout's item scores when it's installed
   talentAdvice = true,     -- suggest the next talent from a recommended leveling build
@@ -24,7 +24,7 @@ QR.defaults = {
   hideForPanels = true,    -- tracker and arrow step aside for the mailbox, auction house and bank
   fadeInCombat = true,     -- windows fade back in combat
   combatAlpha = 20,
-  npcTooltips = true,      -- "Quest Route: turn in 2 here" on NPC tooltips
+  npcTooltips = true,      -- "Headway: turn in 2 here" on NPC tooltips
   questLogHints = true,    -- a bar under the quest log: what the route plans for the selected quest
   townSummary = true,      -- errands toast when you enter a town
   sessionGoal = true,      -- goal at login, recap when resting
@@ -170,7 +170,7 @@ local function Build()
   local close = QR.IconButton(frame, "close", "Close", function() frame:Hide() end, 14)
   close:SetPoint("TOPRIGHT", -7, -6)
   frame.closeBtn = close
-  Label(frame, "Quest Route options", 10, -7, "GameFontNormal")
+  Label(frame, "Headway options", 10, -7, "GameFontNormal")
 
   -- Two columns: how it looks on the left, what goes into the route on the right.
   local L, R = 20, 350
@@ -219,16 +219,16 @@ local function Build()
   Check(frame, "useGearScout", "Use GearScout for gear (when installed)", R, y,
     "Quest rewards, dungeon gear and upgrades in your bags are scored by GearScout for your spec."); y = y - 26
   Check(frame, "talentAdvice", "Talent suggestions while leveling", R, y,
-    "Which talent to take next, from leveling builds that combine several guides. Shown beside the talent window, at level-ups and in the check-in. You always spend the points yourself. /qr talents for the full list."); y = y - 26
+    "Which talent to take next, from leveling builds that combine several guides. Shown beside the talent window, at level-ups and in the check-in. You always spend the points yourself. /hw talents for the full list."); y = y - 26
   Cycle(frame, "routeStyle", "Route style", R + 4, y, { "efficient", "chill", "group" }, { "Standard", "Chill", "Group" }); y = y - 28
-  Check(frame, "npcTooltips", "Hints on NPC tooltips", R, y, "\"Quest Route: turn in 2 here\" when you hover an NPC on the route."); y = y - 26
+  Check(frame, "npcTooltips", "Hints on NPC tooltips", R, y, "\"Headway: turn in 2 here\" when you hover an NPC on the route."); y = y - 26
   Check(frame, "questLogHints", "Route notes under the quest log", R, y, "What the route plans for the quest you select."); y = y - 26
   Check(frame, "townSummary", "Errands when entering a town", R, y, "A short note of what's on the route in the town you just entered."); y = y - 26
   Check(frame, "sessionGoal", "Session goal and recap", R, y, "Today's route when you log in; how it went when you rest after a while."); y = y - 26
   Check(frame, "sessionPicker", "Ask what kind of session at login", R + 16, y,
-    "Standard, chill, a dungeon, or a short session, with a preview of each. Off: a summary instead. /qr session opens it any time."); y = y - 26
+    "Standard, chill, a dungeon, or a short session, with a preview of each. Off: a summary instead. /hw session opens it any time."); y = y - 26
   Check(frame, "partySync", "Share quest progress with my party", R, y,
-    "Only with party members who also run Quest Route, through the game's addon channel. Nothing is sent outside your group."); y = y - 32
+    "Only with party members who also run Headway, through the game's addon channel. Nothing is sent outside your group."); y = y - 32
 
   Label(frame, "Thresholds", R, y, "GameFontNormalSmall"); y = y - 20
   Stepper(frame, "gearHigh", "Gear-first score", R + 4, y, 3, 8, 0.5, "%.1f"); y = y - 28
@@ -270,7 +270,7 @@ function QR.ShowOptions()
 end
 
 ------------------------------------------------------------------------------------------
--- Esc > Options > AddOns > Quest Route: the same settings, inside the game's own panel.
+-- Esc > Options > AddOns > Headway: the same settings, inside the game's own panel.
 ------------------------------------------------------------------------------------------
 
 local panel
@@ -311,11 +311,11 @@ end
 function QR.RegisterSettingsPanel()
   if panel then return end
   panel = CreateFrame("Frame", "QuestRouteSettingsPanel")
-  panel.name = "Quest Route"
+  panel.name = "Headway"
   panel:SetScript("OnShow", function() pcall(Embed) end)
   panel:SetScript("OnHide", function() pcall(QR.UnembedOptions) end)
   if Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory then
-    local ok, cat = pcall(Settings.RegisterCanvasLayoutCategory, panel, "Quest Route")
+    local ok, cat = pcall(Settings.RegisterCanvasLayoutCategory, panel, "Headway")
     if ok and cat then
       pcall(Settings.RegisterAddOnCategory, cat)
       QR.settingsCategory = cat

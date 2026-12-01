@@ -1,4 +1,4 @@
--- Quest Route: draws the planned route on the world map (numbered stops joined in order;
+-- Headway: draws the planned route on the world map (numbered stops joined in order;
 -- walking legs solid, flights dashed) and a dotted breadcrumb trail on the minimap toward
 -- the next stops. Purely visual and read-only.
 --

@@ -1,4 +1,4 @@
--- Quest Route: time-budget mode. "I have 45 minutes": keeps the stops that give the most XP for
+-- Headway: time-budget mode. "I have 45 minutes": keeps the stops that give the most XP for
 -- the time they take, in route order, until the plan fits. The rest is listed for next time.
 
 local _, ns = ...

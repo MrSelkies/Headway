@@ -1,4 +1,4 @@
--- Quest Route: talent suggestions while leveling.
+-- Headway: talent suggestions while leveling.
 --
 -- Reads your talent tree (never changes it) and compares it with a recommended
 -- leveling build from TalentBuilds.lua: which talent to take next, and a reminder
@@ -514,11 +514,11 @@ ev:SetScript("OnEvent", function(_, event)
 end)
 
 ------------------------------------------------------------------------------------------
--- /qr talents
+-- /hw talents
 ------------------------------------------------------------------------------------------
 
 function QR.TalentsCommand(arg)
-  local Say = function(s) print("|cffffd100Quest Route|r: " .. s) end
+  local Say = function(s) print("|cffffd100Headway|r: " .. s) end
   local builds = QR.ClassBuilds()
   if not builds then Say("No leveling builds for your class yet.") return end
   if arg and arg ~= "" then
@@ -528,13 +528,13 @@ function QR.TalentsCommand(arg)
     else
       local keys = {}
       for _, b in ipairs(builds) do keys[#keys + 1] = b.key end
-      Say("Usage: /qr talents [" .. table.concat(keys, " | ") .. " | auto | off]")
+      Say("Usage: /hw talents [" .. table.concat(keys, " | ") .. " | auto | off]")
     end
     return
   end
   QR.ClearTalentCache()
   local adv = QR.TalentAdvice(60)
-  if not adv then Say("Talent suggestions are off. /qr talents auto turns them back on.") return end
+  if not adv then Say("Talent suggestions are off. /hw talents auto turns them back on.") return end
   Say(adv.build.name .. " leveling build (" .. WHY(adv.why, adv.build) .. ")")
   for _, l in ipairs(QR.TalentPanelLines(adv)) do print("  " .. l) end
   print("  |cff9e9e9eFrom " .. table.concat(adv.build.sources, ", ") .. "; data as of " .. QR.talentBuildsAsOf .. ".|r")

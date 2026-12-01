@@ -1,4 +1,4 @@
--- Quest Route: turns the route, travel advice and gear verdict into text rows.
+-- Headway: turns the route, travel advice and gear verdict into text rows.
 -- Rows are { text = "...", pin = { uiMap, zx, zy, label } } so the window can add Pin buttons.
 
 local _, ns = ...
@@ -315,7 +315,7 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
       " (" .. (QR.MapName(h.inn.uiMap) or "?") .. ") when you pass it at stop " .. h.stop .. C(GREY, ": saves ~" .. QR.FormatTime(h.saving)) }
   end
   local party = QR.PartySummary and QR.PartySummary(st) or {}
-  if #party > 0 then rows[#rows + 1] = { kind = "meta", icon = "party", text = "Party with Quest Route: " .. table.concat(party, ", ") } end
+  if #party > 0 then rows[#rows + 1] = { kind = "meta", icon = "party", text = "Party with Headway: " .. table.concat(party, ", ") } end
 
   -- Travel status
   if st.bind then
@@ -451,7 +451,7 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   section("GROUP / ELITE", r.buckets.group, "bring friends", true, "group", "Group and elite")
   local style = QR.Opt and QR.Opt("routeStyle") or "efficient"
   section("LATER", r.buckets.later, style == "chill" and "too high for now, or left out by the Chill style" or "too high for now", false, "later", "Later")
-  section("NO LOCATION DATA", r.buckets.nodata, "learned as you make progress, or select it in your quest log and type /qr mark", true, "nodata", "No location yet")
+  section("NO LOCATION DATA", r.buckets.nodata, "learned as you make progress, or select it in your quest log and type /hw mark", true, "nodata", "No location yet")
   QR.RenderAbandon(rows, abandon)
   if QR.RenderSession then QR.RenderSession(rows) end
 
@@ -644,7 +644,7 @@ end
 function QR.ExportText(st, r, tinfo, verdict, rows)
   local L = {}
   local function add(s) L[#L + 1] = s or "" end
-  add("== Quest Route export (WoW Forever) ==")
+  add("== Headway export (WoW Forever) ==")
   add(string.format("%s - level %d %s (%s)", st.name or "?", st.level, st.class or "?", st.faction or "?"))
   if st.xpMax > 0 then
     add(string.format("XP: %d / %d (%.0f%%), rested: %d", st.xp, st.xpMax, st.xp / st.xpMax * 100, st.rested or 0))
@@ -686,7 +686,7 @@ function QR.ExportText(st, r, tinfo, verdict, rows)
   end
   add("")
 
-  add("== Quest Route's plan ==")
+  add("== Headway's plan ==")
   for _, row in ipairs(rows) do add(QR.StripColors(row.text)) end
   return table.concat(L, "\n")
 end

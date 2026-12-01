@@ -1,14 +1,16 @@
-<p align="center"><img src="docs/logo.png" width="180" alt="Quest Route logo"></p>
+<p align="center"><img src="docs/logo.png" width="180" alt="Headway logo"></p>
 
-# Quest Route
+# Headway
 
-**Your quest log, turned into a leveling plan.** A World of Warcraft: Forever addon that works out where to go next, how to get there, and what's worth your time, then walks you through it. Type `/qr`.
+**Your leveling companion for WoW Forever.** Headway turns your quest log into a plan (where to go next, how to get there, what's worth your time) and knows your class: talent picks, training advice, class quests and supplies. Type `/headway` or `/hw`.
 
-Quest Route is read-only and suggestion-only: it never moves, clicks, accepts, turns in, abandons, buys or equips anything for you. You play; it plans.
+*Formerly Headway. The folder is still `QuestRoute`, your settings carry over, and `/hw` still works.*
+
+Headway is read-only and suggestion-only: it never moves, clicks, accepts, turns in, abandons, buys or equips anything for you. You play; it plans.
 
 ## Install
 
-- **CurseForge app** (auto-updates): search for **Quest Route**.
+- **CurseForge app** (auto-updates): search for **Headway**.
 - **WowUp** (auto-updates): Get Addons → Install from URL → paste this repository's URL, then tick **Auto Update**.
 - **By hand:** download `QuestRoute-x.y.z.zip` from [Releases](../../releases/latest) and unzip it into `World of Warcraft\_forever_\Interface\AddOns`, so you have `AddOns\QuestRoute\QuestRoute.toc`. Restart the game.
 
@@ -32,7 +34,7 @@ Works best with [Questie](https://github.com/Questie/Questie). [GearScout](https
 
 ### 🧙 Knows your class
 - **Talent suggestions** for all nine classes (17 leveling builds): open your talents and a small panel shows the next pick, what comes after, and what other guides take instead. Each build follows the Forever guide that agrees most with the others (Icy Veins, Method, Mobalytics creators), and every talent name is checked against your real tree. Automatic follows the tree you're spending in; or pick a build from the panel.
-- **Training advice:** open your class trainer once, and from then on Quest Route says what's worth training (new spells, ranks of spells you use) and what you can skip, with the cost. It shows beside the trainer, on the trainer stop, in the check-in and when you level up.
+- **Training advice:** open your class trainer once, and from then on Headway says what's worth training (new spells, ranks of spells you use) and what you can skip, with the cost. It shows beside the trainer, on the trainer stop, in the check-in and when you level up.
 - **Class quests:** the ones that matter (Bear and Cat Form, your demons, stances, totems, poisons, class weapons) move up the route. Optional ones, like Aquatic Form, are left off: add them from the **Class quests** card.
 - **Supplies:** a reminder when you're out of reagents (Ankh, Soul Shards, runes...) or running low on ammo (under about two stacks). Reagents are read from your own spells, so it follows Forever's changes.
 - **Talent milestones** in the check-in, like "Mortal Strike at 40".
@@ -46,33 +48,33 @@ Works best with [Questie](https://github.com/Questie/Questie). [GearScout](https
 - Projected XP on the XP bar, toasts when you finish a stop or level up, a session recap, and a check-in with 200+ greetings.
 - Foldable cards, focus view, right-click menus, Shift-click to link quests, smooth motion, the game's own UI sounds, accent colors, and settings in **Esc → Options → AddOns**.
 - Pauses inside dungeons and battlegrounds, hides for cutscenes, and fades in combat.
-- Refreshes only when something changes, spreads heavy work across frames so the game never stutters, and never throws error pop-ups (`/qr errors` lists any problems).
+- Refreshes only when something changes, spreads heavy work across frames so the game never stutters, and never throws error pop-ups (`/hw errors` lists any problems).
 - A first-run tour and a built-in guide (the **?** in the title bar).
 
 ### 🧰 More
 - Quest log cleanup: what to abandon, and a warning when the route's pick-ups won't fit in your log.
-- Compact tracker, minimap button, alts window, party sync with groupmates who also run Quest Route, keybindings, window size and opacity, and a color-blind palette.
+- Compact tracker, minimap button, alts window, party sync with groupmates who also run Headway, keybindings, window size and opacity, and a color-blind palette.
 - **Copy for Claude:** exports your situation as text you can paste to an AI for advice.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `/qr` | Open or close the window |
-| `/qr compact` | Small tracker |
-| `/qr session` | Choose today's session |
-| `/qr checkin` | Today's summary |
-| `/qr talents` | Your leveling build; `/qr talents <build>`, `auto` or `off` to change it |
-| `/qr new` | What's new in this version |
-| `/qr help` · `/qr tour` | The guide, and the first-run tour again |
-| `/qr options` | Settings (also in Esc → Options → AddOns) |
-| `/qr lines` | Map lines on or off (or middle-click the minimap button) |
-| `/qr mark` | Save a spot for the quest selected in your quest log |
-| `/qr copy` · `/qr alts` · `/qr errors` | Copy for Claude, your characters, problems this session |
+| `/hw` | Open or close the window |
+| `/hw compact` | Small tracker |
+| `/hw session` | Choose today's session |
+| `/hw checkin` | Today's summary |
+| `/hw talents` | Your leveling build; `/hw talents <build>`, `auto` or `off` to change it |
+| `/hw new` | What's new in this version |
+| `/hw help` · `/hw tour` | The guide, and the first-run tour again |
+| `/hw options` | Settings (also in Esc → Options → AddOns) |
+| `/hw lines` | Map lines on or off (or middle-click the minimap button) |
+| `/hw mark` | Save a spot for the quest selected in your quest log |
+| `/hw copy` · `/hw alts` · `/hw errors` | Copy for Claude, your characters, problems this session |
 
 ## Works with GearScout
 
-If [GearScout](https://github.com/Sixyn/GearScout) 1.0 or later is installed, Quest Route uses its read-only API for per-spec item scores: rewards that are real upgrades rank higher on the route, dungeons show the slots and bosses with upgrades for you, and upgrades in your bags appear under High priority. Switch it off in Options with "Use GearScout for gear".
+If [GearScout](https://github.com/Sixyn/GearScout) 1.0 or later is installed, Headway uses its read-only API for per-spec item scores: rewards that are real upgrades rank higher on the route, dungeons show the slots and bosses with upgrades for you, and upgrades in your bags appear under High priority. Switch it off in Options with "Use GearScout for gear".
 
 ## Releasing (for maintainers)
 

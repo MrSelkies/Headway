@@ -1,6 +1,8 @@
-# Quest Route
+# Headway
 
-**Your quest log, turned into a leveling plan.** Quest Route works out where to go next, how to get there and what's worth your time, then walks you through it. Type **/qr**.
+**Your leveling companion for WoW Forever.** Headway turns your quest log into a plan: where to go next, how to get there and what's worth your time. It also knows your class, with talent picks, training advice, class quests and supplies. Type **/headway** or **/hw**.
+
+*Formerly Quest Route. Your settings carry over, and /qr still works.*
 
 Read-only and suggestion-only: it never moves, clicks, accepts, turns in, abandons, buys or equips anything for you. You play; it plans.
 
@@ -45,4 +47,4 @@ Compact tracker, minimap button, alts window, party sync, keybindings, quest log
 
 **Works best with Questie.** GearScout and TomTom are optional.
 
-**Commands:** /qr · /qr session · /qr talents · /qr compact · /qr help · /qr options
+**Commands:** /hw · /hw session · /hw talents · /hw compact · /hw help · /hw options  (/headway works too)

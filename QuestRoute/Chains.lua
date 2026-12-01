@@ -1,4 +1,4 @@
--- Quest Route: quest chains. Shows what finishing a quest unlocks, and values a quest by the
+-- Headway: quest chains. Shows what finishing a quest unlocks, and values a quest by the
 -- follow-ups it opens: the next quest in its chain (Questie's nextQuestInChain) and quests that
 -- list it as a prerequisite (preQuestSingle / preQuestGroup), for your race and class only.
 

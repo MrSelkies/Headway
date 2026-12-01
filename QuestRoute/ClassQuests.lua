@@ -1,4 +1,4 @@
--- Quest Route: class quests.
+-- Headway: class quests.
 --
 -- Questie marks which quests only your class can take. Some of them are core to the class
 -- (Bear and Cat Form, your demons, stances, totems, poisons, a big weapon): the route puts

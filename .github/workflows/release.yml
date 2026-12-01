@@ -46,7 +46,7 @@ jobs:
           V="${{ steps.v.outputs.version }}"
           zip -r "QuestRoute-$V.zip" QuestRoute
           awk -v v="## $V" '$0==v{f=1;next} /^## /{f=0} f' CHANGELOG.md > notes.md
-          [ -s notes.md ] || echo "Quest Route $V" > notes.md
+          [ -s notes.md ] || echo "Headway $V" > notes.md
           cat notes.md
 
       - name: Publish the release
@@ -63,7 +63,7 @@ jobs:
           } > release-notes.md
           gh release create "v$V" "QuestRoute-$V.zip" \
             --target "$GITHUB_SHA" \
-            --title "Quest Route $V" \
+            --title "Headway $V" \
             --notes-file release-notes.md
 
       - name: Upload to CurseForge
@@ -86,10 +86,10 @@ jobs:
           if [ "$IDS" = "[]" ] || [ -z "$IDS" ]; then
             echo "Couldn't find game version $CF_GAME_VERSION on CurseForge"; exit 1
           fi
-          META=$(jq -n --rawfile log notes.md --arg name "Quest Route $V" --argjson ids "$IDS" \
+          META=$(jq -n --rawfile log notes.md --arg name "Headway $V" --argjson ids "$IDS" \
                  '{changelog: $log, changelogType: "markdown", displayName: $name, gameVersions: $ids, releaseType: "release"}')
           curl -sf -H "X-Api-Token: $CF_API_KEY" \
                --form-string "metadata=$META" -F "file=@QuestRoute-$V.zip" \
                "https://wow.curseforge.com/api/projects/$PROJECT/upload-file"
           echo
-          echo "Uploaded Quest Route $V to CurseForge project $PROJECT"
+          echo "Uploaded Headway $V to CurseForge project $PROJECT"

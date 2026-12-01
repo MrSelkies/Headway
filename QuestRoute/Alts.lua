@@ -1,4 +1,4 @@
--- Quest Route: alt overview. Remembers each character's level, place, rested XP and next stop,
+-- Headway: alt overview. Remembers each character's level, place, rested XP and next stop,
 -- so switching characters means picking up where you left off.
 
 local _, ns = ...
@@ -73,7 +73,7 @@ function QR.AltRows()
   table.sort(list, function(a, b) return (a.level or 0) > (b.level or 0) end)
   local me = Key()
   if #list == 0 then
-    rows[#rows + 1] = { text = "No characters recorded yet. Each one is added the first time you open Quest Route on it." }
+    rows[#rows + 1] = { text = "No characters recorded yet. Each one is added the first time you open Headway on it." }
   end
   for _, c in ipairs(list) do
     local isMe = (c.name .. "-" .. c.realm) == me

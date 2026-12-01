@@ -1,4 +1,4 @@
--- Quest Route: XP. Real quest XP from Questie's data, and your leveling pace this session.
+-- Headway: XP. Real quest XP from Questie's data, and your leveling pace this session.
 
 local _, ns = ...
 local QR = ns.QR

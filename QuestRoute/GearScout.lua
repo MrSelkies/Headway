@@ -1,4 +1,4 @@
--- Quest Route + GearScout. When GearScout is installed, its per-spec item scores replace Quest
+-- Headway + GearScout. When GearScout is installed, its per-spec item scores replace Quest
 -- Route's simpler gear checks:
 --   * quest rewards: which quests give a real upgrade, and how big (worth more on the route)
 --   * dungeons: which ones hold upgrades for you, and which bosses drop them
@@ -81,7 +81,7 @@ local function Build(api)
 end
 
 -- Checked on every call, so turning the option off (or GearScout going away) takes effect at once.
--- Anything going wrong inside GearScout just means Quest Route uses its own checks.
+-- Anything going wrong inside GearScout just means Headway uses its own checks.
 local function Data()
   local api = QR.GS()
   if not api then return nil end
@@ -98,7 +98,7 @@ local function ItemName(u)
   return name or "item"
 end
 
--- For QR.RewardUpgrade: nil when GearScout isn't in use (Quest Route's own check runs),
+-- For QR.RewardUpgrade: nil when GearScout isn't in use (Headway's own check runs),
 -- false when GearScout says the quest's rewards aren't upgrades, or the reward.
 function QR.GSReward(qid)
   local d = Data()

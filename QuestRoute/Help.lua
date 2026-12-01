@@ -1,4 +1,4 @@
--- Quest Route: a one-page guide (the ? in the title bar) and a short first-run tour.
+-- Headway: a one-page guide (the ? in the title bar) and a short first-run tour.
 
 local _, ns = ...
 local QR = ns.QR
@@ -32,13 +32,13 @@ QR.helpText = {
     "NPC tooltips and a bar under the quest log say what the route plans for them.",
     "Inside dungeons the route pauses and picks up again when you're back outside.",
     "Open your talents for the next pick from a leveling build; choose the build at the panel's top right.",
-    "Open your class trainer once: from then on Quest Route says what's worth training and what you can skip.",
+    "Open your class trainer once: from then on Headway says what's worth training and what you can skip.",
     "Class quests that matter (forms, pets, stances, totems, poisons) move up the route; optional ones wait in the Class quests card.",
   } },
   { "Commands", {
-    "/qr  open or close   -   /qr compact  small tracker   -   /qr session  choose today's session   -   /qr checkin  today's summary",
-    "/qr tour  this tour again   -   /qr mark  save a spot for the selected quest   -   /qr lines  map lines   -   /qr talents  your leveling build",
-    "/qr options  settings (also in Esc > Options > AddOns)   -   /qr errors  anything that went wrong",
+    "/hw  open or close   -   /hw compact  small tracker   -   /hw session  choose today's session   -   /hw checkin  today's summary",
+    "/hw tour  this tour again   -   /hw mark  save a spot for the selected quest   -   /hw lines  map lines   -   /hw talents  your leveling build",
+    "/hw options  settings (also in Esc > Options > AddOns)   -   /hw errors  anything that went wrong",
   } },
 }
 
@@ -59,7 +59,7 @@ function QR.ShowHelp()
   bar:SetColorTexture(T.bar[1], T.bar[2], T.bar[3], 1)
   local title = help:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   title:SetPoint("TOPLEFT", 10, -7)
-  title:SetText("Quest Route guide")
+  title:SetText("Headway guide")
   local close = QR.IconButton(help, "close", "Close", function() help:Hide() end, 14)
   close:SetPoint("TOPRIGHT", -7, -6)
   local y = -36
@@ -164,7 +164,7 @@ function QR.StartTour()
       target = function() return main and main.helpBtn end, side = "below" },
     { title = "Out in the world", text = "The arrow at the top of the screen and the lines on your maps lead the way. Middle-click the minimap button to hide the lines.",
       target = function() return _G.QuestRouteFrame end },
-    { title = "Your class", text = "Open your talents or your class trainer: a small Quest Route panel says which talent comes next and what's worth training.",
+    { title = "Your class", text = "Open your talents or your class trainer: a small Headway panel says which talent comes next and what's worth training.",
       target = function() return _G.QuestRouteFrame end },
   }
   QR.TourStep(1)
@@ -183,10 +183,11 @@ end
 
 QR.whatsNew = {
   version = 3,
-  title = "What's new in Quest Route 3.0",
+  title = "What's new in Headway 3.0",
   lines = {
-    { "Talent suggestions", "Open your talents: Quest Route shows the next pick from a leveling build for your class, made from several Forever guides. Pick another build at the panel's top right." },
-    { "Training advice", "Visit your class trainer once. After that, Quest Route says what's worth training (new spells, ranks of spells you use) and what you can skip." },
+    { "A new name", "Quest Route is now Headway, since it does a lot more than plan routes. Open it with /headway or /hw. Your settings and progress carry over." },
+    { "Talent suggestions", "Open your talents: Headway shows the next pick from a leveling build for your class, made from several Forever guides. Pick another build at the panel's top right." },
+    { "Training advice", "Visit your class trainer once. After that, Headway says what's worth training (new spells, ranks of spells you use) and what you can skip." },
     { "Class quests", "Ones that matter, like Cat Form or your Voidwalker, move up the route. Optional ones are left off: add them from the Class quests card." },
     { "Supplies", "A reminder when you're out of reagents or running low on ammo, in the check-in and when you reach a town." },
     { "Talent milestones", "The check-in shows big talents coming up on today's route, like Mortal Strike at 40." },

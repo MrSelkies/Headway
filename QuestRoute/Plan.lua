@@ -1,4 +1,4 @@
--- Quest Route: skipping stops, the level-up marker, and stop details for tooltips.
+-- Headway: skipping stops, the level-up marker, and stop details for tooltips.
 -- Skipping only hides a stop from the plan for this session; nothing in the game changes.
 
 local _, ns = ...

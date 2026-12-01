@@ -1,6 +1,6 @@
--- Quest Route: learning quest locations from play. Some quests have no map data in Questie (they
+-- Headway: learning quest locations from play. Some quests have no map data in Questie (they
 -- land in NO LOCATION DATA). When such a quest's progress goes up, the spot you're standing on is
--- remembered for it; when you turn one in, that spot is remembered as its turn-in. /qr mark saves
+-- remembered for it; when you turn one in, that spot is remembered as its turn-in. /hw mark saves
 -- your spot by hand for the quest selected in your quest log. Learned spots are shared by all your
 -- characters, and are only used where Questie has nothing.
 
@@ -126,7 +126,7 @@ function QR.OnQuestTurnedIn(questID)
   if not known then QR.LearnSpot(questID, true) end
 end
 
--- /qr mark [turnin]: save your spot for the quest selected in your quest log.
+-- /hw mark [turnin]: save your spot for the quest selected in your quest log.
 local function SelectedQuest()
   if C_QuestLog and C_QuestLog.GetSelectedQuest then
     local id = C_QuestLog.GetSelectedQuest()
@@ -142,9 +142,9 @@ local function SelectedQuest()
 end
 
 function QR.MarkCommand(arg)
-  local say = function(m) print("|cff40ff40Quest Route:|r " .. m) end
+  local say = function(m) print("|cff40ff40Headway:|r " .. m) end
   local id = SelectedQuest()
-  if not id then say("Select the quest in your quest log first, then type /qr mark (or /qr mark turnin).") return end
+  if not id then say("Select the quest in your quest log first, then type /hw mark (or /hw mark turnin).") return end
   local turnin = arg == "turnin"
   if QR.LearnSpot(id, turnin, true) then
     local name = QR.dbGet and QR.dbGet("Quest", id, "name") or ("quest " .. id)

@@ -1,4 +1,4 @@
--- Quest Route: small moments of progress. When you finish the next stop, a short toast says so
+-- Headway: small moments of progress. When you finish the next stop, a short toast says so
 -- (with the XP it brought and how close the next level is), and the route counts it. Level-ups
 -- get their own toast. Read-only: it watches events and your quest log, nothing more.
 

@@ -1,4 +1,4 @@
--- Quest Route: minimap button.
+-- Headway: minimap button.
 -- Uses LibDataBroker + LibDBIcon when another addon (e.g. Questie) has loaded them, so minimap
 -- button collectors and square minimaps handle it properly; otherwise draws its own button.
 
@@ -73,7 +73,7 @@ local function FillTooltip(tooltip)
     end }, { __index = function(_, k) local f = tooltip[k]; return f and function(_, ...) return f(tooltip, ...) end end })
   end
   local v = Version()
-  tt:AddDoubleLine("Quest Route", v and ("v" .. v) or "", GOLD[1], GOLD[2], GOLD[3], GREY[1], GREY[2], GREY[3])
+  tt:AddDoubleLine("Headway", v and ("v" .. v) or "", GOLD[1], GOLD[2], GOLD[3], GREY[1], GREY[2], GREY[3])
   local last = QR.last
   local r = last and last.route
   local stops = r and r.stops or {}
@@ -146,7 +146,7 @@ local function FillTooltip(tooltip)
   tt:AddLine(" ")
   local lines = QR.MapLinesOn and QR.MapLinesOn()
   local keys = {
-    { "Left-click", "Open Quest Route" },
+    { "Left-click", "Open Headway" },
     { "Right-click", "Compact tracker" },
     { "Middle-click", lines and "Hide map lines" or "Show map lines" },
     { "Shift-click", "Copy for Claude" },
@@ -228,7 +228,7 @@ local function CreateOwnButton()
 end
 
 ------------------------------------------------------------------------------------------
--- Setup and the /qr minimap toggle
+-- Setup and the /hw minimap toggle
 ------------------------------------------------------------------------------------------
 
 local DBI
@@ -240,7 +240,7 @@ function QR.SetupMinimapButton()
     local ok = pcall(function()
       local obj = LDB:NewDataObject(NAME, {
         type = "launcher",
-        text = "Quest Route",
+        text = "Headway",
         icon = ICON,
         OnClick = function(_, button) OnClick(button) end,
         OnTooltipShow = function(tt) FillTooltip(tt) end,
@@ -260,7 +260,7 @@ function QR.ToggleMinimapButton()
   elseif ownButton then
     if s.hide then ownButton:Hide() else ownButton:Show() end
   end
-  print("|cff40ff40Quest Route:|r minimap button " .. (s.hide and "hidden. Type /qr minimap to show it again." or "shown."))
+  print("|cff40ff40Headway:|r minimap button " .. (s.hide and "hidden. Type /hw minimap to show it again." or "shown."))
 end
 
 local f = CreateFrame("Frame")

@@ -1,4 +1,4 @@
--- Quest Route: when to change zones. Counts the quests worth doing in each zone (in your log, and
+-- Headway: when to change zones. Counts the quests worth doing in each zone (in your log, and
 -- available to pick up per Questie), and says when your current zone is running dry and which zones
 -- have the most waiting for you.
 

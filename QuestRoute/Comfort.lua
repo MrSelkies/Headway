@@ -1,6 +1,6 @@
--- Quest Route: comfort. Fades out of the way in combat, hints on NPC tooltips, a summary of
+-- Headway: comfort. Fades out of the way in combat, hints on NPC tooltips, a summary of
 -- errands when you enter a town, a session goal and recap, accent colors and gentle fades.
--- All read-only: it changes how Quest Route looks, never anything about your character.
+-- All read-only: it changes how Headway looks, never anything about your character.
 
 local _, ns = ...
 local QR = ns.QR
@@ -121,7 +121,7 @@ local function AddHint(tip, unit)
   for _, e in ipairs(h.extra) do parts[#parts + 1] = e end
   if #parts == 0 then return end
   local c = QR.Theme.gold
-  tip:AddLine("Quest Route: " .. table.concat(parts, ", ") .. (h.stop and (" - stop " .. h.stop) or ""), c[1], c[2], c[3], true)
+  tip:AddLine("Headway: " .. table.concat(parts, ", ") .. (h.stop and (" - stop " .. h.stop) or ""), c[1], c[2], c[3], true)
   tip:Show()
 end
 
@@ -516,7 +516,7 @@ function QR.PickGreeting(result)
   return pick:format(name)
 end
 
--- Once, after the first plan of the session (and on /qr checkin).
+-- Once, after the first plan of the session (and on /hw checkin).
 function QR.ShowCheckIn(result, force)
   result = result or QR.last
   if not (result and result.route) then return end
@@ -663,7 +663,7 @@ local function PanelOpen()
   return false
 end
 
--- Should Quest Route's extras (arrow, trail, tracker) step aside right now?
+-- Should Headway's extras (arrow, trail, tracker) step aside right now?
 function QR.ContextHides(what)
   if QR.context.cinematic then return true end
   if what == "arrow" or what == "trail" then return QR.InstancePaused() ~= nil or PanelOpen() end

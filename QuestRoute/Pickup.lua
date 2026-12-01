@@ -1,4 +1,4 @@
--- Quest Route: quests to pick up. Uses Questie's own list of quests you can accept right now,
+-- Headway: quests to pick up. Uses Questie's own list of quests you can accept right now,
 -- keeps the ones at a sensible level near you or near your route, and hands them to the router.
 
 local _, ns = ...

@@ -1,4 +1,4 @@
--- Quest Route: showing up where you already look. A thin bar under the quest log says what the
+-- Headway: showing up where you already look. A thin bar under the quest log says what the
 -- route plans for the selected quest, and numbered stops on the world map explain themselves when
 -- you hover them. Read-only: nothing here changes your quest log or map.
 
@@ -60,7 +60,7 @@ function QR.QuestStatus(qid)
   if inBucket(b.group) then return "Elite: bring friends (or pick the Group route style)" end
   q = inBucket(b.later)
   if q then return q.styleHeld and ("Left out by the Chill style (" .. q.styleHeld .. ")") or "Too high for now: come back in a level or two" end
-  if inBucket(b.nodata) then return "No location data yet: type /qr mark where you work on it" end
+  if inBucket(b.nodata) then return "No location data yet: type /hw mark where you work on it" end
   for _, e in ipairs(last.abandon and last.abandon.entries or {}) do
     if e.q.id == qid then return (e.tier == "abandon" and "Worth abandoning: " or "Consider abandoning: ") .. table.concat(e.reasons, "; ") end
   end
@@ -123,7 +123,7 @@ function QR.UpdateQuestLogBar()
   bar:SetPoint("TOPLEFT", host, "BOTTOMLEFT", 0, -2)
   bar:SetPoint("TOPRIGHT", host, "BOTTOMRIGHT", 0, -2)
   local c = QR.Theme.gold
-  bar.text:SetText(string.format("|cff%02x%02x%02xQuest Route:|r ", c[1] * 255, c[2] * 255, c[3] * 255) .. text)
+  bar.text:SetText(string.format("|cff%02x%02x%02xHeadway:|r ", c[1] * 255, c[2] * 255, c[3] * 255) .. text)
   bar:SetHeight(math.max(24, (bar.text:GetStringHeight() or 12) + 10))
   bar:Show()
 end

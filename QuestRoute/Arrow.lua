@@ -1,4 +1,4 @@
--- Quest Route: a compass arrow at the top of the screen pointing at the next stop
+-- Headway: a compass arrow at the top of the screen pointing at the next stop
 -- (or at your pin, if you set one). Read-only: it only reads your position and facing.
 
 local _, ns = ...
@@ -140,7 +140,7 @@ local function Update(_, dt)
   end
   local t = QR.ArrowTarget()
   if not t then
-    arrow:Hide(); label:SetText("No route yet"); sub:SetText("Open /qr once")
+    arrow:Hide(); label:SetText("No route yet"); sub:SetText("Open /hw once")
     return
   end
   if t.hearth then
@@ -235,13 +235,13 @@ local function Build()
   end)
   frame:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-    GameTooltip:AddLine("Quest Route arrow")
+    GameTooltip:AddLine("Headway arrow")
     GameTooltip:AddLine("Points to your pinned stop, or the next stop on your route.", 1, 1, 1, true)
     local q = QR.ArrowQuest()
     if q then
       GameTooltip:AddLine("Click: open " .. (q.title or "the quest") .. (q.notInLog and " on the map" or " in your quest log") .. ".", 0.3, 0.7, 1, true)
     end
-    GameTooltip:AddLine("Shift-drag to move. /qr arrow to hide.", 0.7, 0.7, 0.7, true)
+    GameTooltip:AddLine("Shift-drag to move. /hw arrow to hide.", 0.7, 0.7, 0.7, true)
     GameTooltip:Show()
   end)
   frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -267,6 +267,6 @@ end
 function QR.ToggleArrow()
   QR.SetOpt("showArrow", not QR.Opt("showArrow"))
   QR.UpdateArrowVisibility()
-  print("|cff40ff40Quest Route:|r arrow " .. (QR.Opt("showArrow") and "shown" or "hidden") .. ".")
+  print("|cff40ff40Headway:|r arrow " .. (QR.Opt("showArrow") and "shown" or "hidden") .. ".")
   if QR.RequestRefresh then QR.RequestRefresh() end
 end

@@ -1,4 +1,4 @@
--- Quest Route: core logic.
+-- Headway: core logic.
 -- Read-only by design: it reads your quest log, level, position, gear and Questie's
 -- quest database, and turns them into a suggested order. It never moves your character,
 -- clicks, casts, accepts or turns in quests, or talks to anything outside the game.
