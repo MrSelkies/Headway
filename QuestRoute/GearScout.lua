@@ -137,27 +137,35 @@ function QR.RewardValue(rw)
 end
 
 -- The weapon or armor skill an item needs that you haven't learned yet ("Two-Handed Axes"), or nil.
--- Read from your own skill list, so it knows exactly what you've trained.
-local ARMOR_SKILL = { Plate = "Plate Mail", Shields = "Shield" }
+-- Each proficiency is a spell you know once trained, so this asks the game directly (the skill
+-- list can't be trusted: it hides skills under collapsed headers and is empty at login).
+local PROFICIENCY = {
+  [2] = { [0] = { 196, "One-Handed Axes" }, [1] = { 197, "Two-Handed Axes" }, [2] = { 264, "Bows" }, [3] = { 266, "Guns" },
+    [4] = { 198, "One-Handed Maces" }, [5] = { 199, "Two-Handed Maces" }, [6] = { 200, "Polearms" },
+    [7] = { 201, "One-Handed Swords" }, [8] = { 202, "Two-Handed Swords" }, [10] = { 227, "Staves" },
+    [13] = { 15590, "Fist Weapons" }, [15] = { 1180, "Daggers" }, [16] = { 2567, "Thrown" },
+    [18] = { 5011, "Crossbows" }, [19] = { 5009, "Wands" } },
+  [4] = { [1] = { 9078, "Cloth" }, [2] = { 9077, "Leather" }, [3] = { 8737, "Mail" }, [4] = { 750, "Plate Mail" },
+    [6] = { 9116, "Shield" } },
+}
 function QR.MissingSkill(item)
   if not item then return nil end
   local info = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
-  local sub = GetItemSubClassInfo
-  if not (info and sub and GetNumSkillLines and GetSkillLineInfo) then return nil end
+  local knows = IsPlayerSpell or IsSpellKnown
+  if not (info and knows) then return nil end
   local ok, _, _, _, _, _, classID, subID = pcall(info, item)
-  if not ok or not (classID == 2 or classID == 4) or not subID then return nil end
-  if classID == 4 and subID == 0 then return nil end -- jewelry, cloaks, trinkets
-  local okN, need = pcall(sub, classID, subID)
-  if not okN or not need or need == "" then return nil end
-  if classID == 4 then need = ARMOR_SKILL[need] or need end
-  if classID == 2 and (need == "Miscellaneous" or need == "Fishing Poles") then return nil end
-  local known, any = {}, false
-  for i = 1, GetNumSkillLines() do
-    local name, header = GetSkillLineInfo(i)
-    if name and not header then known[name] = true; any = true end
+  local p = ok and PROFICIENCY[classID] and PROFICIENCY[classID][subID]
+  if not p then return nil end
+  local okK, known = pcall(knows, p[1])
+  if not okK or known then return nil end
+  -- every character knows some weapon: if the game says none, it isn't answering; don't guess
+  local anyWeapon = false
+  for _, w in pairs(PROFICIENCY[2]) do
+    local okW, k = pcall(knows, w[1])
+    if okW and k then anyWeapon = true break end
   end
-  if not any or known[need] then return nil end
-  return need
+  if not anyWeapon then return nil end
+  return p[2]
 end
 
 -- Upgrades sitting in your bags. Ones you can't wear yet (a weapon skill to train, a level to
