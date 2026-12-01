@@ -140,7 +140,7 @@ QR.cityUnknownExitPenalty = 250 -- yards, for a city whose exits haven't been se
 -- out get a flat allowance instead of a guessed path).
 QR.enclosures = {
   -- Durotar: one canyon road east out of the valley
-  valleyOfTrials = { name = "Valley of Trials", m = 1411, box = { 37.0, 50.0, 47.5, 80.0 },
+  valleyOfTrials = { name = "Valley of Trials", m = 1411, box = { 37.0, 50.0, 47.5, 75.0 },
     exits = { { 48.0, 64.5 } } },
   -- Dun Morogh: Coldridge Pass, the tunnel to Kharanos
   coldridgeValley = { name = "Coldridge Valley", m = 1426, box = { 20.0, 58.0, 42.5, 86.0 },
@@ -233,6 +233,11 @@ end
 QR.CityOf = CityOf
 
 local function ExitsOf(city)
+  -- 3.2.2: the Valley of Trials area used to reach into Kolkar Crag, so exits learned there may be wrong.
+  if QuestRouteDB and QuestRouteDB.cityExits and (QuestRouteDB.exitsVersion or 0) < 2 then
+    QuestRouteDB.cityExits.valleyOfTrials = nil
+    QuestRouteDB.exitsVersion = 2
+  end
   local learned = QuestRouteDB and QuestRouteDB.cityExits and QuestRouteDB.cityExits[city]
   if learned and #learned > 0 then return learned end
   if seedExits[city] == nil then
