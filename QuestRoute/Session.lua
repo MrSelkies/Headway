@@ -605,9 +605,11 @@ function QR.BeginExplore(zoneName)
   if QR.styleButton and QR.styleButton.Update then QR.styleButton.Update() end
   if QR.ClearRouteCache then QR.ClearRouteCache() end
   if QR.Refresh then QR.Refresh() end
-  local x = QR.last and QR.last.route and QR.last.route.exploreRun
+  -- (from your exploration progress itself: the new route may still be being worked out)
+  local L = QR.LegacyData and QR.LegacyData()
+  local z = L and L.explore.zones[zoneName:lower()]
   if QR.ShowToast then
-    QR.ShowToast("Exploring " .. zoneName, x and (x.left .. " of " .. x.total .. " subzones to discover") or "", "zone", QR.Theme.gold, "stop")
+    QR.ShowToast("Exploring " .. zoneName, z and (z.left .. " of " .. #z.subs .. " subzones left to discover") or "", "zone", QR.Theme.gold, "stop")
   end
 end
 
