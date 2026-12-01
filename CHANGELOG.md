@@ -1,5 +1,25 @@
 # Changelog
 
+## 3.1.0
+**Dungeon Run, a new route style**
+- Route styles are now **Standard, Chill, Group and Dungeon Run**, in the title bar menu and in Options.
+- Pick Dungeon Run and choose your dungeon from a short list: every dungeon in your range, best first, rated GOOD, MAYBE or IF INVITED, with a **Recommended** tag and the reasons (quests in your log, quests to pick up, gear, guildmates online).
+- The route then leads you there: the dungeon's quests to pick up, in the shortest order, then the entrance. The entrance is pinned and an LFG line is ready to copy.
+- Your questing route waits in the **Quest route** card. Its **Switch** button takes you back any time, and it comes back on its own once you've been inside and come back out, in the style you had before.
+- Every dungeon in the Dungeons card has a **Start a Dungeon Run** line.
+
+**Session picker**
+- **Group questing** has its own card, and Dungeon Run opens the dungeon chooser.
+- Longer descriptions no longer overlap the stats or spill out of their cards.
+
+**Calmer dungeon advice**
+- A good dungeon is an option, not a priority: it no longer appears under High priority, in the check-in's Priority lines or the minimap tooltip. The Dungeons card rates dungeons GOOD, MAYBE or IF INVITED.
+
+**Smaller things**
+- Alt-click the minimap button to show or hide the quest arrow.
+- The Route card is now called **Quest route**.
+- Card headers stay on one line; long titles and summaries end in "..." instead of wrapping.
+
 ## 3.0.1
 - **Fixed a stutter when opening the map or quest log.** Headway now reads your quest log once per burst of updates instead of on every one, remembers Questie's quest data instead of looking it up again each time, and no longer reopens quest log headers you've collapsed while the log is open.
 - Refreshes are lighter: your spellbook and spell reagents are read only when you learn something, and the work is spread more evenly across frames.
