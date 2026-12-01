@@ -200,6 +200,18 @@ local function NewRow(parent)
       elseif self.quest then QR.QuestMenu(self.quest, self.ownerStop) end
       return
     end
+    if self.item and not self.onClick then
+      if IsShiftKeyDown and IsShiftKeyDown() then
+        local link = self.item
+        if not link:find("|H") then
+          local fn = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+          local ok, _, l = pcall(fn, link)
+          link = ok and l or nil
+        end
+        if link then QR.LinkInChat(link) end
+      end
+      return
+    end
     if self.onClick then self.onClick(self)
     elseif self.quest and IsShiftKeyDown and IsShiftKeyDown() then QR.LinkInChat(QR.QuestLink(self.quest))
     elseif self.quest then QR.OpenQuest(self.quest, false)
@@ -220,6 +232,16 @@ local function NewRow(parent)
       GameTooltip:AddLine(" ")
       if self.focusSig then GameTooltip:AddLine("Click: " .. (QR.focusOpen[self.focusSig] and "close" or "open") .. " this stop", 0.6, 0.6, 0.6) end
       GameTooltip:AddLine("Right-click: pin, map, link or skip", 0.6, 0.6, 0.6)
+      GameTooltip:Show()
+      return
+    end
+    if self.item then
+      -- An item (a quest reward): the game's own item tooltip.
+      self.hl:Show()
+      GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
+      local ok = pcall(GameTooltip.SetHyperlink, GameTooltip, self.item)
+      if not ok then GameTooltip:AddLine("Item") end
+      GameTooltip:AddLine("Shift-click: link in chat", 0.6, 0.6, 0.6)
       GameTooltip:Show()
       return
     end
@@ -261,7 +283,7 @@ local function ResetRow(row)
   if row.right.SetWordWrap then row.right:SetWordWrap(true) end
   row.icon:ClearAllPoints()
   row.quest, row.onClick, row.stop, row.stopTitle, row.focusSig, row.ownerStop = nil, nil, nil, nil, nil, nil
-  row.tip = nil
+  row.tip, row.item = nil, nil
 end
 
 -- A small button inside a row (a card header's action, like Switch on the Quest route card).
@@ -400,7 +422,7 @@ function QR.LayoutRows(view, rows, width, opts)
   local function Place(row, x, w, h)
     row:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -y)
     row:SetSize(w, h)
-    row:EnableMouse(row.quest ~= nil or row.onClick ~= nil or row.stop ~= nil or false)
+    row:EnableMouse(row.quest ~= nil or row.onClick ~= nil or row.stop ~= nil or row.item ~= nil or false)
     view.placed[#view.placed + 1] = { f = row, x = x, y = y, h = h }
     y = y + h
   end
@@ -639,7 +661,7 @@ function QR.LayoutRows(view, rows, width, opts)
       local pinW = SetPin(row, r.pin, -4)
       row.text:SetWidth(math.max(40, cw - tx - pinW - 4))
       row.text:SetText(Strip(r.text))
-      row.onClick, row.tip = r.onClick, r.tip
+      row.onClick, row.tip, row.item = r.onClick, r.tip, r.item
       if r.secure then view.secureRows[r.secure] = row; row.secureInfo = r.secureInfo end
       Place(row, cx, cw, TextHeight(row.text, 11) + 5)
 

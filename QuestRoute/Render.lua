@@ -207,7 +207,11 @@ local function StopRows(rows, s, prefix, withTravel, verdict, bind)
       end
     end
     local rl = RewardLine(q)
-    if rl then rows[#rows + 1] = { text = rl, kind = "note", icon = "reward" } end
+    if rl then
+      local rw = q.reward
+      rows[#rows + 1] = { text = rl, kind = "note", icon = "reward",
+        item = rw.link or (rw.item and ("item:" .. rw.item)) or nil }
+    end
     local ch = q.chain
     if ch and ch.first and ch.first.name then
       local t = "      " .. C(GOLD, "Leads to: ") .. ch.first.name
