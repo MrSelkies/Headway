@@ -347,8 +347,15 @@ function QR.ShowSessionPicker(result)
       local kind = ch.kind
       c:SetScript("OnClick", function() QR.UISound("click"); Choose(kind, nil, result) end)
     end
+    -- The description gets the room left of the stats (or the time buttons), and the card grows
+    -- to fit it, so nothing overlaps or spills out.
+    local rightW = ch.chips and (#ch.chips * 58 + 4) or (c.stats:GetStringWidth() or 0)
+    c.desc:SetWidth(math.max(160, 484 - 50 - 12 - rightW - 16))
+    local textH = (c.title:GetStringHeight() or 14) + 3 + (c.desc:GetStringHeight() or 12)
+    local h = math.max(54, textH + 18)
+    c:SetHeight(h)
     c:Show()
-    y = y - 60
+    y = y - h - 6
   end
   for i = #choices + 1, #cards do cards[i]:Hide() end
 
