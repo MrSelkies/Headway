@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.2.2
+**The main window**
+- **Bags line:** "Bags: used/total" above the Quest route card. At 5 or fewer free slots it turns into a warning (red count, bigger text, "Sell junk") with a pin button for the nearest vendor. Click the line to open your backpack. Junk is no longer a route stop.
+- **Flight paths line:** a pin button for the nearest flight master. The hint is now "open a flight map to sync".
+- **Use: lines** for quest items in your bags can be clicked to use the item, through a secure game button like the Hearth line (out of combat).
+- **Tooltips:** hover a Reward line for the item's tooltip (Shift-click links it), and a Leads to line for the follow-up quests and their XP.
+- **Gear card:** an Open GearScout line (/gs ui).
+- **Zones card** now says whether to stay or move on, using real leveling zone ranges. Other races' starting zones and the other faction's zones are never suggested; when it's time to move, it suggests zones that fit your level, same continent first.
+
+**The arrow**
+- Among a quest's mobs it shows what's left to do ("Practical Prey: 0/4 Durotar Tiger Fur") instead of a bare "You're here".
+- A pin you set elsewhere (a vendor, a flight master) leads, even while you're at a stop. Vendor and flight master pins stay until you've sold your junk or learned a flight path.
+
+**Fixes**
+- The Valley of Trials area no longer covers Kolkar Crag, which sent work there through the valley exit or by hearth.
+
 ## 3.2.1
 - **Take a hub's quests before you leave.** Quest givers within 200 yards of you (quests to pick up, quests ready to hand in) come first, before the route heads out to the field.
 - Turn-ins you can only make after finishing a quest get their own stop, so they no longer pull a hub's pick-ups to the end of the route. When nothing falls between the two visits, they're shown as one stop.
