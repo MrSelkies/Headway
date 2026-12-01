@@ -50,7 +50,28 @@ local function FirstLeg(s, name)
 end
 
 -- What the arrow points at: your pin if you set one, else the first stop on the route.
+-- Walking out of (or into) an enclosed valley: point at its exit first, not over the mountains.
+local function ViaExit(t)
+  if not (t and t.x and QR.ViaPoints and QR.PlayerPosition) then return t end
+  local p = QR.PlayerPosition()
+  if not (p and p.x) then return t end
+  local via = QR.ViaPoints(p, t)
+  local v = via and via[1]
+  if not v then return t end
+  local e = QR.EnclosureOf and (QR.EnclosureOf({ cont = p.cont, x = p.x, y = p.y }) or QR.EnclosureOf({ cont = t.cont, x = t.x, y = t.y }))
+  local name = e and QR.enclosures[e] and QR.enclosures[e].name
+  return { cont = v.cont, x = v.x, y = v.y, label = t.label, via = true,
+    note = "via the " .. (name and (name .. " exit") or "exit") }
+end
+
+local ArrowTargetRaw
 function QR.ArrowTarget()
+  local t = ArrowTargetRaw()
+  if t and not t.hearth and not t.arrive then return ViaExit(t) end
+  return t
+end
+
+ArrowTargetRaw = function()
   local stops = QR.last and QR.last.route and QR.last.route.stops
   local s = stops and stops[1]
   local name
@@ -171,7 +192,7 @@ local function Update(_, dt)
 
   local dx, dy = t.x - p.x, t.y - p.y
   local dist = sqrt(dx * dx + dy * dy)
-  if dist < (QR.arrivalRadius or 100) then
+  if dist < (QR.arrivalRadius or 100) and not t.via then
     arrow:Hide()
     QR.SetIcon(hereIcon, t.arrive and "fly" or "check")
     label:SetText(t.label)

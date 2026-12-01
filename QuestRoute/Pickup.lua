@@ -114,6 +114,32 @@ function QR.PickupCandidates(st, items)
     if it.spot and (not from or it.spot.cont == from.cont) then busy = true break end
   end
   local playerRange = busy and rules.nearPlayer or rules.nextArea
+  -- The walks that leave an enclosed valley run along its road (through its exit): a giver beside
+  -- that road is on the way too.
+  local roads = {}
+  if from and QR.ViaPoints then
+    for _, it in ipairs(items or {}) do
+      local via = it.spot and QR.ViaPoints(from, it.spot) or {}
+      if #via > 0 then
+        local prev = from
+        for _, v in ipairs(via) do roads[#roads + 1] = { prev, v }; prev = v end
+        roads[#roads + 1] = { prev, it.spot }
+      end
+    end
+  end
+  local function NearRoad(p)
+    for _, sg in ipairs(roads) do
+      local a, b = sg[1], sg[2]
+      if a.cont == p.cont and b.cont == p.cont then
+        local vx, vy = b.x - a.x, b.y - a.y
+        local L = vx * vx + vy * vy
+        local t = L > 0 and math.max(0, math.min(1, ((p.x - a.x) * vx + (p.y - a.y) * vy) / L)) or 0
+        local dx, dy = p.x - (a.x + t * vx), p.y - (a.y + t * vy)
+        if dx * dx + dy * dy <= rules.nearRoute * rules.nearRoute then return true end
+      end
+    end
+    return false
+  end
   -- the quest work out in the field you're heading to (kill, collect), to match new quests against
   local field = {}
   for _, it in ipairs(items or {}) do
@@ -185,6 +211,7 @@ function QR.PickupCandidates(st, items)
                 if d and d <= rules.nearRoute then near = true break end
               end
             end
+            if not near and best.x and NearRoad(best) then near = true end
             -- its work is out where you're already going: pick it up before you head out
             local workWith
             if not near and busy and bd and bd <= rules.nextArea then

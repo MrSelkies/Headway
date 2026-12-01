@@ -132,7 +132,47 @@ QR.cityExitSeeds = {
 }
 QR.cityUnknownExitPenalty = 250 -- yards, for a city whose exits haven't been seen yet
 
-local cityBounds, seedExits = {}, {}
+-- Enclosed areas inside a zone (a starting valley ringed by mountains): like a city, you can only
+-- walk in and out through their exits. `box` is a rough outline in percent on zone map m; the
+-- exit seeds are approximate and the exits you actually walk through replace them.
+QR.enclosures = {
+  valleyOfTrials = { name = "Valley of Trials", m = 1411, box = { 37.0, 50.0, 47.5, 80.0 },
+    exits = { { 48.0, 64.5 } } },
+}
+
+local cityBounds, seedExits, encBounds = {}, {}, {}
+
+local function EncBounds(key)
+  local b = encBounds[key]
+  if b == nil then
+    b = false
+    local e = QR.enclosures[key]
+    if e then
+      local c1, x1, y1 = ToWorld(e.m, e.box[1] / 100, e.box[2] / 100)
+      local c2, x2, y2 = ToWorld(e.m, e.box[3] / 100, e.box[4] / 100)
+      if c1 and c2 and c1 == c2 then
+        b = { cont = c1, x1 = math.min(x1, x2), x2 = math.max(x1, x2), y1 = math.min(y1, y2), y2 = math.max(y1, y2) }
+      end
+    end
+    encBounds[key] = b
+  end
+  return b or nil
+end
+
+-- Which enclosed area a point is in (its key), or false.
+local function EnclosureOf(p)
+  if p.qrEnc ~= nil then return p.qrEnc end
+  local found = false
+  if p.x then
+    for key in pairs(QR.enclosures) do
+      local b = EncBounds(key)
+      if b and b.cont == p.cont and p.x >= b.x1 and p.x <= b.x2 and p.y >= b.y1 and p.y <= b.y2 then found = key break end
+    end
+  end
+  p.qrEnc = found
+  return found
+end
+QR.EnclosureOf = EnclosureOf
 local function Bounds(city)
   local b = cityBounds[city]
   if b == nil then
@@ -180,38 +220,63 @@ local function ExitsOf(city)
   if learned and #learned > 0 then return learned end
   if seedExits[city] == nil then
     local list = {}
-    for _, s in ipairs(QR.cityExitSeeds[city] or {}) do
-      local cont, x, y = ToWorld(s.uiMap, s.zx / 100, s.zy / 100)
-      if cont then list[#list + 1] = { cont = cont, x = x, y = y } end
+    local enc = QR.enclosures[city]
+    if enc then
+      for _, s in ipairs(enc.exits) do
+        local cont, x, y = ToWorld(enc.m, s[1] / 100, s[2] / 100)
+        if cont then list[#list + 1] = { cont = cont, x = x, y = y } end
+      end
+    else
+      for _, s in ipairs(QR.cityExitSeeds[city] or {}) do
+        local cont, x, y = ToWorld(s.uiMap, s.zx / 100, s.zy / 100)
+        if cont then list[#list + 1] = { cont = cont, x = x, y = y } end
+      end
     end
     seedExits[city] = list
   end
   return seedExits[city]
 end
 
+-- A capital or an enclosed area: somewhere you walk in and out of through exits only.
+local function AreaOf(p) return CityOf(p) or EnclosureOf(p) end
+
 local function ViaExits(a, b, ca, cb)
-  -- Leave a's city (if any) through one exit, enter b's city (if any) through another.
+  -- Leave a's area (if any) through one exit, enter b's area (if any) through another.
+  -- Returns the distance and the exits used, in order.
   local ea = ca and ExitsOf(ca) or nil
   local eb = cb and ExitsOf(cb) or nil
   local extra = 0
   if ca and #ea == 0 then ea, extra = nil, extra + QR.cityUnknownExitPenalty end
   if cb and #eb == 0 then eb, extra = nil, extra + QR.cityUnknownExitPenalty end
-  local best
+  local best, bx, by
   for _, x in ipairs(ea or { a }) do
     local d1 = (x == a) and 0 or Straight(a, x)
     for _, y in ipairs(eb or { b }) do
       local d = d1 + Straight(x, y) + ((y == b) and 0 or Straight(y, b))
-      if not best or d < best then best = d end
+      if not best or d < best then best, bx, by = d, x, y end
     end
   end
-  return (best or Straight(a, b)) + extra
+  local via = {}
+  if bx and bx ~= a then via[#via + 1] = bx end
+  if by and by ~= b and by ~= bx then via[#via + 1] = by end
+  return (best or Straight(a, b)) + extra, via
 end
 
--- Distance on foot within one zone (cities through their exits).
+-- Distance on foot within one zone (cities and enclosed valleys through their exits).
 local function LocalDist(a, b)
-  local ca, cb = CityOf(a), CityOf(b)
+  local ca, cb = AreaOf(a), AreaOf(b)
   if ca == cb then return Straight(a, b) end
-  return ViaExits(a, b, ca, cb)
+  return (ViaExits(a, b, ca, cb))
+end
+
+-- The points to walk through on the way from a to b in one zone: the exits of any city or
+-- enclosed valley you leave or enter (empty when it's a straight walk).
+function QR.ViaPoints(a, b)
+  if not (a and b and a.x and b.x and a.cont == b.cont) then return {} end
+  local ca, cb = AreaOf(a), AreaOf(b)
+  if ca == cb then return {} end
+  local _, via = ViaExits(a, b, ca, cb)
+  return via or {}
 end
 
 ------------------------------------------------------------------------------------------
@@ -411,16 +476,32 @@ function QR.TrackCityExits()
   if not (p and p.x and p.mapID) then return end
   local city = QR.cities[p.mapID] and p.mapID or false
   local zone = ZoneOfMap(p.mapID)
+  local enc = EnclosureOf({ cont = p.cont, x = p.x, y = p.y })
   local prev = lastSample
-  lastSample = { cont = p.cont, x = p.x, y = p.y, city = city, zone = zone }
+  lastSample = { cont = p.cont, x = p.x, y = p.y, city = city, zone = zone, enc = enc }
   if not prev or prev.cont ~= p.cont then return end
   if Straight(prev, p) > 120 then return end -- a teleport, hearth or portal: not an exit
   if prev.zone and zone and prev.zone ~= zone and not (city or prev.city) then
     QR.LearnZoneLink(prev.zone, zone, { cont = p.cont, x = (prev.x + p.x) / 2, y = (prev.y + p.y) / 2 })
   end
-  if prev.city == city then return end
-  local which = city or prev.city
   local spot = { cont = p.cont, x = (prev.x + p.x) / 2, y = (prev.y + p.y) / 2 }
+  local which
+  if prev.city ~= city then
+    which = city or prev.city
+  elseif prev.enc ~= enc then
+    -- leaving or entering an enclosed valley: only near where its exit should be (its outline is
+    -- rough, so crossing it elsewhere isn't an exit)
+    which = enc or prev.enc
+    local nearSeed = false
+    local e = QR.enclosures[which]
+    for _, sd in ipairs(e and e.exits or {}) do
+      local c, x, y = ToWorld(e.m, sd[1] / 100, sd[2] / 100)
+      if c == spot.cont and Straight({ cont = c, x = x, y = y }, spot) <= 300 then nearSeed = true end
+    end
+    if not nearSeed then return end
+  else
+    return
+  end
   QuestRouteDB = QuestRouteDB or {}
   QuestRouteDB.cityExits = QuestRouteDB.cityExits or {}
   local list = QuestRouteDB.cityExits[which] or {}
