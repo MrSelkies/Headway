@@ -15,6 +15,7 @@ QR.pickupRules = {
   -- A quest whose work is this close to work you're already heading out to do is picked up first,
   -- from a giver as far as nextArea, so you don't come back to find it and have to go out again.
   workNear = 300,     -- yards
+  fetchFirst = 0.75,  -- ...only if the detour now is under this share of the trip back later
   valueFactor = 0.5,  -- a pick-up is worth this share of the quest's XP value now
 }
 
@@ -118,7 +119,10 @@ function QR.PickupCandidates(st, items)
   for _, it in ipairs(items or {}) do
     if it.q and it.q.bucket == "active" and it.spot then field[#field + 1] = it end
   end
-  local function WorkHere(qid)
+  -- `giver`: where you'd pick it up. Only worth fetching first when that's clearly cheaper than
+  -- coming back for it later: the detour to the giver now must cost well under the round trip from
+  -- the giver back out to the work.
+  local function WorkHere(qid, giver)
     if #field == 0 or not QR.QuestPoints then return nil end
     local ok, pts = pcall(QR.QuestPoints, { id = qid, complete = false, objectives = {} })
     if not ok or not pts then return nil end
@@ -138,7 +142,20 @@ function QR.PickupCandidates(st, items)
       end
       if hit then with[#with + 1] = it end
     end
-    return #with > 0 and with or nil
+    if #with == 0 then return nil end
+    if from and giver then
+      local work, wd
+      for _, it in ipairs(with) do
+        local dd = QR.Dist(from, it.spot)
+        if dd and (not wd or dd < wd) then work, wd = it.spot, dd end
+      end
+      local toGiver, giverToWork = QR.Dist(from, giver), work and QR.Dist(giver, work)
+      if not (wd and toGiver and giverToWork) then return nil end
+      local now = toGiver + giverToWork - wd    -- extra walking to fetch it first
+      local later = 2 * giverToWork             -- coming back out for it afterwards
+      if now > rules.fetchFirst * later then return nil end
+    end
+    return with
   end
   local skipPvP = QR.Opt("skipPvP")
   for qid in pairs(set) do
@@ -171,7 +188,7 @@ function QR.PickupCandidates(st, items)
             -- its work is out where you're already going: pick it up before you head out
             local workWith
             if not near and busy and bd and bd <= rules.nextArea then
-              workWith = WorkHere(qid)
+              workWith = WorkHere(qid, best)
               if workWith then near = true end
             end
             if near then
