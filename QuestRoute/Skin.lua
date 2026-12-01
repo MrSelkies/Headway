@@ -657,6 +657,10 @@ function QR.LayoutRows(view, rows, width, opts)
         else QR.SetIcon(row.icon, icon) end
       end
       row.text:SetFontObject(_G[F.meta] or GameFontDisableSmall)
+      if r.bigger and row.text.GetFont then
+        local path, size, flags = row.text:GetFont()
+        if path and size then row.text:SetFont(path, size + r.bigger, flags) end
+      end
       if kind == "summary" or (kind == "meta" and not r.warn) then row.text:SetTextColor(T.dim[1], T.dim[2], T.dim[3])
       else row.text:SetTextColor(T.text[1] * 0.85, T.text[2] * 0.85, T.text[3] * 0.85) end
       row.text:SetPoint("TOPLEFT", tx, -2)

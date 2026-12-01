@@ -358,8 +358,8 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     -- Clicking opens your backpack through a secure game button (UI.lua), like the quest log line.
     if free <= (QR.serviceRules.bagsWarnAt or 5) then
       rows[#rows + 1] = { kind = "meta", warn = true, iconFull = true, iconTex = "Interface\\DialogFrame\\UI-Dialog-Icon-AlertNew",
-        text = C(GOLD, "Bags: " .. used .. "/" .. total .. "  - Sell junk") ..
-          C(GREY, "  (" .. free .. " free)"), secure = "bags" }
+        text = C(GOLD, "Bags: ") .. C("ff3333", used .. "/" .. total) .. C(GOLD, "  - Sell junk") ..
+          C(GREY, "  (" .. free .. " free)"), secure = "bags", bigger = 2 }
     else
       rows[#rows + 1] = { kind = "meta", icon = "bags", text = "Bags: " .. used .. "/" .. total, secure = "bags" }
     end
