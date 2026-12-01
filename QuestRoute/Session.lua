@@ -168,7 +168,6 @@ local function Choose(kind, arg, result)
   QuestRouteDB = QuestRouteDB or {}
   QuestRouteDB.lastSession = kind
   if dlg then dlg:Hide() end
-  local d = DungeonPick(result or QR.last or {})
   if kind == "efficient" or kind == "chill" or kind == "group" then
     QR.SetOpt("budget", 0)
     QR.SetRouteStyle(kind, nil, true)
@@ -176,26 +175,22 @@ local function Choose(kind, arg, result)
     QR.SetRouteStyle("efficient", nil, true)
     QR.SetOpt("budget", arg or 45)
     QuestRouteDB.lastShort = arg
-  elseif kind == "dungeon" and d then
-    QR.SetOpt("budget", 0)
-    QR.SetRouteStyle("dungeon", d, true)
-    QuestRouteDB.cards = QuestRouteDB.cards or {}
-    QuestRouteDB.cards.dungeons = false -- open the Dungeons card
-    if d.entrance and QR.SetWaypoint then pcall(QR.SetWaypoint, d.entrance) end
-    QR.ShowLFGLine(QR.LFGLine(d))
+  elseif kind == "dungeon" then
+    QR.ShowDungeonPicker(result) -- you pick the dungeon; that starts the run
+    return
   end
   if QR.budgetButton and QR.BudgetLabel then QR.budgetButton:SetText(QR.BudgetLabel()) end
   if QR.styleButton and QR.styleButton.Update then QR.styleButton.Update() end
   if QR.ClearRouteCache then QR.ClearRouteCache() end
   if QR.Refresh then QR.Refresh() end
   local p = QR.last and Summarize(QR.last)
-  local names = { efficient = "Standard leveling", chill = "Chill questing", group = "Group questing", short = (arg or 45) .. "-minute session",
-    dungeon = d and ("Dungeon Run: " .. d.name) or "Dungeon Run" }
+  local names = { efficient = "Standard leveling", chill = "Chill questing", group = "Group questing", short = (arg or 45) .. "-minute session" }
   if QR.ShowToast then QR.ShowToast(names[kind] or "Session set", p and (Stats(p):gsub("\n", "  -  ")) or "", "check", QR.Theme.gold, "stop") end
 end
 
-local function Card(parent, i)
-  local c = cards[i]
+local function Card(parent, i, pool)
+  pool = pool or cards
+  local c = pool[i]
   if c then return c end
   c = CreateFrame("Button", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   c:SetSize(484, 54)
@@ -218,7 +213,7 @@ local function Card(parent, i)
   c:SetScript("OnEnter", function(self) self.hl:Show() end)
   c:SetScript("OnLeave", function(self) self.hl:Hide() end)
   c.chips = {}
-  cards[i] = c
+  pool[i] = c
   return c
 end
 
@@ -300,13 +295,9 @@ function QR.ShowSessionPicker(result)
     { kind = "group", icon = "party", title = "Group questing", desc = "Playing with friends: elite quests go on the route.", stats = Stats(pGroup) },
   }
   if d then
-    local why = {}
-    if d.log and #d.log > 0 then why[#why + 1] = #d.log .. " quest" .. (#d.log == 1 and "" or "s") .. " for it" end
-    if d.gear and d.gear.slots then why[#why + 1] = "gear for " .. d.gear.slots .. " slot" .. (d.gear.slots == 1 and "" or "s") end
-    if d.avail and #d.avail > 0 then why[#why + 1] = #d.avail .. " to pick up" end
-    choices[#choices + 1] = { kind = "dungeon", icon = "dungeon", title = "Dungeon Run: " .. d.name,
-      desc = "Leads you there: its quests to pick up, then the entrance" .. (#why > 0 and (". " .. table.concat(why, ", ")) or "") .. ".",
-      stats = d.minL .. "-" .. d.maxL }
+    choices[#choices + 1] = { kind = "dungeon", icon = "dungeon", title = "Dungeon Run",
+      desc = "Pick a dungeon and the route leads you there: its quests to pick up, then the entrance. Recommended: " .. d.name .. ".",
+      stats = "" }
   end
   choices[#choices + 1] = { kind = "short", icon = "clock", title = "Short on time?", desc = "Keeps the stops worth the most XP per minute.", chips = { 30, 45, 60 } }
 
@@ -369,5 +360,124 @@ function QR.ShowSessionPicker(result)
   dlg:SetAlpha(0)
   dlg:Show()
   if QR.FadeTo then QR.FadeTo(dlg, 1, 0.25) else dlg:SetAlpha(1) end
+  QR.UISound("open")
+end
+
+------------------------------------------------------------------------------------------
+-- Choosing the dungeon for a Dungeon Run: every dungeon in your range, best first, with why.
+------------------------------------------------------------------------------------------
+
+-- Starts a run to `d`: the route, the entrance pinned, the LFG line to copy.
+function QR.BeginDungeonRun(d)
+  if not d then return end
+  QR.SetOpt("budget", 0)
+  if QR.budgetButton and QR.BudgetLabel then QR.budgetButton:SetText(QR.BudgetLabel()) end
+  QR.SetRouteStyle("dungeon", d)
+  QuestRouteDB = QuestRouteDB or {}
+  QuestRouteDB.cards = QuestRouteDB.cards or {}
+  QuestRouteDB.cards.dungeons = false -- open the Dungeons card
+  if d.entrance and QR.SetWaypoint then pcall(QR.SetWaypoint, d.entrance) end
+  if QR.ShowLFGLine and QR.LFGLine then QR.ShowLFGLine(QR.LFGLine(d)) end
+  if QR.ShowToast then
+    QR.ShowToast("Dungeon Run: " .. d.name, "The route leads you there. Your questing route waits.", "check", QR.Theme.gold, "stop")
+  end
+end
+
+local RATING = {
+  high = { "GOOD", "Good with a group" },
+  medium = { "MAYBE", "Worth it if a group's going" },
+  low = { "IF INVITED", "Only if a group invites you" },
+}
+local function RatingColor(level)
+  if level == "high" then return "|cff7fd97f" end
+  if level == "medium" then return "|cffffd100" end
+  return "|cff9a9484"
+end
+
+local ddlg
+local dcards = {}
+
+function QR.ShowDungeonPicker(result)
+  result = result or QR.last or {}
+  local list = {}
+  for _, d in ipairs(result.dungeons or {}) do
+    if RATING[d.level] then list[#list + 1] = d end
+  end
+  if #list == 0 then
+    print("|cff40ff40Headway:|r no dungeon in your level range right now.")
+    return
+  end
+  local rec = QR.DungeonRunPick and QR.DungeonRunPick(list)
+  local T = QR.Theme
+  if not ddlg then
+    ddlg = CreateFrame("Frame", "QuestRouteDungeonPicker", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    ddlg:SetWidth(516)
+    ddlg:SetPoint("TOP", UIParent, "TOP", 0, -120)
+    ddlg:SetFrameStrata("DIALOG")
+    ddlg:SetMovable(true); ddlg:EnableMouse(true); ddlg:RegisterForDrag("LeftButton")
+    ddlg:SetScript("OnDragStart", ddlg.StartMoving)
+    ddlg:SetScript("OnDragStop", ddlg.StopMovingOrSizing)
+    ddlg.icon = ddlg:CreateTexture(nil, "ARTWORK")
+    ddlg.icon:SetSize(30, 30); ddlg.icon:SetPoint("TOPLEFT", 14, -14)
+    ddlg.title = ddlg:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    ddlg.title:SetPoint("TOPLEFT", ddlg.icon, "TOPRIGHT", 10, -1); ddlg.title:SetJustifyH("LEFT")
+    ddlg.title:SetText("Dungeon Run: pick a dungeon")
+    ddlg.sub = ddlg:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    ddlg.sub:SetPoint("TOPLEFT", ddlg.title, "BOTTOMLEFT", 0, -4); ddlg.sub:SetJustifyH("LEFT")
+    ddlg.sub:SetWidth(440)
+    if ddlg.sub.SetWordWrap then ddlg.sub:SetWordWrap(true) end
+    ddlg.close = QR.IconButton(ddlg, "close", "Not now", function() ddlg:Hide() end, 14)
+    ddlg.close:SetPoint("TOPRIGHT", -8, -8)
+    ddlg.later = CreateFrame("Button", nil, ddlg, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    ddlg.later:SetSize(90, 20)
+    QR.SkinFlat(ddlg.later, T.bar, T.cardBorder)
+    ddlg.later.text = ddlg.later:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    ddlg.later.text:SetPoint("CENTER"); ddlg.later.text:SetText("Not now")
+    ddlg.later:SetScript("OnClick", function() QR.UISound("click"); ddlg:Hide() end)
+    tinsert(UISpecialFrames, "QuestRouteDungeonPicker")
+  end
+  QR.SkinFlat(ddlg, T.winBg, T.gold, 0.97)
+  QR.SetIcon(ddlg.icon, "dungeon")
+  local st = result.st or {}
+  ddlg.sub:SetText("Level " .. (st.level or "?") .. ": the dungeons in your range, best first. The route leads you to the one " ..
+    "you pick (its quests to pick up, then the entrance), and your questing route waits until you're back out.")
+
+  local y = -14 - 30 - 8 - math.max(12, ddlg.sub:GetStringHeight() or 24) - 10
+  for i, d in ipairs(list) do
+    local c = Card(ddlg, i, dcards)
+    c:ClearAllPoints()
+    c:SetPoint("TOPLEFT", 16, y)
+    QR.SetIcon(c.icon, "dungeon")
+    local r = RATING[d.level]
+    c.title:SetText(d.name .. "|cff9a9484  " .. d.minL .. "-" .. d.maxL .. "|r" ..
+      ((rec and d == rec) and "  |cff7fd97fRecommended|r" or ""))
+    local why = {}
+    for k, reason in ipairs(d.reasons or {}) do
+      if k > 3 then break end
+      why[#why + 1] = reason
+    end
+    c.desc:SetText(r[2] .. "." .. (#why > 0 and ("  " .. table.concat(why, ". ") .. ".") or ""))
+    c.stats:SetText(RatingColor(d.level) .. r[1] .. "|r")
+    local border = (rec and d == rec) and T.gold or T.cardBorder
+    c:SetBackdropBorderColor(border[1], border[2], border[3], 1)
+    for _, chip in ipairs(c.chips) do chip:Hide() end
+    local target = d
+    c:SetScript("OnClick", function() QR.UISound("click"); ddlg:Hide(); QR.BeginDungeonRun(target) end)
+    local rightW = c.stats:GetStringWidth() or 0
+    c.desc:SetWidth(math.max(160, 484 - 50 - 12 - rightW - 16))
+    local h = math.max(54, (c.title:GetStringHeight() or 14) + 3 + (c.desc:GetStringHeight() or 12) + 18)
+    c:SetHeight(h)
+    c:Show()
+    y = y - h - 6
+  end
+  for i = #list + 1, #dcards do dcards[i]:Hide() end
+  y = y - 6
+  ddlg.later:ClearAllPoints(); ddlg.later:SetPoint("TOPRIGHT", -16, y)
+  ddlg:SetHeight(-y + 34)
+  local base = (QR.UIScale and QR.UIScale()) or 1
+  ddlg:SetScale(base * (QR.checkInScale or 1.3) * 0.85)
+  ddlg:SetAlpha(0)
+  ddlg:Show()
+  if QR.FadeTo then QR.FadeTo(ddlg, 1, 0.25) else ddlg:SetAlpha(1) end
   QR.UISound("open")
 end

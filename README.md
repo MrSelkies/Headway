@@ -23,7 +23,7 @@ Works best with [Questie](https://github.com/Questie/Questie). [GearScout](https
 - Tells you how to travel each leg (**walk, fly or hearth**), with your hearth planned across the route and advice on where to set it.
 - Walks you through real passes, lifts and bridges between zones, and learns city gates and zone crossings as you play.
 - Adds nearby quests to pick up, trainer, repair and vendor stops, and new flight paths you're passing.
-- **Route styles:** Standard (recommended), Chill (no long grinds or hard quests), Group (elites go on the route) or Dungeon Run (leads you to a dungeon: its quests to pick up, then the entrance; your usual style comes back once you've been in and out). Start a run from the style menu, the session picker, or any dungeon in the Dungeons card. **Time budget:** 30–120 minutes, keeping the stops worth the most XP per minute.
+- **Route styles:** Standard (recommended), Chill (no long grinds or hard quests), Group (elites go on the route) or Dungeon Run (pick a dungeon from a short list, best first with why; the route leads you there: its quests to pick up, then the entrance; your usual style comes back once you've been in and out). Start a run from the style menu, the session picker, or any dungeon in the Dungeons card. **Time budget:** 30–120 minutes, keeping the stops worth the most XP per minute.
 - Quest chains, zone advice ("this zone is running dry"), the level where you'll ding, and when you'll be due new spells.
 
 ### 🧭 Leads the way

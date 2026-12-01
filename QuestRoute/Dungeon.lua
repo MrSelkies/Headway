@@ -396,6 +396,10 @@ end
 function QR.SetRouteStyle(style, d, quiet)
   local cur = (QR.Opt and QR.Opt("routeStyle")) or "efficient"
   if style == "dungeon" then
+    if not d and not quiet and QR.ShowDungeonPicker then
+      QR.ShowDungeonPicker(QR.last) -- you choose; picking one starts the run
+      return false
+    end
     d = d or QR.DungeonRunPick(QR.last and QR.last.dungeons)
     if not d then
       if not quiet then print("|cff40ff40Headway:|r no dungeon in your level range has quests for you right now.") end

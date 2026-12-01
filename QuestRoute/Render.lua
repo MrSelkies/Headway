@@ -561,7 +561,7 @@ function QR.RenderDungeons(rows, st, r, dungeons, indexReady)
         rows[#rows + 1] = { kind = "note", icon = "check", text = "   " .. C(GREEN, "Dungeon Run under way") .. C(GREY, ": the route leads here") }
       else
         local target = d
-        rows[#rows + 1] = { kind = "meta", icon = "next", onClick = function() QR.SetRouteStyle("dungeon", target) end,
+        rows[#rows + 1] = { kind = "meta", icon = "next", onClick = function() if QR.BeginDungeonRun then QR.BeginDungeonRun(target) else QR.SetRouteStyle("dungeon", target) end end,
           text = "   " .. C(GOLD, "Start a Dungeon Run") .. C(GREY, ": quests to pick up, then the entrance") }
       end
     end
