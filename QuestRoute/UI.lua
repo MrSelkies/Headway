@@ -941,11 +941,14 @@ function QR.ShowAlts()
   if altsFrame:IsShown() then altsFrame:Hide() else altsFrame:Show() end
 end
 
-ShowCopy = function()
+ShowCopy = function(given)
   if not copyFrame then BuildCopy() end
-  local ok, result = pcall(QR.Compute)
-  local text
-  if ok then
+  local text = type(given) == "string" and given or nil
+  local ok, result = true, nil
+  if not text then ok, result = pcall(QR.Compute) end
+  if text then
+    -- (given text: shown as is)
+  elseif ok then
     local ok2, t = pcall(QR.ExportText, result.st, result.route, result.travel, result.verdict, result.rows)
     text = ok2 and t or ("Headway export error: " .. tostring(t))
   else
@@ -1047,6 +1050,67 @@ SLASH_QUESTROUTE2 = "/hw"
 -- Old names from before the rename to Headway; kept working, not advertised.
 SLASH_QUESTROUTE3 = "/qr"
 SLASH_QUESTROUTE4 = "/questroute"
+-- /hw legacy: everything the game reports about Legacy challenges (achievement categories,
+-- challenges, criteria) plus any Legacy functions, for building the Legacy routes. Read-only.
+function QR.LegacyDump()
+  local out = {}
+  local function add(s) out[#out + 1] = s end
+  add("== Headway Legacy data (WoW Forever) ==")
+  if LegacySystemFrame_LoadUI then
+    local ok, err = pcall(LegacySystemFrame_LoadUI)
+    add("LegacySystemFrame_LoadUI: " .. (ok and "ok" or ("error: " .. tostring(err))))
+  else
+    add("LegacySystemFrame_LoadUI: missing")
+  end
+  -- any Legacy-named globals and C_ namespaces
+  local names = {}
+  for k, v in pairs(_G) do
+    if type(k) == "string" and (k:find("Legacy") or (k:find("^C_") and type(v) == "table" and k:lower():find("legacy"))) then
+      names[#names + 1] = k .. " (" .. type(v) .. ")"
+    end
+  end
+  table.sort(names)
+  add("Globals with 'Legacy': " .. (#names > 0 and table.concat(names, ", ") or "none"))
+  for k, v in pairs(_G) do
+    if type(k) == "string" and k:find("^C_") and type(v) == "table" and k:lower():find("legacy") then
+      local fns = {}
+      for fk, fv in pairs(v) do if type(fv) == "function" then fns[#fns + 1] = fk end end
+      table.sort(fns)
+      add(k .. ": " .. table.concat(fns, ", "))
+    end
+  end
+  if not (GetCategoryList and GetCategoryNumAchievements and GetAchievementInfo) then
+    add("Achievement functions missing.")
+    return table.concat(out, "\n")
+  end
+  local okC, cats = pcall(GetCategoryList)
+  for _, c in ipairs(okC and cats or {}) do
+    local okI, cname, parent = pcall(GetCategoryInfo, c)
+    local okN, n = pcall(GetCategoryNumAchievements, c, true)
+    add("")
+    add(string.format("# Category %s: %s (parent %s) - %s achievements", tostring(c), tostring(okI and cname),
+      tostring(okI and parent), tostring(okN and n)))
+    for i = 1, (okN and n) or 0 do
+      local ok, id, name, points, completed, _, _, _, desc, flags, _, _, isGuild, wasEarnedByMe =
+        pcall(GetAchievementInfo, c, i)
+      if ok and id then
+        add(string.format("  [%s] %s  pts=%s done=%s mine=%s flags=%s", tostring(id), tostring(name), tostring(points),
+          tostring(completed), tostring(wasEarnedByMe), tostring(flags)))
+        if desc and desc ~= "" then add("     " .. desc) end
+        local okK, nc = pcall(GetAchievementNumCriteria, id)
+        for j = 1, (okK and nc) or 0 do
+          local okR, cn, ctype, cdone, qty, req, _, _, asset = pcall(GetAchievementCriteriaInfo, id, j)
+          if okR then
+            add(string.format("     - %s  type=%s done=%s %s/%s asset=%s", tostring(cn), tostring(ctype), tostring(cdone),
+              tostring(qty), tostring(req), tostring(asset)))
+          end
+        end
+      end
+    end
+  end
+  return table.concat(out, "\n")
+end
+
 SlashCmdList.QUESTROUTE = function(msg)
   msg = (msg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
   if msg == "reset" then
@@ -1088,6 +1152,8 @@ SlashCmdList.QUESTROUTE = function(msg)
     end
   elseif msg == "talents" or msg:match("^talents%s") then
     if QR.TalentsCommand then QR.TalentsCommand(msg:match("^talents%s+(%S+)")) end
+  elseif msg == "legacy" then
+    if QR.LegacyDump then QR.ShowCopy(QR.LegacyDump()) end
   elseif msg == "perf" then
     local P = QR.perf
     local mins = math.max(1, ((GetTime and GetTime() or 0) - (P.since or 0)) / 60)
