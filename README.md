@@ -8,6 +8,11 @@
 
 Headway is read-only and suggestion-only: it never moves, clicks, accepts, turns in, abandons, buys or equips anything for you. You play; it plans.
 
+<p align="center">
+  <img src="docs/screenshots/main-window.png" width="400" alt="The Headway window">
+  <img src="docs/screenshots/session-picker.png" width="420" alt="The session picker at login">
+</p>
+
 ## Install
 
 - **CurseForge app** (auto-updates): search for **Headway**.
@@ -19,6 +24,9 @@ Works best with [Questie](https://github.com/Questie/Questie). [GearScout](https
 ## What it does
 
 ### 🗺️ Plans the whole trip
+
+<img src="docs/screenshots/map-route.png" width="420" alt="The route on the world map">
+
 - Orders your quests by distance and value, and plans each quest's **turn-in** after its objectives, so times and XP cover the full trip.
 - Tells you how to travel each leg (**walk, fly or hearth**), with your hearth planned across the route and advice on where to set it.
 - Walks you through real passes, lifts and bridges between zones, and learns city gates and zone crossings as you play.
@@ -27,12 +35,18 @@ Works best with [Questie](https://github.com/Questie/Questie). [GearScout](https
 - Quest chains, zone advice ("this zone is running dry"), the level where you'll ding, and when you'll be due new spells.
 
 ### 🧭 Leads the way
+
+<img src="docs/screenshots/arrow.png" alt="The compass arrow"> <img src="docs/screenshots/minimap-tooltip.png" width="300" alt="Minimap button tooltip">
+
 - A **compass arrow** at the top of the screen, which points to the flight master first when the plan flies.
 - Your **route drawn on the world map** (works with OpenMap) and a dotted **trail on the minimap**.
 - **"You're here"** checklist when you reach a stop, ticked off as you go.
 - Notes on **NPC tooltips** ("turn in 2 here, +3,150 xp") and a bar under the **quest log** saying what the route plans for each quest.
 
 ### 🧙 Knows your class
+
+<img src="docs/screenshots/talents.png" width="640" alt="Talent suggestions beside the talent window">
+
 - **Talent suggestions** for all nine classes (17 leveling builds): open your talents and a small panel shows the next pick, what comes after, and what other guides take instead. Each build follows the Forever guide that agrees most with the others (Icy Veins, Method, Mobalytics creators), and every talent name is checked against your real tree. Automatic follows the tree you're spending in; or pick a build from the panel.
 - **Training advice:** open your class trainer once, and from then on Headway says what's worth training (new spells, ranks of spells you use) and what you can skip, with the cost. It shows beside the trainer, on the trainer stop, in the check-in and when you level up.
 - **Class quests:** the ones that matter (Bear and Cat Form, your demons, stances, totems, poisons, class weapons) move up the route. Optional ones, like Aquatic Form, are left off: add them from the **Class quests** card.
@@ -40,6 +54,9 @@ Works best with [Questie](https://github.com/Questie/Questie). [GearScout](https
 - **Talent milestones** in the check-in, like "Mortal Strike at 40".
 
 ### ⚔️ Gear and dungeons
+
+<img src="docs/screenshots/dungeon-run.png" width="460" alt="Choosing a dungeon for a Dungeon Run"> <img src="docs/screenshots/cards.png" width="360" alt="Abandon, session and gear cards">
+
 - Rates each dungeon as an option if you can get a group: your quests, level, gear, and which guildmates are online.
 - Flags weak gear and quest rewards that are real upgrades. With **GearScout**, upgrades are scored for your spec, dungeons list the bosses that drop them, and upgrades sitting in your bags are pointed out.
 
@@ -47,8 +64,9 @@ Works best with [Questie](https://github.com/Questie/Questie). [GearScout](https
 - **Session picker at login:** standard leveling, chill questing, group questing, a Dungeon Run (with a ready-to-copy LFG line) or a short session, each with a live preview of stops, time, XP and levels.
 - Projected XP on the XP bar, toasts when you finish a stop or level up, a session recap, and a check-in with 200+ greetings.
 - Foldable cards, focus view, right-click menus, Shift-click to link quests, smooth motion, the game's own UI sounds, accent colors, and settings in **Esc → Options → AddOns**.
+- Click the **Hearth** line to hearth, **Quest log** to open your quest log, and **Level** for your character window (secure game buttons you click, like an action bar).
 - Pauses inside dungeons and battlegrounds, hides for cutscenes, and fades in combat.
-- Refreshes only when something changes, spreads heavy work across frames so the game never stutters, and never throws error pop-ups (`/hw errors` lists any problems).
+- Refreshes every few seconds and right away when something changes, spreads heavy work across frames so the game never stutters, and never throws error pop-ups (`/hw errors` lists any problems).
 - A first-run tour and a built-in guide (the **?** in the title bar).
 
 ### 🧰 More
