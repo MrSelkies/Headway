@@ -247,8 +247,9 @@ local function TooHigh(zone, level)
   return zi and level and zi[1] > level + QR.legacyRules.tooHigh or false
 end
 
--- Every zone with subzones left, for choosing where to explore: zones in your level range
--- first, then the ones with the most left.
+-- Every zone with subzones left, for choosing where to explore. Order: how suitable it is (your
+-- level range, then your faction's zones before contested ones before the enemy's), then how far
+-- along you are (closest to done first), then how close it is.
 function QR.ExploreZoneList(st)
   local d = QR.LegacyData()
   if not d then return {} end
@@ -272,7 +273,14 @@ function QR.ExploreZoneList(st)
         end
       end
       if dist then otherCont = nil end
-      out[#out + 1] = { zone = z, distance = dist, otherCont = otherCont, name = z.name, cont = z.cont, left = z.left, total = #z.subs, names = left,
+      local inRange = zi ~= nil and zi[1] <= level + 2 and zi[2] >= level
+      local relation = (zi and zi[3] == mine) and 0 or ((zi and zi[3]) and 2 or 1) -- allied / contested / enemy
+      -- allied in range, contested in range, allied out of range, contested out of range, then the
+      -- enemy's zones (guards and other-faction players: worse than a few levels off)
+      local tier = (relation == 2) and (inRange and 4 or 5) or ((inRange and 0 or 2) + relation)
+      if zi and zi[1] > level + QR.legacyRules.tooHigh then tier = tier + 3 end
+      out[#out + 1] = { zone = z, distance = dist, otherCont = otherCont, tier = tier, relation = relation,
+        progress = (#z.subs - z.left) / math.max(1, #z.subs), name = z.name, cont = z.cont, left = z.left, total = #z.subs, names = left,
         min = zi and zi[1], max = zi and zi[2],
         inRange = zi ~= nil and zi[1] <= level + 2 and zi[2] >= level,
         tooHigh = zi ~= nil and zi[1] > level + QR.legacyRules.tooHigh,
@@ -280,9 +288,11 @@ function QR.ExploreZoneList(st)
         here = z.low == hereLow }
     end
   end
+  local function far(z) return z.distance or (z.otherCont and 1e7) or 1e8 end
   table.sort(out, function(a, b)
-    if a.inRange ~= b.inRange then return a.inRange end
-    if a.left ~= b.left then return a.left > b.left end
+    if a.tier ~= b.tier then return a.tier < b.tier end
+    if math.abs(a.progress - b.progress) > 0.001 then return a.progress > b.progress end
+    if far(a) ~= far(b) then return far(a) < far(b) end
     return a.name < b.name
   end)
   return out

@@ -589,7 +589,7 @@ function QR.ShowExplorePicker(result, fromSession)
   QR.SkinFlat(xdlg, T.winBg, T.gold, 0.97)
   QR.SetIcon(xdlg.icon, "explore")
   local L = QR.LegacyData and QR.LegacyData()
-  xdlg.sub:SetText("Level " .. (st.level or "?") .. ". Zones for your level first, then the most left to discover. " ..
+  xdlg.sub:SetText("Level " .. (st.level or "?") .. ". Best fits first (your level, your faction's zones), then the ones you're closest to finishing, then the nearest. " ..
     "The route takes the shortest way through the one you pick; your questing route waits. Times are as the crow flies, on foot." ..
     (L and ("  Explorer: " .. L.explore.done .. " of " .. L.explore.total .. " zones done.") or ""))
 
@@ -602,8 +602,8 @@ function QR.ShowExplorePicker(result, fromSession)
     c:SetWidth(cw)
     c:ClearAllPoints()
     -- a gap between the zones for your level and the rest
-    if shownRange == true and not z.inRange then y = y - 8 end
-    shownRange = z.inRange
+    if shownRange ~= nil and z.tier ~= shownRange then y = y - 8 end
+    shownRange = z.tier
     c:SetPoint("TOPLEFT", 0, y)
     QR.SetIcon(c.icon, "explore")
     local tags = {}
@@ -614,7 +614,8 @@ function QR.ShowExplorePicker(result, fromSession)
     elseif z.otherCont then
       tags[#tags + 1] = "|cff9ad0ffOther continent|r"
     end
-    if z.enemy then tags[#tags + 1] = "|cffff8040Enemy territory|r" end
+    if z.relation == 2 then tags[#tags + 1] = "|cffff8040Enemy territory|r"
+    elseif z.relation == 1 then tags[#tags + 1] = "|cff9a9484Contested|r" end
     if z.tooHigh then tags[#tags + 1] = "|cffff8040Well above your level|r" end
     c.title:SetText(z.name .. (z.min and ("|cff9a9484  " .. (z.min == z.max and z.min or (z.min .. "-" .. z.max)) .. "|r") or "") ..
       (#tags > 0 and ("  " .. table.concat(tags, "  ")) or ""))
