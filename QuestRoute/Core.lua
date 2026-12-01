@@ -1124,7 +1124,7 @@ function QR.BuildRoute(st)
 
   -- Trainer, repair and vendor stops are routed like any other stop.
   if QR.ServiceStops then
-    local ok, extra = pcall(QR.ServiceStops, st)
+    local ok, extra = pcall(QR.ServiceStops, st, items)
     if ok and extra then
       for _, s in ipairs(extra) do
         if not (QR.IsSkippedKind and QR.IsSkippedKind(s.kind)) then stops[#stops + 1] = s end

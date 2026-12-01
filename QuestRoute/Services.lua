@@ -8,6 +8,7 @@ local QR = ns.QR
 QR.serviceRules = {
   repairBelow = 0.3,    -- repair when your most-worn item is below this share of durability
   bagsFreeBelow = 3,    -- sell when you have fewer free bag slots than this
+  vendorNear = 150,     -- yards: sell junk only at a vendor this close to you or to a stop on the route
   trainEvery = 2,       -- new spell ranks arrive every 2 levels in Classic-style games
 }
 
@@ -128,7 +129,8 @@ function QR.OnTrainerShow()
 end
 
 -- Returns a list of extra stops for the route optimizer.
-function QR.ServiceStops(st)
+-- `items`: the quest work on the route (each with a spot), to find a vendor you'll pass anyway.
+function QR.ServiceStops(st, items)
   local stops = {}
   if not QR.Opt("serviceStops") then return stops end
   local function add(kind, npcKind, why, value)
@@ -155,7 +157,23 @@ function QR.ServiceStops(st)
     add("repair", "Repair", string.format("gear at %d%% durability%s", math.floor(dur * 100),
       (free and free < QR.serviceRules.bagsFreeBelow) and " and bags nearly full" or ""), 1.5)
   elseif free and free < QR.serviceRules.bagsFreeBelow then
-    add("vendor", "Repair", free .. " free bag slot" .. (free == 1 and "" or "s") .. ": sell junk", 1.0)
+    -- Selling junk is never worth leaving your quests for: only a vendor right by you, or right by
+    -- a stop the route already goes to, gets a stop (and the route then visits it in passing).
+    local near = QR.serviceRules.vendorNear or 150
+    local best, bd
+    local function consider(from)
+      local p = from and from.x and QR.NearestTownsfolk("Repair", st, from)
+      if p and p.distance and p.distance <= near and (not bd or p.distance < bd) then best, bd = p, p.distance end
+    end
+    consider(st.player)
+    for _, it in ipairs(items or {}) do consider(it.spot) end
+    if best then
+      stops[#stops + 1] = {
+        kind = "vendor", cont = best.cont, x = best.x, y = best.y, uiMap = best.uiMap, zx = best.zx, zy = best.zy,
+        label = best.name, why = free .. " free bag slot" .. (free == 1 and "" or "s") .. ": sell junk while you're here",
+        items = {}, value = 1.0, n = 1,
+      }
+    end
   end
   st.durability, st.freeBags = dur, free
   return stops
