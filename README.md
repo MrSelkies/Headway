@@ -69,6 +69,7 @@ Works best with [Questie](https://github.com/Questie/Questie). [GearScout](https
 | `/hw help` · `/hw tour` | The guide, and the first-run tour again |
 | `/hw options` | Settings (also in Esc → Options → AddOns) |
 | `/hw lines` | Map lines on or off (or middle-click the minimap button) |
+| `/hw arrow` | Quest arrow on or off (or Alt-click the minimap button) |
 | `/hw mark` | Save a spot for the quest selected in your quest log |
 | `/hw copy` · `/hw alts` · `/hw errors` | Copy for Claude, your characters, problems this session |
 

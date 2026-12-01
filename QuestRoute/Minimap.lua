@@ -15,7 +15,9 @@ local function Settings()
 end
 
 local function OnClick(button)
-  if button == "MiddleButton" then
+  if IsAltKeyDown and IsAltKeyDown() then
+    QR.ToggleArrow()
+  elseif button == "MiddleButton" then
     QR.ToggleMapLines()
   elseif button == "RightButton" then
     QR.ToggleCompact()
@@ -150,6 +152,7 @@ local function FillTooltip(tooltip)
     { "Right-click", "Compact tracker" },
     { "Middle-click", lines and "Hide map lines" or "Show map lines" },
     { "Shift-click", "Copy for Claude" },
+    { "Alt-click", (QR.Opt and QR.Opt("showArrow")) and "Hide quest arrow" or "Show quest arrow" },
     { "Drag", "Move this button" },
   }
   for _, k in ipairs(keys) do
