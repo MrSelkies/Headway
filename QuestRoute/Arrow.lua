@@ -70,7 +70,14 @@ function QR.ArrowTarget()
     return { cont = a.world.cont, x = a.world.x, y = a.world.y, label = a.label or "Pinned stop" }
   end
   if s and s.x then
-    return FirstLeg(s, name) or { cont = s.cont, x = s.x, y = s.y, label = name }
+    local leg = FirstLeg(s, name)
+    if leg then return leg end
+    -- Killing or collecting over a wide area: lead to the nearest of the mobs or objects you
+    -- still need, not to the middle of the stop (which can be behind you, or where nothing is).
+    local p = QR.PlayerPosition and QR.PlayerPosition()
+    local w = QR.NearestWorkPoint and QR.NearestWorkPoint(s, p)
+    if w then return { cont = w.cont, x = w.x, y = w.y, label = name } end
+    return { cont = s.cont, x = s.x, y = s.y, label = name }
   end
   return nil
 end

@@ -553,6 +553,10 @@ local function Watch()
     local s = QR.last and QR.last.route and QR.last.route.stops and QR.last.route.stops[1]
     if s and s.x and s.cont == p.cont then
       local inNow = (p.x - s.x) ^ 2 + (p.y - s.y) ^ 2 <= QR.watchRules.arrive ^ 2
+      if not inNow and QR.NearestWorkPoint then
+        local _, d = QR.NearestWorkPoint(s, p)
+        inNow = d and d <= QR.watchRules.arrive or false
+      end
       if inNow ~= lastIn then need = true end
       lastIn = inNow
     end

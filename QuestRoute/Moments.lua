@@ -144,7 +144,7 @@ local function Snapshot(s)
     end
   end
   return { items = items, kind = s.kind, label = s.label, sig = s.sig, xpAt = QR.sessionXP or 0, name = StopName(s),
-    cont = s.cont, x = s.x, y = s.y }
+    cont = s.cont, x = s.x, y = s.y, stop = s }
 end
 
 local function InLog(st)
@@ -190,7 +190,11 @@ function QR.ArrivalChecklist()
   local p = QR.PlayerPosition and QR.PlayerPosition()
   if not (p and p.x and p.cont == w.cont) then return nil end
   local dx, dy = p.x - w.x, p.y - w.y
-  if dx * dx + dy * dy > QR.arrivalRadius * QR.arrivalRadius then return nil end
+  if dx * dx + dy * dy > QR.arrivalRadius * QR.arrivalRadius then
+    -- among the mobs or objects of the stop's quest work counts as here, too
+    local _, d = QR.NearestWorkPoint and QR.NearestWorkPoint(w.stop, p)
+    if not (d and d <= QR.arrivalRadius) then return nil end
+  end
   local st = QR.last and QR.last.st or {}
   local inLog = InLog(st)
   local out, left = {}, 0

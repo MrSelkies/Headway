@@ -807,6 +807,26 @@ function QR.ClearFinisherCache() finCache = {} end
 
 -- The spot for a quest: the spawn nearest to `from`, averaged with its close neighbours.
 -- Without a position, the densest group of spawns is used instead.
+-- The nearest place to `p` where the stop's unfinished quest work happens (its mobs, its objects).
+-- nil when the stop has no such spread-out objectives. Returns the point and its distance.
+function QR.NearestWorkPoint(s, p)
+  if not (s and p and p.x) then return nil end
+  local best, bd
+  for _, it in ipairs(s.items or {}) do
+    if it.area and it.q and not it.q.complete then
+      for _, a in ipairs(it.area) do
+        if a.cont == p.cont then
+          local dx, dy = a.x - p.x, a.y - p.y
+          local d = dx * dx + dy * dy
+          if not bd or d < bd then best, bd = a, d end
+        end
+      end
+    end
+  end
+  if best then return best, math.sqrt(bd) end
+  return nil
+end
+
 function QR.PickSpot(pts, from)
   local world = {}
   for _, p in ipairs(pts) do if p.x then world[#world + 1] = p end end
@@ -972,7 +992,15 @@ function QR.BuildRoute(st)
       local spot = QR.PickSpot(pts, st.player)
       if QR.RewardUpgrade then q.reward = QR.RewardUpgrade(q.id, st) end
       if spot and spot.x then
-        items[#items + 1] = { q = q, spot = spot, value = QR.Value(q, b, st) }
+        -- For quest work (kill, collect), keep where its mobs and objects actually are, so the arrow
+        -- can lead to the nearest of them instead of the stop's averaged middle.
+        local area
+        if b == "active" and not q.complete then
+          area = {}
+          for _, p in ipairs(pts) do if p.x and p.cont == spot.cont then area[#area + 1] = p end end
+          if #area < 2 then area = nil end
+        end
+        items[#items + 1] = { q = q, spot = spot, value = QR.Value(q, b, st), area = area }
       else
         q.spot = spot
         tinsert(buckets.nodata, q)
