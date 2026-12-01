@@ -99,7 +99,11 @@ If [GearScout](https://github.com/Sixyn/GearScout) 1.0 or later is installed, He
 
 Headway reads your Legacy progress from the game and routes the challenges that are about going places: **Explore** (a route style through the subzones you haven't discovered, for the Explorer point), exploring while questing (one click on the Legacy card), Spelunker dungeons marked in the Dungeon Run chooser, and the class levels that earn a point marked on your route.
 
-Subzone positions come from [Wayfaring](https://github.com/christopherboydbrooks-del/Wayfaring) by Remedyxz, used with his permission. Thanks! Spots you walk into are learned in game and take priority.
+Where to walk to reveal each subzone comes from [OpenMap](https://www.curseforge.com/wow/addons/openmap)'s data, generated from the game's own tables and terrain (MIT license, OpenMap contributors), with [Wayfaring](https://github.com/christopherboydbrooks-del/Wayfaring) by Remedyxz as a fallback, used with his permission. Thanks to both! Spots you walk into are learned in game and take priority.
+
+## Flights
+
+Headway plans flights on the real flight network (also from OpenMap's data): a flight goes only through flight masters you know, along the actual paths, and its time comes from the real distance flown.
 
 ## Releasing (for maintainers)
 

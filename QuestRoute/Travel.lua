@@ -229,8 +229,9 @@ local function BestFlight(taxi, a, b, speed)
   local A, B = Closest(taxi, a), Closest(taxi, b)
   for _, fa in ipairs(A) do
     for _, fb in ipairs(B) do
-      if fa.n ~= fb.n then
-        local t = fa.d / speed + FlightTime(fa.n, fb.n) + fb.d / speed
+      local ft = fa.n ~= fb.n and FlightTime(fa.n, fb.n)
+      if ft then
+        local t = fa.d / speed + ft + fb.d / speed
         if not best or t < best.t then best = { t = t, from = fa.n, to = fb.n, da = fa.d, db = fb.d } end
       end
     end
@@ -238,10 +239,105 @@ local function BestFlight(taxi, a, b, speed)
   return best
 end
 
+------------------------------------------------------------------------------------------
+-- The real flight network (MapData.lua, from OpenMap: the game's own flight paths). A flight
+-- only goes through flight masters you know, along the actual paths, so its time comes from the
+-- real distance flown, and when the flight masters you know don't connect there's no flight.
+------------------------------------------------------------------------------------------
+
+local adj         -- adj[node] = { { node, yards }, ... }
+local netId = {}  -- known flight path name -> network node id (false: not found)
+local netBad      -- the network's positions don't match the game's here: fall back to estimates
+local function Adjacency()
+  if adj or not QR.flightPaths then return adj end
+  adj = {}
+  for _, p in ipairs(QR.flightPaths) do
+    adj[p[1]] = adj[p[1]] or {}
+    table.insert(adj[p[1]], { p[2], p[3] })
+  end
+  return adj
+end
+
+local myFac
+local function NodeFor(n)
+  if netBad or not (QR.flightNodes and n and n.name) then return nil end
+  if netId[n.name] ~= nil then return netId[n.name] or nil end
+  if myFac == nil then
+    local f = UnitFactionGroup and UnitFactionGroup("player")
+    myFac = (f == "Alliance" and 1) or (f == "Horde" and 2) or 0
+  end
+  local low, best, bd = n.name:lower(), nil, nil
+  for id, fn in pairs(QR.flightNodes) do
+    local usable = fn[5] == 0 or fn[5] == myFac or myFac == 0
+    if usable then
+      local d = (n.x and fn[2] == n.cont) and math.sqrt((fn[3] - n.x) ^ 2 + (fn[4] - n.y) ^ 2) or nil
+      if fn[1]:lower() == low then
+        -- named the same: the one with your faction, nearest to where it was seen
+        if not best or (d and (not bd or d < bd)) then best, bd = id, d end
+      end
+    end
+  end
+  if not best and n.x then
+    for id, fn in pairs(QR.flightNodes) do
+      if (fn[5] == 0 or fn[5] == myFac) and fn[2] == n.cont then
+        local d = math.sqrt((fn[3] - n.x) ^ 2 + (fn[4] - n.y) ^ 2)
+        if d < 250 and (not bd or d < bd) then best, bd = id, d end
+      end
+    end
+  end
+  -- a flight master you stood at, far from where the network has it: the coordinates disagree
+  if best and n.exact and bd and bd > 400 then netBad = true; return nil end
+  netId[n.name] = best or false
+  return best
+end
+QR.FlightNodeFor = NodeFor
+
+-- Yards flown from one flight master to another through the ones you know, or nil (no way).
+local routeCache, routeKnown = {}, nil
+local function NetworkYards(fromId, toId, known)
+  local A = Adjacency()
+  if not A then return nil end
+  local key = fromId .. ">" .. toId
+  if routeCache[key] ~= nil then return routeCache[key] or nil end
+  local dist, done = { [fromId] = 0 }, {}
+  while true do
+    local u, du
+    for n, d in pairs(dist) do if not done[n] and (not du or d < du) then u, du = n, d end end
+    if not u then break end
+    if u == toId then break end
+    done[u] = true
+    for _, e in ipairs(A[u] or {}) do
+      local v, w = e[1], e[2]
+      if known[v] and not done[v] and (not dist[v] or du + w < dist[v]) then dist[v] = du + w end
+    end
+  end
+  routeCache[key] = dist[toId] or false
+  return dist[toId]
+end
+
+local knownCount = -1
+local function KnownIds(taxi)
+  local known = {}
+  for _, n in ipairs(taxi or QR.KnownTaxi()) do
+    local id = NodeFor(n)
+    if id then known[id] = true end
+  end
+  return known
+end
+
 function FlightTime(a, b)
+  local ia, ib = NodeFor(a), NodeFor(b)
+  if ia and ib then
+    local taxi = QR.KnownTaxi()
+    if #taxi ~= knownCount then knownCount = #taxi; routeCache = {}; routeKnown = KnownIds(taxi) end
+    local yards = NetworkYards(ia, ib, routeKnown)
+    if not yards then return nil end -- the flight masters you know don't connect these
+    return yards / QR.travel.flightSpeed + QR.travel.flightOverhead
+  end
   local d = QR.StraightDist(a, b) or 0 -- flights go over city walls
   return d * QR.travel.flightDetour / QR.travel.flightSpeed + QR.travel.flightOverhead
 end
+QR.FlightTime = function(a, b) return FlightTime(a, b) end
 
 function QR.FormatTime(sec)
   sec = sec or 0

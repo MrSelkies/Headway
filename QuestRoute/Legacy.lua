@@ -144,10 +144,14 @@ local function Seen()
   return QuestRouteDB.subzoneSeen
 end
 
--- zx, zy (0-100 on the zone map) and whether it was learned in game.
+-- zx, zy (0-100 on the zone map) and whether it's exact. In order: where you walked in yourself;
+-- OpenMap's spot from the game's own data (MapData.lua: the middle of the ground that reveals it);
+-- Wayfaring's community positions (LegacyData.lua).
 function QR.SubzonePos(zoneLow, subLow)
   local l = Seen()[zoneLow] and Seen()[zoneLow][subLow]
   if l then return l.x, l.y, true end
+  local o = QR.exploreSpots and QR.exploreSpots[zoneLow] and QR.exploreSpots[zoneLow][subLow]
+  if o then return o[1], o[2], true, o[3] end
   local p = QR.subzonePositions and QR.subzonePositions[zoneLow] and QR.subzonePositions[zoneLow][subLow]
   if p then return p[1], p[2], false end
   return nil

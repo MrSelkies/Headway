@@ -12,6 +12,7 @@
 Core.lua
 Options.lua
 XP.lua
+MapData.lua
 Travel.lua
 Gear.lua
 Services.lua
