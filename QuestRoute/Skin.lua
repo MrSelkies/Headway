@@ -378,7 +378,7 @@ function QR.LayoutRows(view, rows, width, opts)
   local parent = view.parent
   local n, nc, y = 0, 0, 0
   view.placed, view.cardInfo = {}, {}
-  view.hearthRow = nil
+  view.secureRows = {}
   local card, cardTop, cardKey, inCard = nil, 0, nil, false
   local stopsInCard = 0
 
@@ -640,7 +640,7 @@ function QR.LayoutRows(view, rows, width, opts)
       row.text:SetWidth(math.max(40, cw - tx - pinW - 4))
       row.text:SetText(Strip(r.text))
       row.onClick, row.tip = r.onClick, r.tip
-      if r.hearthButton then view.hearthRow = row end
+      if r.secure then view.secureRows[r.secure] = row; row.secureInfo = r.secureInfo end
       Place(row, cx, cw, TextHeight(row.text, 11) + 5)
 
     elseif kind == "xp" then
@@ -650,7 +650,7 @@ function QR.LayoutRows(view, rows, width, opts)
       row.text:SetPoint("TOPLEFT", 2, -2)
       row.text:SetWidth(cw * 0.6)
       row.text:SetText("Level " .. (r.level or "?") .. (r.class and ("  |cff9a9484" .. r.class .. "|r") or ""))
-      row.onClick, row.tip = r.onClick, r.tip
+      if r.secure then view.secureRows[r.secure] = row end
       row.right:SetFontObject(_G[F.meta] or GameFontDisableSmall)
       row.right:SetPoint("TOPRIGHT", -2, -4)
       row.right:SetWidth(cw * 0.45)

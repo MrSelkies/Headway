@@ -289,74 +289,88 @@ end
 -- Clickable lines at the top of the main window: quest log, character window, hearth.
 ------------------------------------------------------------------------------------------
 
-function QR.OpenQuestLog()
-  if ToggleQuestLog then pcall(ToggleQuestLog)
-  elseif QuestLogFrame then if QuestLogFrame:IsShown() then HideUIPanel(QuestLogFrame) else ShowUIPanel(QuestLogFrame) end end
-end
-
-function QR.OpenCharacter()
-  if InCombatLockdown and InCombatLockdown() then Say("the character window can't be opened from here in combat (press C).") return end
-  if ToggleCharacter then pcall(ToggleCharacter, "PaperDollFrame") end
-end
-
--- The Hearth line: a secure game button (like an action bar button) laid over it, so your click
--- uses your Hearthstone. Secure frames can't be moved in combat, so it steps aside when combat
--- starts and comes back after (a Hearthstone can't be used in combat anyway).
+-- These lines open game windows and use your Hearthstone, so each gets a secure game button laid
+-- over it (the same kind as an action bar or micro menu button). Your click goes straight to the
+-- game's own code: Headway's code never opens these windows itself, which would "taint" them
+-- (the character window then can't read your health, for one), and never uses an item itself.
+-- Secure frames can't be moved during combat, so they step aside when combat starts and come
+-- back after.
 local HEARTHSTONE = 6948
-local hearthBtn
-local function HearthButton()
-  if hearthBtn or not CreateFrame then return hearthBtn end
-  local ok, b = pcall(CreateFrame, "Button", "QuestRouteHearthButton", UIParent, "SecureActionButtonTemplate")
+local SECURE = {
+  hearth = { attrs = { type = "item", item = "item:" .. HEARTHSTONE }, tip = function(info)
+    info = info or {}
+    return "Hearthstone" .. (info.bind and (": " .. info.bind) or ""),
+      info.ready and "Click: use your Hearthstone" or ("On cooldown" .. (info.remaining and (": " .. QR.FormatTime(info.remaining)) or ""))
+  end },
+  character = { attrs = { type = "click", clickbutton = "CharacterMicroButton" },
+    tip = function() return "Character", "Click: open your character window" end },
+  questlog = { attrs = { type = "click", clickbutton = "QuestLogMicroButton" },
+    tip = function() return "Quest log", "Click: open your quest log" end },
+}
+local secureBtns = {}
+
+local function SecureButton(key)
+  if secureBtns[key] then return secureBtns[key] end
+  local def = SECURE[key]
+  if not (def and CreateFrame) then return nil end
+  local a = def.attrs
+  if a.clickbutton and not rawget(_G, a.clickbutton) then return nil end -- no such button in this client
+  local ok, b = pcall(CreateFrame, "Button", "QuestRouteSecure_" .. key, UIParent, "SecureActionButtonTemplate")
   if not ok or not b then return nil end
   b:RegisterForClicks("AnyUp", "AnyDown")
-  b:SetAttribute("type", "item")
-  b:SetAttribute("item", "item:" .. HEARTHSTONE)
+  for k, v in pairs(a) do
+    if k == "clickbutton" then b:SetAttribute(k, rawget(_G, v)) else b:SetAttribute(k, v) end
+  end
   b:Hide()
   b:SetScript("OnEnter", function(self)
     if self.row and self.row.hl then self.row.hl:Show() end
-    local info = self.info or {}
+    local t1, t2 = def.tip(self.info)
     GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
-    GameTooltip:AddLine("Hearthstone" .. (info.bind and (": " .. info.bind) or ""))
-    if info.ready then GameTooltip:AddLine("Click: use your Hearthstone", 0.8, 0.8, 0.8)
-    else GameTooltip:AddLine("On cooldown" .. (info.remaining and (": " .. QR.FormatTime(info.remaining)) or ""), 0.8, 0.8, 0.8) end
+    GameTooltip:AddLine(t1)
+    if t2 then GameTooltip:AddLine(t2, 0.8, 0.8, 0.8) end
     GameTooltip:Show()
   end)
   b:SetScript("OnLeave", function(self)
     if self.row and self.row.hl then self.row.hl:Hide() end
     GameTooltip:Hide()
   end)
-  hearthBtn = b
+  secureBtns[key] = b
   return b
 end
 
-function QR.UpdateHearthButton()
-  if InCombatLockdown and InCombatLockdown() then return end
-  local row = mainRows.hearthRow
-  local show = row and row:IsShown() and main and main:IsShown() and mainScroll
-  if show then
-    -- only while the line is inside the scrolled area, not scrolled out of view
-    local top, bottom = row:GetTop(), row:GetBottom()
-    local sTop, sBottom = mainScroll:GetTop(), mainScroll:GetBottom()
-    show = top and bottom and sTop and sBottom and top <= sTop + 1 and bottom >= sBottom - 1
-  end
-  local b = (show or hearthBtn) and HearthButton()
-  if not b then return end
-  if show then
-    b:ClearAllPoints()
-    b:SetAllPoints(row)
-    b:SetFrameStrata(main:GetFrameStrata() or "MEDIUM")
-    b:SetFrameLevel((row:GetFrameLevel() or 1) + 5)
-    b.row = row
-    for _, r in ipairs(QR.last and QR.last.rows or {}) do if r.hearthButton then b.info = r.hearthInfo break end end
-    b:Show()
-  else
-    b:Hide()
-  end
+local function InView(row)
+  if not (row and row:IsShown() and main and main:IsShown() and mainScroll) then return false end
+  local top, bottom = row:GetTop(), row:GetBottom()
+  local sTop, sBottom = mainScroll:GetTop(), mainScroll:GetBottom()
+  return (top and bottom and sTop and sBottom and top <= sTop + 1 and bottom >= sBottom - 1) and true or false
 end
 
+function QR.UpdateSecureButtons()
+  if InCombatLockdown and InCombatLockdown() then return end
+  local rowsBy = mainRows.secureRows or {}
+  for key in pairs(SECURE) do
+    local row = rowsBy[key]
+    local show = InView(row)
+    local b = (show or secureBtns[key]) and SecureButton(key)
+    if b then
+      if show then
+        b:ClearAllPoints()
+        b:SetAllPoints(row)
+        b:SetFrameStrata(main:GetFrameStrata() or "MEDIUM")
+        b:SetFrameLevel((row:GetFrameLevel() or 1) + 5)
+        b.row, b.info = row, row.secureInfo
+        b:Show()
+      else
+        b:Hide()
+      end
+    end
+  end
+end
+QR.UpdateHearthButton = QR.UpdateSecureButtons
+
 local function SoonUpdateHearth()
-  if C_Timer and C_Timer.After then C_Timer.After(0, function() pcall(QR.UpdateHearthButton) end)
-  else pcall(QR.UpdateHearthButton) end
+  if C_Timer and C_Timer.After then C_Timer.After(0, function() pcall(QR.UpdateSecureButtons) end)
+  else pcall(QR.UpdateSecureButtons) end
 end
 QR.SoonUpdateHearth = SoonUpdateHearth
 
@@ -365,7 +379,7 @@ hearthEv:RegisterEvent("PLAYER_REGEN_DISABLED")
 hearthEv:RegisterEvent("PLAYER_REGEN_ENABLED")
 hearthEv:SetScript("OnEvent", function(_, event)
   if event == "PLAYER_REGEN_DISABLED" then
-    if hearthBtn then hearthBtn:Hide() end -- before combat lockdown starts
+    for _, b in pairs(secureBtns) do b:Hide() end -- before combat lockdown starts
   else
     SoonUpdateHearth()
   end
