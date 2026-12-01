@@ -75,8 +75,8 @@ function QR.ArrowTarget()
     -- Killing or collecting over a wide area: lead to the nearest of the mobs or objects you
     -- still need, not to the middle of the stop (which can be behind you, or where nothing is).
     local p = QR.PlayerPosition and QR.PlayerPosition()
-    local w = QR.NearestWorkPoint and QR.NearestWorkPoint(s, p)
-    if w then return { cont = w.cont, x = w.x, y = w.y, label = name } end
+    local w, _, wq = QR.NearestWorkPoint and QR.NearestWorkPoint(s, p)
+    if w then return { cont = w.cont, x = w.x, y = w.y, label = (wq and wq.title) or name } end
     return { cont = s.cont, x = s.x, y = s.y, label = name }
   end
   return nil

@@ -14,6 +14,7 @@ local tinsert, tremove, tsort = table.insert, table.remove, table.sort
 
 QR.config = {
   clusterRadius = 350,     -- yards: quests whose spots are this close share one stop
+  mixRadius = 80,          -- yards: ...but a quest giver and field work (kill, collect) only this close
   spotRadius = 300,        -- yards: spawns this close to the nearest one form "the spot"
   baseDistance = 300,      -- yards added to every leg, so value matters as well as distance
   continentPenalty = 8000, -- yard-equivalent cost of changing continent
@@ -808,22 +809,22 @@ function QR.ClearFinisherCache() finCache = {} end
 -- The spot for a quest: the spawn nearest to `from`, averaged with its close neighbours.
 -- Without a position, the densest group of spawns is used instead.
 -- The nearest place to `p` where the stop's unfinished quest work happens (its mobs, its objects).
--- nil when the stop has no such spread-out objectives. Returns the point and its distance.
+-- nil when the stop has no such spread-out objectives. Returns the point, its distance and the quest.
 function QR.NearestWorkPoint(s, p)
   if not (s and p and p.x) then return nil end
-  local best, bd
+  local best, bd, bq
   for _, it in ipairs(s.items or {}) do
     if it.area and it.q and not it.q.complete then
       for _, a in ipairs(it.area) do
         if a.cont == p.cont then
           local dx, dy = a.x - p.x, a.y - p.y
           local d = dx * dx + dy * dy
-          if not bd or d < bd then best, bd = a, d end
+          if not bd or d < bd then best, bd, bq = a, d, it.q end
         end
       end
     end
   end
-  if best then return best, math.sqrt(bd) end
+  if best then return best, math.sqrt(bd), bq end
   return nil
 end
 
@@ -1085,13 +1086,25 @@ function QR.BuildRoute(st)
 
   tsort(items, function(a, b) return a.value > b.value end)
 
+  -- Quests whose spots are close share a stop. Quest-giver visits (turn-ins, pick-ups) and quest
+  -- work out in the field (kill, collect) only share one when they're right next to each other:
+  -- otherwise a town's turn-ins get averaged in with field work, the stop lands in between, and
+  -- turn-ins that belong at the end of the trip get pulled to the front.
   local R = QR.config.clusterRadius
+  local mixR = QR.config.mixRadius or 80
+  local function Kind(it)
+    local b = it.q and it.q.bucket
+    return (b == "turnin" or b == "pickup") and "npc" or "field"
+  end
   local stops = {}
   for _, it in ipairs(items) do
     local placed = false
+    local kind = Kind(it)
     for _, s in ipairs(stops) do
       local d = Dist(s, it.spot)
-      if s.cont == it.spot.cont and d and d <= R then
+      local same = s.kinds[kind] and not s.kinds[kind == "npc" and "field" or "npc"]
+      if s.cont == it.spot.cont and d and d <= (same and R or mixR) then
+        s.kinds[kind] = true
         tinsert(s.items, it)
         s.value = s.value + it.value
         s.x = (s.x * s.n + it.spot.x) / (s.n + 1)
@@ -1104,7 +1117,7 @@ function QR.BuildRoute(st)
     if not placed then
       stops[#stops + 1] = {
         cont = it.spot.cont, x = it.spot.x, y = it.spot.y, n = 1, items = { it }, value = it.value,
-        uiMap = it.spot.uiMap, zx = it.spot.zx, zy = it.spot.zy,
+        uiMap = it.spot.uiMap, zx = it.spot.zx, zy = it.spot.zy, kinds = { [kind] = true },
       }
     end
   end
