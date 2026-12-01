@@ -48,6 +48,8 @@ local function RewardLine(q)
   if rw.gs then
     local what = QR.GSDescribe(rw.pct, rw.slot)
     if rw.later then what = what .. ", usable at level " .. rw.later end
+    local skill = QR.MissingSkill and QR.MissingSkill(rw.link or rw.item)
+    if skill then what = what .. ", needs " .. skill .. " training" end
     return "      " .. C(GREEN, "Reward: ") .. rw.name .. C(GREY, "  (" .. what .. ", by GearScout)")
   end
   local what = rw.state == "empty" and "fills your empty " .. rw.slot .. " slot"
@@ -265,8 +267,13 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
 
   -- Things to act on now go first. Dungeons aren't among them: a good dungeon is an option
   -- (it needs a group), shown in its own card further down, not a reason to drop the route.
-  local bagUps = QR.GSBagUpgrades and QR.GSBagUpgrades() or {}
+  local allBag = QR.GSBagUpgrades and QR.GSBagUpgrades() or {}
+  local bagUps, bagLater = {}, {}
+  for _, b in ipairs(allBag) do
+    if b.needs then bagLater[#bagLater + 1] = b else bagUps[#bagUps + 1] = b end
+  end
   verdict.bagUpgrades = bagUps
+  verdict.bagLater = bagLater
   if verdict.level == "high" or #bagUps > 0 then
     local n = (verdict.level == "high" and 1 or 0) + #bagUps
     CardOpen(rows, "priority", "High priority", C(ORANGE, "HIGH PRIORITY"), n .. (n == 1 and " thing" or " things") .. " to act on", "warn")
@@ -277,7 +284,7 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     for _, b in ipairs(bagUps) do
       local how = QR.GSDescribe(b.pct, b.slot)
       rows[#rows + 1] = { text = "   " .. C(GOLD, "Equip from your bags: ") .. b.name .. C(GREY, "  (" .. how .. ", by GearScout)"),
-        kind = "item", icon = "gear" }
+        kind = "item", icon = "gear", item = b.link or (b.item and ("item:" .. b.item)) or nil }
     end
     CardClose(rows)
   end
@@ -544,6 +551,13 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     local okR, role = pcall(QR.GS().GetRole)
     if not okR then role = nil end
     add("   " .. C(GREY, "Quest rewards and dungeon gear are scored by GearScout" .. (role and (" for your " .. role .. " stats") or "") .. "."))
+  end
+  for _, b in ipairs(verdict.bagLater or {}) do
+    local need = b.needs:find("^level ") and ("usable at " .. b.needs) or ("needs " .. b.needs .. ": train it at a weapon master")
+    if b.needs == "Mail" or b.needs == "Plate Mail" then need = "needs " .. b.needs .. ": learned at level 40"
+    elseif b.needs == "Shield" then need = "needs Shield: learn it from your class trainer" end
+    rows[#rows + 1] = { kind = "note", icon = "gear", text = "   " .. C(GOLD, "In your bags: ") .. b.name ..
+      C(GREY, "  (" .. QR.GSDescribe(b.pct, b.slot) .. ", " .. need .. ")"), item = b.link or (b.item and ("item:" .. b.item)) or nil }
   end
   if not (QR.GS and QR.GS()) and QR.GSInstalled and QR.GSInstalled() and QR.Opt("useGearScout") ~= false then
     add("   " .. C(GREY, "GearScout is still scanning; its scores will show here shortly."))

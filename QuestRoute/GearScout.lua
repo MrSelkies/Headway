@@ -136,13 +136,45 @@ function QR.RewardValue(rw)
   return math.min(QR.gsRules.rewardMax, QR.gsRules.rewardBase + pct * QR.gsRules.rewardPerPct)
 end
 
--- Upgrades sitting in your bags.
+-- The weapon or armor skill an item needs that you haven't learned yet ("Two-Handed Axes"), or nil.
+-- Read from your own skill list, so it knows exactly what you've trained.
+local ARMOR_SKILL = { Plate = "Plate Mail", Shields = "Shield" }
+function QR.MissingSkill(item)
+  if not item then return nil end
+  local info = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+  local sub = GetItemSubClassInfo
+  if not (info and sub and GetNumSkillLines and GetSkillLineInfo) then return nil end
+  local ok, _, _, _, _, _, classID, subID = pcall(info, item)
+  if not ok or not (classID == 2 or classID == 4) or not subID then return nil end
+  if classID == 4 and subID == 0 then return nil end -- jewelry, cloaks, trinkets
+  local okN, need = pcall(sub, classID, subID)
+  if not okN or not need or need == "" then return nil end
+  if classID == 4 then need = ARMOR_SKILL[need] or need end
+  if classID == 2 and (need == "Miscellaneous" or need == "Fishing Poles") then return nil end
+  local known, any = {}, false
+  for i = 1, GetNumSkillLines() do
+    local name, header = GetSkillLineInfo(i)
+    if name and not header then known[name] = true; any = true end
+  end
+  if not any or known[need] then return nil end
+  return need
+end
+
+-- Upgrades sitting in your bags. Ones you can't wear yet (a weapon skill to train, a level to
+-- reach) come back with `needs` set, so they're shown as a note, not "equip now".
 function QR.GSBagUpgrades()
   local d = Data()
   if not d then return {} end
   local out = {}
+  local level = UnitLevel and UnitLevel("player") or 0
   for _, u in ipairs(d.bags) do
-    out[#out + 1] = { name = ItemName(u), link = u.link, slot = QR.GSSlotName(u.slot), pct = u.pct }
+    local item = u.link or u.itemID
+    local needs = QR.MissingSkill(item)
+    if not needs and GetItemInfo and item then
+      local okI, _, _, _, _, minLevel = pcall(GetItemInfo, item)
+      if okI and minLevel and minLevel > level then needs = "level " .. minLevel end
+    end
+    out[#out + 1] = { name = ItemName(u), link = u.link, item = u.itemID, slot = QR.GSSlotName(u.slot), pct = u.pct, needs = needs }
   end
   return out
 end
