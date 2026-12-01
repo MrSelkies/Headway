@@ -361,7 +361,7 @@ function QR.UpdateSecureButtons()
         b.row, b.info = row, row.secureInfo
         b:Show()
       else
-        b:Hide()
+        b:Hide(); b:ClearAllPoints(); b.row = nil
       end
     end
   end
@@ -379,7 +379,9 @@ hearthEv:RegisterEvent("PLAYER_REGEN_DISABLED")
 hearthEv:RegisterEvent("PLAYER_REGEN_ENABLED")
 hearthEv:SetScript("OnEvent", function(_, event)
   if event == "PLAYER_REGEN_DISABLED" then
-    for _, b in pairs(secureBtns) do b:Hide() end -- before combat lockdown starts
+    -- Before combat lockdown starts: hide them and let go of the rows. A secure button anchored to
+    -- a row (even hidden) locks that row in combat, and the window couldn't lay itself out.
+    for _, b in pairs(secureBtns) do b:Hide(); b:ClearAllPoints(); b.row = nil end
   else
     SoonUpdateHearth()
   end
