@@ -454,7 +454,7 @@ function QR.ShowDungeonPicker(result)
     local why = {}
     for k, reason in ipairs(d.reasons or {}) do
       if k > 3 then break end
-      why[#why + 1] = reason
+      why[#why + 1] = (reason:gsub("^%l", string.upper)) -- each reason starts its own sentence here
     end
     c.desc:SetText(r[2] .. "." .. (#why > 0 and ("  " .. table.concat(why, ". ") .. ".") or ""))
     c.stats:SetText(RatingColor(d.level) .. r[1] .. "|r")

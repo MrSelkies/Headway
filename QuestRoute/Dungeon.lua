@@ -315,7 +315,7 @@ function QR.DungeonAnalysis(st, gearVerdict)
           if a.notYet then later = later + 1 elseif a.color ~= "red" then ready = ready + 1 end
         end
         if ready > 0 then
-          r.reasons[#r.reasons + 1] = ready .. " more you can pick up first" .. (later > 0 and (" (" .. later .. " more at the next level)") or "")
+          r.reasons[#r.reasons + 1] = ready .. " quest" .. (ready == 1 and "" or "s") .. " you can pick up" .. (later > 0 and (" (" .. later .. " more at the next level)") or "")
         end
         if grayNow > 0 then
           r.reasons[#r.reasons + 1] = grayNow .. " of your quests for it " .. (grayNow == 1 and "is" or "are") .. " already gray (little XP)"
