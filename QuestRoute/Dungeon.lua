@@ -281,7 +281,7 @@ function QR.DungeonAnalysis(st, gearVerdict)
             if r.level == "low" then r.level = "medium" elseif r.level == "medium" then r.level = "high" end
           end
           if r.level == "high" then
-            r.advice = "Worth forming a group now."
+            r.advice = "A good option if you can get a group: plenty here for you. Questing on is fine too."
           elseif r.level == "medium" then
             r.advice = "Join a group if one is going (guild or group finder), but don't spend long waiting."
           elseif value < 0.5 and #logQuests == 0 then

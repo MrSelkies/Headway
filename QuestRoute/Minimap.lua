@@ -125,9 +125,6 @@ local function FillTooltip(tooltip)
   -- anything urgent
   local pri = {}
   if last and last.verdict and last.verdict.level == "high" then pri[#pri + 1] = "Gear first" end
-  for _, d in ipairs(last and last.dungeons or {}) do
-    if d.level == "high" then pri[#pri + 1] = d.name .. ": worth a group" end
-  end
   for _, b in ipairs(QR.GSBagUpgrades and QR.GSBagUpgrades() or {}) do pri[#pri + 1] = "Equip " .. b.name end
   local talentText = QR.TalentReminder and QR.TalentReminder()
   if talentText then pri[#pri + 1] = talentText end

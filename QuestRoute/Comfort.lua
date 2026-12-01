@@ -254,21 +254,16 @@ function QR.CheckInLines(result)
   local pri = {}
   local v = result.verdict
   if v and v.level == "high" then pri[#pri + 1] = "Gear: " .. (v.advice or "upgrade your gear") end
-  for _, d in ipairs(result.dungeons or {}) do
-    if d.level == "high" then
-      pri[#pri + 1] = d.name .. " (" .. d.minL .. "-" .. d.maxL .. "): " .. (d.advice or "worth forming a group")
-    end
-  end
   for _, b in ipairs(QR.GSBagUpgrades and QR.GSBagUpgrades() or {}) do
     pri[#pri + 1] = "Equip " .. b.name .. " from your bags (" .. (QR.GSDescribe and QR.GSDescribe(b.pct, b.slot) or b.slot) .. ")"
   end
   for _, p in ipairs(pri) do lines[#lines + 1] = "|cffff9b30Priority|r  " .. p end
 
-  -- Dungeons you could do at your level (the high ones are already under Priority)
-  local WORD = { high = "worth a group", medium = "join if one's going", low = "if a group invites you" }
+  -- Dungeons you could do at your level: options, not priorities
+  local WORD = { high = "good with a group", medium = "join if one's going", low = "if a group invites you" }
   local dl = {}
   for _, d in ipairs(result.dungeons or {}) do
-    local worth = d.level == "medium" or (d.level == "low" and ((d.log and #d.log > 0) or d.gear))
+    local worth = d.level == "high" or d.level == "medium" or (d.level == "low" and ((d.log and #d.log > 0) or d.gear))
     if worth and #dl < 3 then dl[#dl + 1] = d.name .. GREYC .. " (" .. WORD[d.level] .. ")|r" end
   end
   if #dl > 0 then lines[#lines + 1] = Line("Dungeons", table.concat(dl, ", ")) end

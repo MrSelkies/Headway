@@ -247,15 +247,12 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
       C(GREY, ". It picks up where you left off when you're back outside.") }
   end
 
-  -- Anything rated HIGH goes first, so it's the first thing you see.
-  local highDungeons = {}
-  for _, d in ipairs(dungeons or {}) do
-    if d.level == "high" then highDungeons[#highDungeons + 1] = d end
-  end
+  -- Things to act on now go first. Dungeons aren't among them: a good dungeon is an option
+  -- (it needs a group), shown in its own card further down, not a reason to drop the route.
   local bagUps = QR.GSBagUpgrades and QR.GSBagUpgrades() or {}
   verdict.bagUpgrades = bagUps
-  if verdict.level == "high" or #highDungeons > 0 or #bagUps > 0 then
-    local n = (verdict.level == "high" and 1 or 0) + #highDungeons + #bagUps
+  if verdict.level == "high" or #bagUps > 0 then
+    local n = (verdict.level == "high" and 1 or 0) + #bagUps
     CardOpen(rows, "priority", "High priority", C(ORANGE, "HIGH PRIORITY"), n .. (n == 1 and " thing" or " things") .. " to act on", "warn")
     if verdict.level == "high" then
       rows[#rows + 1] = { text = "   " .. C(GOLD, "Gear: ") .. (verdict.advice or "") .. C(GREY, "  (details in GEAR below)"),
@@ -265,10 +262,6 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
       local how = QR.GSDescribe(b.pct, b.slot)
       rows[#rows + 1] = { text = "   " .. C(GOLD, "Equip from your bags: ") .. b.name .. C(GREY, "  (" .. how .. ", by GearScout)"),
         kind = "item", icon = "gear" }
-    end
-    for _, d in ipairs(highDungeons) do
-      rows[#rows + 1] = { text = string.format("   %s%s (%d-%d): %s", C(GOLD, "Dungeon: "), d.name, d.minL, d.maxL, d.advice or ""),
-        pin = d.entrance, kind = "item", icon = "dungeon" }
     end
     CardClose(rows)
   end
@@ -485,7 +478,7 @@ end
 
 
 local DUNGEON_WORD = {
-  high = "HIGH", medium = "MEDIUM", low = "LOW", wait = "TOO LOW", outgrown = "OUTGROWN",
+  high = "GOOD", medium = "MAYBE", low = "IF INVITED", wait = "TOO LOW", outgrown = "OUTGROWN",
 }
 local function DUNGEON_COLOR(level)
   return ({ high = GREEN, medium = MID, low = GREY, wait = GREY, outgrown = GREY })[level] or GREY
@@ -518,7 +511,7 @@ function QR.RenderDungeons(rows, st, r, dungeons, indexReady)
       local d = dungeons[i]
       parts[#parts + 1] = (d.name:gsub("^The ", "")) .. " " .. (DUNGEON_WORD[d.level] or "?"):lower()
     end
-    CardOpen(rows, "dungeons", "Dungeons", C(GOLD, "DUNGEONS") .. "  " .. C(GREY, "is it worth a group? (Forever dungeons give most of their XP through quests)"),
+    CardOpen(rows, "dungeons", "Dungeons", C(GOLD, "DUNGEONS") .. "  " .. C(GREY, "options if you can get a group (Forever dungeons give most of their XP through quests)"),
       #parts > 0 and table.concat(parts, " - ") or "checking...")
   end
   if not indexReady then
@@ -526,7 +519,7 @@ function QR.RenderDungeons(rows, st, r, dungeons, indexReady)
   end
   for _, d in ipairs(dungeons) do
     local word = C(DUNGEON_COLOR(d.level), DUNGEON_WORD[d.level] or "?")
-    rows[#rows + 1] = { text = string.format("%s (%d-%d)  priority: %s", d.name, d.minL, d.maxL, word), pin = d.entrance,
+    rows[#rows + 1] = { text = string.format("%s (%d-%d)  %s", d.name, d.minL, d.maxL, word), pin = d.entrance,
       kind = "stop", title = string.format("%s (%d-%d)", d.name, d.minL, d.maxL), right = word, icon = "dungeon" }
     add("   " .. (d.advice or ""))
     for _, reason in ipairs(d.reasons) do add("   - " .. reason) end
@@ -631,7 +624,7 @@ function QR.RenderCompact(st, r, tinfo, verdict, dungeons)
   end
   local top = dungeons and dungeons[1]
   if top and top.level == "high" then
-    rows[#rows + 1] = { kind = "note", icon = "dungeon", text = C(GOLD, "Dungeon: ") .. top.name .. " - " .. C(GREEN, "worth forming a group"), pin = top.entrance }
+    rows[#rows + 1] = { kind = "note", icon = "dungeon", text = C(GREY, "Option: ") .. top.name .. C(GREY, " with a group"), pin = top.entrance }
   end
   return rows
 end
