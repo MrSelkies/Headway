@@ -12,6 +12,9 @@ QR.pickupRules = {
   nearRoute = 200,    -- yards
   -- With nothing left to do nearby, givers this far away lead you on to the next area.
   nextArea = 1500,    -- yards
+  -- A quest whose work is this close to work you're already heading out to do is picked up first,
+  -- from a giver as far as nextArea, so you don't come back to find it and have to go out again.
+  workNear = 300,     -- yards
   valueFactor = 0.5,  -- a pick-up is worth this share of the quest's XP value now
 }
 
@@ -110,6 +113,33 @@ function QR.PickupCandidates(st, items)
     if it.spot and (not from or it.spot.cont == from.cont) then busy = true break end
   end
   local playerRange = busy and rules.nearPlayer or rules.nextArea
+  -- the quest work out in the field you're heading to (kill, collect), to match new quests against
+  local field = {}
+  for _, it in ipairs(items or {}) do
+    if it.q and it.q.bucket == "active" and it.spot then field[#field + 1] = it end
+  end
+  local function WorkHere(qid)
+    if #field == 0 or not QR.QuestPoints then return nil end
+    local ok, pts = pcall(QR.QuestPoints, { id = qid, complete = false, objectives = {} })
+    if not ok or not pts then return nil end
+    local with = {}
+    for _, it in ipairs(field) do
+      local hit = false
+      for _, p in ipairs(pts) do
+        if p.x then
+          local d = QR.Dist(p, it.spot)
+          if d and d <= rules.workNear then hit = true break end
+          for _, a in ipairs(it.area or {}) do
+            local da = QR.Dist(p, a)
+            if da and da <= rules.workNear then hit = true break end
+          end
+          if hit then break end
+        end
+      end
+      if hit then with[#with + 1] = it end
+    end
+    return #with > 0 and with or nil
+  end
   local skipPvP = QR.Opt("skipPvP")
   for qid in pairs(set) do
     if not inLog[qid] and not (skipPvP and QR.IsPvPQuest(qid)) and (not QR.QuestForMe or QR.QuestForMe(qid)) then
@@ -138,6 +168,12 @@ function QR.PickupCandidates(st, items)
                 if d and d <= rules.nearRoute then near = true break end
               end
             end
+            -- its work is out where you're already going: pick it up before you head out
+            local workWith
+            if not near and busy and bd and bd <= rules.nextArea then
+              workWith = WorkHere(qid)
+              if workWith then near = true end
+            end
             if near then
               local q = {
                 id = qid, title = QR.dbGet("Quest", qid, "name") or ("Quest " .. qid), level = qLevel,
@@ -145,7 +181,7 @@ function QR.PickupCandidates(st, items)
               }
               out[#out + 1] = {
                 q = q, spot = { cont = best.cont, x = best.x, y = best.y, uiMap = best.uiMap, zx = best.zx, zy = best.zy },
-                dist = bd or 0,
+                dist = bd or 0, before = workWith, -- before: field work this pick-up must come ahead of
               }
             end
           end

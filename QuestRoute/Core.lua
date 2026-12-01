@@ -1041,7 +1041,8 @@ function QR.BuildRoute(st)
           cq.optional[#cq.optional + 1] = { q = cnd.q, what = what, id = cnd.q.id }
         else
           if tier == "optional" then cq.optional[#cq.optional + 1] = { q = cnd.q, what = what, id = cnd.q.id, added = true } end
-          cnd.rank = cnd.value / ((cnd.dist or 0) + QR.config.baseDistance)
+          -- a pick-up whose work is where you're going anyway costs only the trip to its giver
+          cnd.rank = cnd.value / ((cnd.before and 0 or (cnd.dist or 0)) + QR.config.baseDistance)
           rest[#rest + 1] = cnd
         end
       end
@@ -1293,6 +1294,15 @@ function QR.OrderStops(stops, start)
         after[s] = after[s] or {}
         after[s][ps] = true
         anyDeps = true
+      end
+      -- a pick-up whose work is at another stop comes first, so you have it when you get there
+      for _, w in ipairs(it.before or {}) do
+        local ws = stopOf[w]
+        if ws and ws ~= s then
+          after[ws] = after[ws] or {}
+          after[ws][s] = true
+          anyDeps = true
+        end
       end
     end
   end
