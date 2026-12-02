@@ -401,6 +401,8 @@ function QR.TerrainQueueLength() return #queue + (job and 1 or 0) end
 -- bridge, tunnel or lift that isn't terrain (the Great Lift, Thandol Span).
 local function Usable(t, a, b)
   if not t then return false end
+  -- the estimate is a straight line between zones we know no crossings for: the ground knows better
+  if QR.DistIsGuess and QR.DistIsGuess(a, b) then return true end
   local est = QR.Dist(a, b)
   return not (est and t.yards > est * cfg.suspect)
 end

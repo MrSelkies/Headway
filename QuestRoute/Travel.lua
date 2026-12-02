@@ -227,6 +227,11 @@ local FlightTime
 local function BestFlight(taxi, a, b, speed)
   local best
   local A, B = Closest(taxi, a), Closest(taxi, b)
+  -- the walks to and from the flight masters over real ground, where that's worked out
+  if QR.WalkDist then
+    for _, c in ipairs(A) do c.d = QR.WalkDist(a, c.n) or c.d end
+    for _, c in ipairs(B) do c.d = QR.WalkDist(c.n, b) or c.d end
+  end
   for _, fa in ipairs(A) do
     for _, fb in ipairs(B) do
       local ft = fa.n ~= fb.n and FlightTime(fa.n, fb.n)
