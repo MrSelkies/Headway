@@ -12,7 +12,7 @@ QR.defaults = {
   uiScale = 100,           -- size of the Headway windows, percent
   budget = 0,              -- minutes you have (0 = no limit): trims the route to the best XP per minute
   showMapRoute = true,     -- draw the route on the world map
-  showMinimapTrail = true, -- dotted trail on the minimap toward the next stops
+  showMinimapTrail = false, -- dotted trail on the minimap toward the next stops (off unless you turn it on)
   autoAdvance = true,      -- move the pin to the next stop when you reach the pinned one
   partySync = true,        -- share quest progress with party members who also run Headway
   showPickups = true,      -- add nearby quests you can pick up to the route
