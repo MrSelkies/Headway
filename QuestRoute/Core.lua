@@ -483,6 +483,16 @@ local function Dist(a, b)
   return best or LocalDist(a, b)
 end
 QR.Dist = Dist
+
+-- True when Dist(a, b) is only a straight line between two zones because one of them has no
+-- known connections (WoW Forever's own zones, like the Riverglades): it can cut over mountains.
+function QR.DistIsGuess(a, b)
+  if not (a and b and a.x and b.x and a.cont == b.cont) then return false end
+  local za, zb = ZoneOf(a), ZoneOf(b)
+  if not (za and zb) or za == zb then return false end
+  local g = graph or BuildGraph()
+  return not (g.byZone[za] and g.byZone[zb])
+end
 QR.StraightDist = function(a, b)
   if not (a and b and a.x and b.x) then return nil end
   if a.cont ~= b.cont then return QR.config.continentPenalty end

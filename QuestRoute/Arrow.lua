@@ -51,10 +51,38 @@ end
 
 -- What the arrow points at: your pin if you set one, else the first stop on the route.
 -- Walking out of (or into) an enclosed valley: point at its exit first, not over the mountains.
+-- Over real ground: the next turn of the walking route to the target. While the route from
+-- where you are now is still being worked out, the last one to this target is followed.
+local lastGround
+local function GroundVia(p, t)
+  if not QR.GroundRoute then return nil end
+  local res = QR.GroundRoute(p, t)
+  if res then
+    lastGround = { x = t.x, y = t.y, via = res.via }
+  elseif not (lastGround and lastGround.x == t.x and lastGround.y == t.y) then
+    return nil
+  end
+  local via = lastGround.via
+  if #via == 0 then return nil end
+  local best, bi
+  for i, v in ipairs(via) do
+    local d = (v.x - p.x) ^ 2 + (v.y - p.y) ^ 2
+    if not best or d < best then best, bi = d, i end
+  end
+  if res then bi = 1 elseif best < 40 * 40 then bi = bi + 1 end
+  local v = via[bi]
+  if not v then return nil end
+  return { cont = v.cont, x = v.x, y = v.y, label = t.label, via = true, ground = true }
+end
+
 local function ViaExit(t)
   if not (t and t.x and QR.ViaPoints and QR.PlayerPosition) then return t end
   local p = QR.PlayerPosition()
   if not (p and p.x) then return t end
+  if p.cont == t.cont then
+    local g = GroundVia(p, t)
+    if g then return g end
+  end
   local via = QR.ViaPoints(p, t)
   local v = via and via[1]
   if not v then return t end
