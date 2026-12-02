@@ -14,7 +14,8 @@ list, the best way to do them:
 ## Core (must have, must be excellent)
 
 - **What to do next.** A sensible order for your tasks that updates as you play, complete tasks and add new ones.
-- **Getting there.** The arrow and map lines, and the right call between walking, flying and hearthing.
+- **The right way to travel.** The call between walking, flying and hearthing for each leg, since it
+  changes which route is the fastest.
 - **The session types**, easy to switch between:
   - **Questing / leveling:** a route from your quest log and the quests available to you, in three styles:
     - Standard: the most efficient route.
@@ -34,11 +35,11 @@ list, the best way to do them:
 
 ## Nice to have
 
+- **Map lines:** straight lines from stop to stop on the world map, drawn properly with or without OpenMap.
 - **Companion info hub:** the window also serves as an info hub alongside the route.
   - Character info: experience and your projected level after the planned route, hearth location, quest
     log state, bag space with a low-space warning, and equipment durability.
-  - Convenience: clickable lines that open game windows, and extras like pinning the nearest flight master
-    and pointing the arrow at it.
+  - Convenience: clickable lines that open game windows, and extras like pinning the nearest flight master.
 - **Advice:**
   - **Zones:** where to level.
   - **Dungeons:** which level-appropriate dungeons are worth it, based on quests and gear upgrades.
@@ -61,3 +62,17 @@ list, the best way to do them:
   other things that naturally happen along the way, not just a timed slice of the current quest log.
 - **Group questing mode** (adds group quests). Undecided. It might be replaced by a party mode that puts
   everyone on one route. Low priority.
+
+## Not in scope
+
+- **Finding the way.** Headway is a planner, not a guide: no live pathing over terrain and no compass arrow
+  (both tried and removed in 3.4). Other addons solve pathing; Headway doesn't compete with them.
+- **Acting for the player.** Headway only suggests. Anything protected happens through a button the player
+  clicks (see `CLAUDE.md`).
+
+## Dependencies
+
+- **Questie is the only required addon.** The route is built from its quest data.
+- Everything else is optional and Headway works fully without it: OpenMap (flight network, stitched map),
+  GearScout (gear scores), DungeonJournal (dungeon quest chains), TomTom (pins). Any new integration
+  must be optional too.
