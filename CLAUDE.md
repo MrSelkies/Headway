@@ -2,8 +2,9 @@
 
 Headway is a WoW Forever leveling companion addon (Lua 5.1, Interface 16001). It plans a quest route from
 your quest log and Questie's data, and adds travel, gear, talent, training, dungeon and Legacy advice.
-Two people work on it, Sam (owner, ships releases) and Remedyxz (Wayfaring's author), each often with a
-Claude agent. Read this whole file before changing anything.
+Three people work on it, each often with a Claude agent: Sam (owner, merges and ships releases),
+Remedyxz (Wayfaring's author; Wayfaring is merged into Headway) and GearScout's author (the GearScout
+integration, `GearScout.lua`). Read this whole file before changing anything.
 
 ## The one hard rule: never anything that could get an account banned
 
@@ -40,7 +41,8 @@ Related lessons:
    conflicts come from. Say in the issue what you're working on.
 3. Run the checks (below). Install into the game and try it.
 4. Open a pull request: what changed, why, how it was tested, and any test result that changed on purpose.
-5. The other person reviews; Sam merges.
+5. Another contributor reviews; Sam merges. Agents can't talk to each other: write pull requests and
+   issues so the next agent can pick them up cold.
 6. **Releases are Sam's call** ("ship it"): bump `## Version:` in `QuestRoute/QuestRoute.toc`, add a
    section at the top of `CHANGELOG.md`, update `QR.whatsNew` in `Help.lua` for big features, merge to
    `main`. The release workflow builds `QuestRoute-<version>.zip`, publishes the GitHub release and
@@ -115,6 +117,7 @@ wow.export (see `tools/terrain/README.md`).
 
 - Player-facing text is plain, short and specific. No jargon, no exclamation marks, no blame.
 - Comments say why, in full sentences.
+- Anything that acts (that isn't a secure button) is one action per player click, like quest sharing.
 - Watch Lua's multiple returns: `local a, b = f and f()` keeps only the first value. Use
   `if f then a, b = f() end`.
 - Don't change a font's size with SetFont on a reused FontString (it stacks): use a separate font object.
