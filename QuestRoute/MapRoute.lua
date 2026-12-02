@@ -71,6 +71,22 @@ function QR.RouteLegs(maxStops)
   return legs, stops
 end
 
+-- The step numbers are plain bold numbers with a dark outline: they read on any map, with no badge to
+-- crowd the icons. Their own font objects, so a size change never stacks on a reused FontString.
+local numberFont, firstFont
+local function NumberFonts()
+  if numberFont or not CreateFont then return numberFont, firstFont end
+  local face = STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
+  numberFont = CreateFont("QuestRouteStepNumber")
+  numberFont:SetFont(face, 15, "OUTLINE, THICKFONT")
+  firstFont = CreateFont("QuestRouteStepNumberFirst")
+  firstFont:SetFont(face, 19, "OUTLINE, THICKFONT")
+  return numberFont, firstFont
+end
+
+-- Width of a number's text at font size 15, in pixels: numbers that share a spot sit side by side.
+local function NumberWidth(num) return #tostring(num) * 9 + 5 end
+
 -- Each quest is its own numbered step. A stop that holds several quests (they share a spot) gets
 -- one number per quest, fanned out side by side; any other stop gets one. Returns the first
 -- number of each route stop and how many numbers it holds, by the stop's place in the route.
@@ -246,42 +262,44 @@ DrawMapRouteInner = function()
   end
 
   -- Numbered steps, one per quest (and an H where the hearth lands)
-  local size = 22 / scale
+  local nf, ff = NumberFonts()
   local first, count = StepNumbers(QR.last and QR.last.route and QR.last.route.stops)
+  local function Place(m, px, py, label, isFirst, r, g, b)
+    m.ring:Hide(); m.dot:Hide()
+    m:SetSize(14 / scale, 18 / scale)
+    m:ClearAllPoints()
+    m:SetPoint("CENTER", overlay, "TOPLEFT", px, -py)
+    if nf then m.text:SetFontObject(isFirst and ff or nf) end
+    m.text:SetText(label)
+    m.text:SetTextColor(r, g, b)
+    m.text:SetScale(1 / scale)
+  end
   for _, s in ipairs(stops) do
     local x, y = ToMap(mapID, s)
     if x and x >= clipLo and x <= clipHi and y >= clipLo and y <= clipHi then
       local c = count[s.index] or 1
       local f = first[s.index] or s.index
       local items = s.ref and s.ref.items
+      -- numbers of one spot sit side by side, centred on it
+      local total = 0
+      for k = 1, c do total = total + NumberWidth(f + k - 1) end
+      local at = -total / 2
       for k = 1, c do
         local num = f + k - 1
+        local wk = NumberWidth(num)
         local m = GetMark()
-        m:SetSize(size, size)
-        m:ClearAllPoints()
-        m:SetPoint("CENTER", overlay, "TOPLEFT", x * w + (k - (c + 1) / 2) * size * 0.95, -y * h)
-        m.dot:SetSize(size * 0.78, size * 0.78)
-        if num == 1 then m.dot:SetColorTexture(gr, gg, gb, 1) else m.dot:SetColorTexture(0.1, 0.12, 0.18, 0.92) end
-        m.text:SetText(num)
+        Place(m, x * w + (at + wk / 2) / scale, y * h, num, num == 1, num == 1 and gr or 1, num == 1 and gg or 1, num == 1 and gb or 1)
+        at = at + wk
         m.stop, m.index = s.ref, num
         m.only = (c > 1 and items) and items[k] or nil
-        m.text:SetTextColor(num == 1 and 0.05 or gr, num == 1 and 0.05 or gg, num == 1 and 0.05 or gb)
-        m.text:SetScale(1 / scale)
       end
     end
     if s.hearthFrom then
       local hx, hy = ToMap(mapID, s.hearthFrom)
       if hx and hx >= clipLo and hx <= clipHi and hy >= clipLo and hy <= clipHi then
         local m = GetMark()
-        m:SetSize(size, size)
-        m:ClearAllPoints()
-        m:SetPoint("CENTER", overlay, "TOPLEFT", hx * w, -hy * h)
-        m.dot:SetSize(size * 0.78, size * 0.78)
-        m.dot:SetColorTexture(br, bg, bb, 1)
-        m.text:SetText("H")
+        Place(m, hx * w, hy * h, "H", false, br, bg, bb)
         m.stop, m.index, m.only = nil, nil, nil
-        m.text:SetTextColor(0.05, 0.05, 0.05)
-        m.text:SetScale(1 / scale)
       end
     end
   end
@@ -351,11 +369,6 @@ local function GetStopMark(i)
   local m = stopMarks[i]
   if not m then
     m = {}
-    m.edge = trail:CreateTexture(nil, "ARTWORK", nil, 1)
-    m.edge:SetTexture("Interface\\CHARACTERFRAME\\TempPortraitAlphaMask")
-    m.edge:SetVertexColor(0, 0, 0, 0.85)
-    m.disc = trail:CreateTexture(nil, "ARTWORK", nil, 2)
-    m.disc:SetTexture("Interface\\CHARACTERFRAME\\TempPortraitAlphaMask")
     m.text = trail:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     stopMarks[i] = m
   end
@@ -363,7 +376,7 @@ local function GetStopMark(i)
 end
 
 local function HideStopMarks()
-  for _, m in ipairs(stopMarks) do m.edge:Hide(); m.disc:Hide(); m.text:Hide() end
+  for _, m in ipairs(stopMarks) do m.text:Hide() end
 end
 
 local MAX_MINIMAP_NUMBERS = 8
@@ -373,6 +386,7 @@ local function DrawStopNumbers(p, screen, inside, radius, square)
   local list = route and route.stops
   if not list then return end
   local gr, gg, gb = RGB(Pal("gold", "ffd100"))
+  local nf, ff = NumberFonts()
   local first, count = StepNumbers(list)
   local shown = 0
   for i, s in ipairs(list) do
@@ -385,28 +399,23 @@ local function DrawStopNumbers(p, screen, inside, radius, square)
         if k > 0 then x, y = x * radius / k, y * radius / k end
       end
       local c = count[i]
+      local total = 0
+      for j = 1, c do total = total + NumberWidth(first[i] + j - 1) end
+      local at = -total / 2
       for j = 1, c do
         if shown >= MAX_MINIMAP_NUMBERS then break end
         shown = shown + 1
         local num = first[i] + j - 1
-        local mx = x + (j - (c + 1) / 2) * 15
+        local wk = NumberWidth(num)
         local m = GetStopMark(shown)
-        local isFirst = num == 1
-        local size = isFirst and 18 or 16
-        m.edge:SetSize(size + 3, size + 3)
-        m.disc:SetSize(size, size)
-        for _, t in ipairs({ m.edge, m.disc }) do
-          t:ClearAllPoints()
-          t:SetPoint("CENTER", Minimap, "CENTER", mx, y)
-          t:Show()
-        end
-        m.disc:SetVertexColor(isFirst and gr or 0.1, isFirst and gg or 0.12, isFirst and gb or 0.18, far and 0.7 or 0.95)
+        if nf then m.text:SetFontObject(num == 1 and ff or nf) end
         m.text:ClearAllPoints()
-        m.text:SetPoint("CENTER", Minimap, "CENTER", mx, y)
+        m.text:SetPoint("CENTER", Minimap, "CENTER", x + at + wk / 2, y)
         m.text:SetText(num)
-        if isFirst then m.text:SetTextColor(0.05, 0.05, 0.05) else m.text:SetTextColor(gr, gg, gb) end
-        m.text:SetAlpha(far and 0.8 or 1)
+        if num == 1 then m.text:SetTextColor(gr, gg, gb) else m.text:SetTextColor(1, 1, 1) end
+        m.text:SetAlpha(far and 0.7 or 1)
         m.text:Show()
+        at = at + wk
       end
     end
   end
