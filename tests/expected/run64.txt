@@ -1,0 +1,9 @@
+without Wayfaring: 0 imported, flag nil
+imported: 2
+drygulch (already learned, kept): 40.0,50.0 n=2
+razor hill: 50.0,40.0 n=5
+echo isles (2 visits, skipped): none
+red cloud mesa: 30.0,60.0 n=5
+out of range (skipped): none
+flag: true
+second run imports: 0, new place none
