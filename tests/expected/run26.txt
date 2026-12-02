@@ -1,5 +1,5 @@
 dialog shown: true
-  One quest at a time, Burnin
+  Good to see you, Burnin
   Level 18 Warlock  -  71% through it  -  61% rested  -  level 19 in ~1 h 55 min
   What kind of session?
   [Questing  Recommended] Level up with quests: Standard (the most XP for your time), Chill, Group. Pick one next.  |cff9a9484now:|r
