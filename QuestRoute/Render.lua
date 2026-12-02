@@ -73,7 +73,17 @@ end
 
 local function Short(name) return (name or "?"):match("^([^,]+)") or name end
 
-local function Yards(d) return string.format("%d yd", floor(d / 10 + 0.5) * 10) end
+-- Distances rounded to what's worth reading: 10 yd steps up close, 50 yd under 1,000, 100 yd beyond.
+local function Yards(d)
+  local step = d < 100 and 10 or d < 1000 and 50 or 100
+  return QR.FormatNumber(floor(d / step + 0.5) * step) .. " yd"
+end
+-- XP in short form for a summary line: 950, 2.3k, 22k.
+local function ShortXP(n)
+  if n < 1000 then return tostring(floor(n + 0.5)) end
+  if n < 10000 then return (string.format("%.1fk", floor(n / 100 + 0.5) / 10):gsub("%.0k", "k")) end
+  return floor(n / 1000 + 0.5) .. "k"
+end
 
 local function Approx(sec)
   if sec < 60 then return "<1 min" end
@@ -107,7 +117,7 @@ local function StopRows(rows, s, prefix, withTravel, verdict, bind)
   if mode == "fly" then how = "fly, " .. Approx(s.travel.time)
   elseif mode == "hearth+fly" then how = "hearth + fly, " .. Approx(s.travel.time)
   elseif mode == "hearth" then how = "hearth, " .. Approx(s.travel.time)
-  elseif s.leg then how = "about " .. Yards(s.leg) end
+  elseif s.leg then how = "~" .. Yards(s.leg) end
   if how then head = head .. "  - " .. how end
   local pin
   if s.zx and s.uiMap then
@@ -320,20 +330,21 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
       if it.q.bucket ~= "pickup" and not it.q.projected and it.q.xp then routeXP = routeXP + it.q.xp end
     end
   end
-  local paceText = ""
+  -- One short line; the exact numbers and your pace are in its tooltip.
   local pace = QR.Pace and QR.Pace()
-  if pace then
-    paceText = "  -  pace " .. QR.FormatNumber(pace.perHour) .. " xp/hour, next level in ~" .. QR.FormatTime(pace.toLevel)
-  end
-  local timeText = (tinfo.routeTime and tinfo.routeTime > 0) and (", about " .. QR.FormatTime(tinfo.routeTime)) or ""
-  if tinfo.routeTime and tinfo.routeTime > 60 and routeXP > 0 then
-    timeText = timeText .. string.format(" (~%s xp/hour)", QR.FormatNumber(math.floor(routeXP / tinfo.routeTime * 3600 / 100 + 0.5) * 100))
-  end
+  local paceLine = pace and ("Your pace: " .. QR.FormatNumber(pace.perHour) .. " xp/hour, next level in ~" .. QR.FormatTime(pace.toLevel)) or nil
+  local routeTime = tinfo.routeTime or 0
   if routeXP > 0 and st.xpMax > 0 then
-    rows[#rows + 1] = { kind = "summary", text = "Route XP: ~" .. QR.FormatNumber(routeXP) .. string.format(" (%.1f levels)", routeXP / st.xpMax) .. timeText .. C(GREY, paceText),
-      routeXP = routeXP, routeTime = tinfo.routeTime, pace = pace and pace.perHour or nil }
-  elseif paceText ~= "" then
-    rows[#rows + 1] = { kind = "meta", text = C(GREY, paceText:sub(6)) }
+    local tip = { "This route", "~" .. QR.FormatNumber(routeXP) .. string.format(" xp: %.1f levels", routeXP / st.xpMax) }
+    if routeTime > 60 then
+      tip[#tip + 1] = "About " .. QR.FormatTime(routeTime) .. string.format(", ~%s xp/hour", QR.FormatNumber(math.floor(routeXP / routeTime * 3600 / 100 + 0.5) * 100))
+    end
+    if paceLine then tip[#tip + 1] = paceLine end
+    rows[#rows + 1] = { kind = "summary", text = "Route: ~" .. ShortXP(routeXP) .. string.format(" xp (%.1f levels)", routeXP / st.xpMax) ..
+      (routeTime > 0 and ("  -  about " .. QR.FormatTime(routeTime)) or ""),
+      tip = tip, routeXP = routeXP, routeTime = tinfo.routeTime, pace = pace and pace.perHour or nil }
+  elseif paceLine then
+    rows[#rows + 1] = { kind = "meta", text = C(GREY, paceLine) }
   end
   if r.hearthTip then
     local h = r.hearthTip
@@ -343,34 +354,32 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   local party = QR.PartySummary and QR.PartySummary(st) or {}
   if #party > 0 then rows[#rows + 1] = { kind = "meta", icon = "party", text = "Party with Headway: " .. table.concat(party, ", ") } end
 
-  -- Travel status
+  -- Travel status. The hearth line shows only when there's something to know: where it's set
+  -- isn't learned yet, or the route hearths while the stone is missing or cooling down.
   if st.bind then
     local hs, h = tinfo.hearthStatus, tinfo.hearth
-    -- Only what's worth knowing: a cooldown, no stone, or a location that isn't certain yet.
     local notes = {}
-    if not hs.have then notes[#notes + 1] = "no hearthstone in bags"
-    elseif not hs.ready then notes[#notes + 1] = "cooldown " .. QR.FormatTime(hs.remaining) end
-    if not h then notes[#notes + 1] = "location not learned yet: walk through that town once"
-    elseif h.approx then notes[#notes + 1] = "location guessed from flight path" end
-    if (tinfo.hearthUses or 0) > 1 then notes[#notes + 1] = "used " .. tinfo.hearthUses .. " times on this route" end
+    local uses = tinfo.hearthUses or 0
+    if uses > 0 and not hs.have then notes[#notes + 1] = "no hearthstone in bags"
+    elseif uses > 0 and not hs.ready then notes[#notes + 1] = "cooldown " .. QR.FormatTime(hs.remaining) end
+    if not h then notes[#notes + 1] = "location not learned yet: walk through that town once" end
+    if uses > 1 then notes[#notes + 1] = "used " .. uses .. " times on this route" end
     -- With a Hearthstone in your bags, a secure game button sits over this line (UI.lua): your
     -- click uses it, the same way an action bar button does. Same for the quest log and level lines.
-    rows[#rows + 1] = { kind = "meta", icon = "hearth", text = "Hearth: " .. st.bind .. (#notes > 0 and ("  " .. C(GREY, "(" .. table.concat(notes, "; ") .. ")")) or ""),
-      secure = hs.have and "hearth" or nil, secureInfo = { bind = st.bind, ready = hs.ready, remaining = hs.remaining } }
+    if #notes > 0 then
+      rows[#rows + 1] = { kind = "meta", icon = "hearth", text = "Hearth: " .. st.bind .. "  " .. C(GREY, "(" .. table.concat(notes, "; ") .. ")"),
+        secure = hs.have and "hearth" or nil, secureInfo = { bind = st.bind, ready = hs.ready, remaining = hs.remaining } }
+    end
   end
-  if abandon then
-    local full = abandon.nearlyFull and C(ORANGE, "  (nearly full: see ABANDON)") or ""
+  -- The quest log line shows only when it's nearly full or the route's pick-ups won't fit.
+  if abandon and (abandon.nearlyFull or abandon.overflow) then
+    local full = C(ORANGE, "  (nearly full: see ABANDON)")
     if abandon.overflow then
       full = C(ORANGE, "  (no room for the route's pick-ups: see ABANDON)")
     end
     rows[#rows + 1] = { kind = "meta", icon = "log", text = "Quest log: " .. abandon.count .. " of " .. abandon.capacity .. full,
       secure = "questlog" }
   end
-  local fm = QR.NearestTownsfolk and QR.NearestTownsfolk("Flight Master", st)
-  rows[#rows + 1] = { kind = "meta", icon = "fly", text = "Flight paths known: " .. tinfo.taxiCount ..
-    C(GREY, tinfo.taxiCount < 2 and "  (open a flight map to sync)" or ""),
-    pin = fm and fm.uiMap and { uiMap = fm.uiMap, zx = fm.zx, zy = fm.zy, label = (fm.name or "Flight master") .. " (flight master)",
-      kind = "flightMaster", taxiAt = tinfo.taxiCount, tip = "Click: pin nearest flight master" } or nil }
   local used, total, free
   if QR.BagSlots then used, total, free = QR.BagSlots() end
   if used then
@@ -452,6 +461,25 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     end
   else
     CardOpen(rows, "route", "Quest route", C(GOLD, "QUEST ROUTE"), (done > 0 and (done .. " done  -  ") or "") .. stopsText)
+    -- Quick style buttons in the header while questing (the session picker has the rest).
+    local style = (QR.Opt and QR.Opt("routeStyle")) or "efficient"
+    if style == "efficient" or style == "chill" or style == "group" or style == "legacy" then
+      local budget = QR.Opt("budget") or 0
+      local chips = {
+        { kind = "efficient", text = "Standard", tip = "Standard: the most XP for your time." },
+        { kind = "chill", text = "Chill", tip = "Chill: no long grinds or hard quests, fewer pick-ups." },
+      }
+      if style == "group" then chips[#chips + 1] = { kind = "group", text = "Group", tip = "Group: elite quests on the route, dungeons rank higher." } end
+      if style == "legacy" or (QR.LegacyData and QR.LegacyData()) then
+        chips[#chips + 1] = { kind = "legacy", text = "Legacy", tip = "Legacy leveling: Standard, plus quests and subzones that earn Legacy progress." }
+      end
+      for _, c in ipairs(chips) do
+        c.active = c.kind == style and budget == 0
+        local kind = c.kind
+        c.onClick = function() QR.QuickStyle(kind) end
+      end
+      rows[#rows].chips = chips
+    end
     if done > 0 and nStops > 0 then rows[#rows].progress = done / (done + nStops) end
     if QR.LegacyLeveling and QR.LegacyLeveling() then
       local quests, subs = 0, 0

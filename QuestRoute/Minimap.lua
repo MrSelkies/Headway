@@ -16,11 +16,9 @@ end
 
 local function OnClick(button)
   if button == "MiddleButton" then
-    QR.ToggleMapLines()
+    QR.ShowOptions()
   elseif button == "RightButton" then
     QR.ToggleCompact()
-  elseif IsShiftKeyDown and IsShiftKeyDown() then
-    QR.ShowCopy()
   else
     QR.ToggleMain()
   end
@@ -143,12 +141,10 @@ local function FillTooltip(tooltip)
 
   -- what the clicks do
   tt:AddLine(" ")
-  local lines = QR.MapLinesOn and QR.MapLinesOn()
   local keys = {
     { "Left-click", "Open Headway" },
     { "Right-click", "Compact tracker" },
-    { "Middle-click", lines and "Hide map lines" or "Show map lines" },
-    { "Shift-click", "Copy for Claude" },
+    { "Middle-click", "Options" },
     { "Drag", "Move this button" },
   }
   for _, k in ipairs(keys) do

@@ -18,7 +18,7 @@ if sc == "route":
     out = show(res.rows).splitlines()
     i0 = next(i for i, l in enumerate(out) if l.startswith("QUEST ROUTE"))
     for l in out[:i0]:
-        if l.startswith("Route XP"): print(l)
+        if l.startswith("Route: "): print(l)
     for l in out[i0:]:
         if l.startswith("OTHER CONTINENT") or l.startswith("ZONES"): break
         if re.match(r"^\\d+\\. ", l) or "TURN IN" in l or "[CLICK]" in l: print(l)

@@ -772,6 +772,23 @@ end
 
 local ShowCopy -- defined below
 
+-- The session button's name for what you're doing now.
+function QR.SessionLabel()
+  local style = (QR.Opt and QR.Opt("routeStyle")) or "efficient"
+  if style == "dungeon" then
+    local run = QR.DungeonRun and QR.DungeonRun()
+    return run and run.name and ("Dungeon: " .. run.name) or "Dungeon Run"
+  elseif style == "explore" then
+    return "Explore"
+  end
+  if style == "legacy" then return "Legacy leveling" end
+  -- a time limit (the picker's short session) shows instead of the style
+  local budget = QR.Opt and QR.Opt("budget") or 0
+  if budget > 0 then return "Questing: " .. budget .. " min" end
+  local names = { efficient = "Standard", chill = "Chill", group = "Group" }
+  return "Questing: " .. (names[style] or "Standard")
+end
+
 local function BuildMain()
   main = MakeFrame("QuestRouteFrame", 470, 560, "pos", { "RIGHT", -80, 0 })
   local logo = main:CreateTexture(nil, "ARTWORK")
@@ -784,35 +801,22 @@ local function BuildMain()
   mainStatus = main:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   mainStatus:SetPoint("LEFT", title, "RIGHT", 8, -1)
 
-  -- icon buttons, right to left from the close button
+  -- Icon buttons, right to left from the close button, in three groups with a wider gap
+  -- between them. Read left to right: the route (session, refresh), the window (compact
+  -- tracker, your characters), then Headway itself (options, guide) next to close.
   local prev = main.closeBtn
-  local function add(icon, tip, fn)
+  local function add(icon, tip, fn, gap)
     local b = QR.IconButton(main, icon, tip, fn, 16)
-    b:SetPoint("RIGHT", prev, "LEFT", -6, 0)
+    b:SetPoint("RIGHT", prev, "LEFT", -(gap or 6), 0)
     prev = b
     return b
   end
   main.helpBtn = add("help", "Guide", function() QR.ShowHelp() end)
-  add("star", "Plan your session: route style, Dungeon Run, Explore and Legacy goals", function()
-    if QR.ShowSessionPicker then QR.ShowSessionPicker() end
-  end)
   add("options", "Options", function() QR.ShowOptions() end)
-  add("alts", "Your characters", function() QR.ShowAlts() end)
-  add("copy", "Copy for Claude", function() ShowCopy() end)
+  add("alts", "Your characters", function() QR.ShowAlts() end, 14)
   add("compact", "Compact tracker", function() main:Hide(); QR.ShowCompact() end)
-  add("refresh", "Refresh the route", function() QR.ClearCache(); Refresh() end)
-  local reloadBtn
-  reloadBtn = add("reload", "Reload UI", function() QR.ShowReloadConfirm(reloadBtn) end)
+  add("refresh", "Refresh the route", function() QR.ClearCache(); Refresh() end, 14)
 
-  -- time budget: a small flat button in the title bar
-  local budgetBtn = CreateFrame("Button", nil, main, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  budgetBtn:SetSize(78, 16)
-  budgetBtn:SetPoint("RIGHT", prev, "LEFT", -9, 0)
-  QR.SkinFlat(budgetBtn, QR.Theme.bar, QR.Theme.cardBorder)
-  budgetBtn.text = budgetBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  budgetBtn.text:SetPoint("CENTER", 0, 0)
-  budgetBtn.text:SetText(QR.BudgetLabel())
-  budgetBtn.SetText = function(self, t) self.text:SetText(t) end
   local function chevron(btn)
     local c = btn:CreateTexture(nil, "ARTWORK")
     c:SetSize(9, 9); c:SetPoint("RIGHT", -4, 0)
@@ -820,69 +824,35 @@ local function BuildMain()
     c:SetVertexColor(QR.Theme.dim[1], QR.Theme.dim[2], QR.Theme.dim[3])
     btn.text:ClearAllPoints(); btn.text:SetPoint("CENTER", -5, 0)
   end
-  budgetBtn:SetWidth(88)
-  chevron(budgetBtn)
-  budgetBtn:SetScript("OnClick", function(self)
-    GameTooltip:Hide()
-    local items = {}
-    for _, m in ipairs(QR.budgetSteps) do
-      items[#items + 1] = m == 0 and { value = 0, label = "Any time", desc = "The whole route." }
-        or { value = m, label = m .. " minutes", desc = "Keeps the stops with the most XP per minute that fit." }
-    end
-    QR.Dropdown(self, items, QR.Opt("budget") or 0, function(v)
-      QR.SetOpt("budget", v)
-      self:SetText(QR.BudgetLabel())
-      Refresh()
-    end, 230)
-  end)
-  budgetBtn:SetScript("OnEnter", function(self)
-    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-    GameTooltip:AddLine("Time budget")
-    GameTooltip:AddLine("How long you have: keeps the stops with the most XP per minute that fit.", 0.8, 0.8, 0.8, true)
-    GameTooltip:Show()
-  end)
-  budgetBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  QR.budgetButton = budgetBtn
 
-  -- route style: Efficient / Chill / Group
+  -- What kind of session: one button that names it ("Questing: Standard", "Dungeon: Wailing
+  -- Caverns", "Explore") and opens the session picker, where every choice lives.
   local styleBtn = CreateFrame("Button", nil, main, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  styleBtn:SetSize(64, 16)
-  styleBtn:SetPoint("RIGHT", budgetBtn, "LEFT", -5, 0)
+  styleBtn:SetSize(120, 16)
+  styleBtn:SetPoint("RIGHT", prev, "LEFT", -9, 0)
   QR.SkinFlat(styleBtn, QR.Theme.bar, QR.Theme.cardBorder)
   styleBtn.text = styleBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   styleBtn.text:SetPoint("CENTER", 0, 0)
-  local STYLES = {
-    { value = "efficient", label = "Standard", desc = "Recommended. The most XP for your time." },
-    { value = "chill", label = "Chill", desc = "Leaves out long grinds and hard quests; fewer pick-ups." },
-    { value = "group", label = "Group", desc = "Elite quests go on the route and dungeons rank higher." },
-    { value = "legacy", label = "Legacy leveling", desc = "Standard questing that also works on Legacy challenges: quests in subzones you haven't discovered go first, nearby subzones join the route, and dungeons you need for Spelunker rank higher." },
-    { value = "dungeon", label = "Dungeon Run", desc = "Leads you to a dungeon: its quests to pick up, then the entrance." },
-    { value = "explore", label = "Explore", desc = "Legacy: Explorer. The shortest way through the subzones you haven't discovered yet." },
-  }
-  local NAMES = { efficient = "Standard", chill = "Chill", group = "Group", dungeon = "Dungeon", explore = "Explore", legacy = "Legacy" }
-  styleBtn:SetWidth(74)
-  local function label() styleBtn.text:SetText(NAMES[QR.Opt("routeStyle") or "efficient"] or "Standard") end
-  styleBtn.Update = label
+  if styleBtn.text.SetWordWrap then styleBtn.text:SetWordWrap(false) end
   chevron(styleBtn)
+  local function label()
+    styleBtn.text:SetWidth(0)
+    styleBtn.text:SetText(QR.SessionLabel())
+    -- at most 120 wide: at the window's narrowest that's what's left beside the title
+    local w = math.min(120, math.max(70, (styleBtn.text:GetStringWidth() or 90) + 20))
+    styleBtn:SetWidth(w)
+    styleBtn.text:SetWidth(w - 20)
+  end
+  styleBtn.Update = label
   label()
-  styleBtn:SetScript("OnClick", function(self)
+  styleBtn:SetScript("OnClick", function()
     GameTooltip:Hide()
-    QR.Dropdown(self, STYLES, QR.Opt("routeStyle") or "efficient", function(v)
-      QR.SetRouteStyle(v)
-      label()
-    end, 250)
+    if QR.ShowSessionPicker then QR.ShowSessionPicker() end
   end)
   styleBtn:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-    GameTooltip:AddLine("Route style")
-    GameTooltip:AddLine("Standard (recommended): the most XP for your time.", 0.8, 0.8, 0.8)
-    GameTooltip:AddLine("Chill: leaves out long grinds and hard quests, fewer pick-ups.", 0.8, 0.8, 0.8)
-    GameTooltip:AddLine("Group: elites go on the route and dungeons rank higher.", 0.8, 0.8, 0.8)
-    GameTooltip:AddLine("Dungeon Run: leads you to a dungeon, its quests to pick up first.", 0.8, 0.8, 0.8)
-    GameTooltip:AddLine("Legacy leveling: Standard, plus quests and subzones that earn Legacy progress.", 0.8, 0.8, 0.8)
-    GameTooltip:AddLine("Explore: through the subzones you haven't discovered (Legacy: Explorer).", 0.8, 0.8, 0.8)
-    local run = QR.DungeonRun and QR.DungeonRun()
-    if run then GameTooltip:AddLine("Heading to " .. run.name .. ".", 1, 0.82, 0) end
+    GameTooltip:AddLine("Your session: " .. QR.SessionLabel())
+    GameTooltip:AddLine("Click to change it: questing (Standard, Chill, Group or Legacy leveling), a short session, a Dungeon Run, or exploring.", 0.8, 0.8, 0.8, true)
     GameTooltip:Show()
   end)
   styleBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -956,7 +926,6 @@ local function BuildCompact()
     prev = b
   end
   add("expand", "Full window", function() compact:Hide(); QR.ShowMain() end)
-  add("copy", "Copy for Claude", function() ShowCopy() end)
   add("pin", "Pin the next stop", function() QR.PinNext() end)
   compact.body = CreateFrame("Frame", nil, compact)
   compact.body:SetPoint("TOPLEFT", 10, -34)
@@ -1084,7 +1053,7 @@ function QR.ShowReloadConfirm(anchor)
   end
   if reloadPanel:IsShown() then reloadPanel:Hide() return end
   reloadPanel:ClearAllPoints()
-  reloadPanel:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -4)
+  reloadPanel:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -4)
   reloadPanel:Show()
 end
 
@@ -1212,7 +1181,7 @@ SlashCmdList.QUESTROUTE = function(msg)
     if arg == "off" or n == 0 then QR.SetOpt("budget", 0)
     elseif n and n > 0 then QR.SetOpt("budget", math.floor(n))
     else Say("Usage: /hw budget 45  (minutes)  or  /hw budget off") return end
-    if QR.budgetButton then QR.budgetButton:SetText(QR.BudgetLabel()) end
+    if QR.styleButton and QR.styleButton.Update then QR.styleButton.Update() end
     Say((QR.Opt("budget") or 0) > 0 and ("Planning for " .. QR.Opt("budget") .. " minutes.") or "No time limit.")
     Refresh()
   elseif msg == "mark" or msg == "mark turnin" then

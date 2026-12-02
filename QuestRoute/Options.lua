@@ -296,6 +296,11 @@ local function Build()
     QR.ApplyOptions()
     for _, f in ipairs(controls) do f() end
   end)
+  -- Reload UI lives here rather than in the main window's title bar: it's rarely needed, and
+  -- it's the game's own action (a secure button runs /reload: UI.lua).
+  local reload = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+  reload:SetSize(100, 22); reload:SetPoint("LEFT", reset, "RIGHT", 8, 0); reload:SetText("Reload UI")
+  reload:SetScript("OnClick", function(self) if QR.ShowReloadConfirm then QR.ShowReloadConfirm(self) end end)
 
   -- The palette checkbox maps onto the palette setting.
   controls[#controls + 1] = function() end

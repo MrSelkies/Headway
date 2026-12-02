@@ -258,7 +258,6 @@ local function Choose(kind, arg, result)
     QR.ShowQuestingPicker(result, true) -- you pick the style
     return
   end
-  if QR.budgetButton and QR.BudgetLabel then QR.budgetButton:SetText(QR.BudgetLabel()) end
   if QR.styleButton and QR.styleButton.Update then QR.styleButton.Update() end
   if QR.ClearRouteCache then QR.ClearRouteCache() end
   if QR.Refresh then QR.Refresh() end
@@ -268,6 +267,18 @@ local function Choose(kind, arg, result)
   local names = { efficient = "Standard leveling", chill = "Chill questing", group = "Group questing", short = (arg or 45) .. "-minute session",
     explore = "Exploring", legacy = "Legacy leveling" }
   if QR.ShowToast then QR.ShowToast(names[kind] or "Session set", p and (Stats(p):gsub("\n", "  -  ")) or "", "check", QR.Theme.gold, "stop") end
+end
+
+-- The quick style buttons on the Quest route card: the same as picking that questing style in
+-- the picker, without the dialog or the toast (the route itself shows the change).
+function QR.QuickStyle(kind)
+  QuestRouteDB = QuestRouteDB or {}
+  QuestRouteDB.lastSession = kind
+  QR.SetOpt("budget", 0)
+  QR.SetRouteStyle(kind, nil, true)
+  if QR.styleButton and QR.styleButton.Update then QR.styleButton.Update() end
+  if QR.ClearRouteCache then QR.ClearRouteCache() end
+  if QR.Refresh then QR.Refresh() end
 end
 
 local function Card(parent, i, pool)
@@ -465,7 +476,7 @@ end
 function QR.BeginDungeonRun(d)
   if not d then return end
   QR.SetOpt("budget", 0)
-  if QR.budgetButton and QR.BudgetLabel then QR.budgetButton:SetText(QR.BudgetLabel()) end
+  if QR.styleButton and QR.styleButton.Update then QR.styleButton.Update() end
   QR.SetRouteStyle("dungeon", d)
   QuestRouteDB = QuestRouteDB or {}
   QuestRouteDB.cards = QuestRouteDB.cards or {}
@@ -602,7 +613,6 @@ local xcards = {}
 function QR.BeginExplore(zoneName)
   QR.SetOpt("budget", 0)
   QR.SetRouteStyle("explore", zoneName, true)
-  if QR.budgetButton and QR.BudgetLabel then QR.budgetButton:SetText(QR.BudgetLabel()) end
   if QR.styleButton and QR.styleButton.Update then QR.styleButton.Update() end
   if QR.ClearRouteCache then QR.ClearRouteCache() end
   if QR.Refresh then QR.Refresh() end

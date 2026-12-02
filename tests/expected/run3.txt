@@ -39,7 +39,7 @@ GEAR  priority: MEDIUM
 
 
 --- compact ---
-1. Orgrimmar 75, 25  - about 420 yd [PIN]
+1. Orgrimmar 75, 25  - ~400 yd [PIN]
    walk ~1 min
    TURN IN  [18] Rilli Greasygob  +1,450 xp  > Rilli Greasygob [CLICK]
 Then: Orgrimmar 48, 70

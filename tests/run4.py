@@ -39,8 +39,8 @@ print("LibDBIcon path: registered =", G.DBI_REG, "| own button created =", G.Que
 obj = G.LDB_OBJ
 obj.OnClick(None, "LeftButton"); print("left-click opens full window:", rt.eval("QuestRouteFrame and QuestRouteFrame:IsShown()"))
 obj.OnClick(None, "RightButton"); print("right-click opens compact:", rt.eval("QuestRouteCompact and QuestRouteCompact:IsShown()"))
-rt.execute("SHIFT = true"); obj.OnClick(None, "LeftButton"); rt.execute("SHIFT = false")
-print("shift-click opens copy window:", rt.eval("QuestRouteCopy and QuestRouteCopy:IsShown()"))
+obj.OnClick(None, "MiddleButton")
+print("middle-click opens options:", rt.eval("QuestRouteOptions and QuestRouteOptions:IsShown()"), "| copy window:", rt.eval("QuestRouteCopy and QuestRouteCopy:IsShown()"))
 lines = []
 tt = rt.eval("{ AddLine = function(self, s) TT = (TT or '') .. s .. '\\n' end }")
 obj.OnTooltipShow(tt); print("tooltip:\n  " + G.TT.strip().replace("\n", "\n  "))
