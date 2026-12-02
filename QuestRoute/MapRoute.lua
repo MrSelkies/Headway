@@ -138,7 +138,7 @@ local function GetMark()
   markN = markN + 1
   local m = marks[markN]
   if not m then
-    m = CreateFrame("Frame", nil, overlay)
+    m = CreateFrame("Frame", nil, lineFrame)
     m.ring = m:CreateTexture(nil, "OVERLAY")
     m.ring:SetAllPoints()
     m.ring:SetTexture("Interface\\Common\\Indicator-Gray")
@@ -153,7 +153,8 @@ local function GetMark()
     m:SetScript("OnLeave", function() GameTooltip:Hide() end)
     marks[markN] = m
   end
-  if m.SetFrameLevel then m:SetFrameLevel((overlay:GetFrameLevel() or 0) + 1) end
+  -- above the lines: a child frame draws over its parent's own lines
+  if m.SetFrameLevel then m:SetFrameLevel((lineFrame:GetFrameLevel() or 0) + 2) end
   m:Show()
   return m
 end
@@ -209,10 +210,8 @@ DrawMapRouteInner = function()
   if api then clipLo, clipHi = -3, 4 else clipLo, clipHi = 0, 1 end
   local okTop, top = pcall(function() return api and api.ArtTopLevel and api.ArtTopLevel() end)
   local wantLevel = math.max((overlay:GetParent():GetFrameLevel() or 1) + 20, ((okTop and top) or 0) + 10)
-  -- lines first, then the stop markers above them, so a leg never covers a stop's number
-  local markLevel = (lineFrame ~= overlay) and wantLevel + 5 or wantLevel
+  if overlay:GetFrameLevel() < wantLevel then overlay:SetFrameLevel(wantLevel) end
   if lineFrame ~= overlay and (lineFrame:GetFrameLevel() or 0) < wantLevel then lineFrame:SetFrameLevel(wantLevel) end
-  if overlay:GetFrameLevel() < markLevel then overlay:SetFrameLevel(markLevel) end
 
   local scale = CanvasScale()
   lastScale = scale
@@ -246,20 +245,24 @@ DrawMapRouteInner = function()
   end
 
   -- Numbered stop markers (and an H where the hearth lands)
-  local size = 22 / scale
+  -- Markers live with the lines (on the map's view, not the canvas: the canvas is drawn as one
+  -- block under anything outside it, so a marker there sat under the lines). Sizes are in screen
+  -- pixels; each marker hangs from an anchor on the canvas.
+  local size = (lineFrame ~= overlay) and 22 or 22 / scale
+  local textScale = (lineFrame ~= overlay) and 1 or 1 / scale
   for _, s in ipairs(stops) do
     local x, y = ToMap(mapID, s)
     if x and x >= clipLo and x <= clipHi and y >= clipLo and y <= clipHi then
       local m = GetMark()
       m:SetSize(size, size)
       m:ClearAllPoints()
-      m:SetPoint("CENTER", overlay, "TOPLEFT", x * w, -y * h)
+      m:SetPoint("CENTER", GetAnchor(x * w, -y * h), "TOPLEFT", 0, 0)
       m.dot:SetSize(size * 0.78, size * 0.78)
       if s.index == 1 then m.dot:SetColorTexture(gr, gg, gb, 1) else m.dot:SetColorTexture(0.1, 0.12, 0.18, 0.92) end
       m.text:SetText(s.index)
       m.stop, m.index = s.ref, s.index
       m.text:SetTextColor(s.index == 1 and 0.05 or gr, s.index == 1 and 0.05 or gg, s.index == 1 and 0.05 or gb)
-      m.text:SetScale(1 / scale)
+      m.text:SetScale(textScale)
     end
     if s.hearthFrom then
       local hx, hy = ToMap(mapID, s.hearthFrom)
@@ -267,13 +270,13 @@ DrawMapRouteInner = function()
         local m = GetMark()
         m:SetSize(size, size)
         m:ClearAllPoints()
-        m:SetPoint("CENTER", overlay, "TOPLEFT", hx * w, -hy * h)
+        m:SetPoint("CENTER", GetAnchor(hx * w, -hy * h), "TOPLEFT", 0, 0)
         m.dot:SetSize(size * 0.78, size * 0.78)
         m.dot:SetColorTexture(br, bg, bb, 1)
         m.text:SetText("H")
         m.stop, m.index = nil, nil
         m.text:SetTextColor(0.05, 0.05, 0.05)
-        m.text:SetScale(1 / scale)
+        m.text:SetScale(textScale)
       end
     end
   end
