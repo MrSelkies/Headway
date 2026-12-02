@@ -1458,9 +1458,22 @@ end
 function QR.OrderStops(stops, start)
   local n = #stops
   if n == 0 then return {} end
+  -- Each pair's walking estimate is worked out once and remembered: the local search below asks
+  -- for the same pairs thousands of times, and the estimate is slow (zone crossings). A startup
+  -- profile showed a single ordering taking over 2 seconds without this.
+  local memo, misses = {}, 0
   local function d(a, b)
     if not (a and b) then return 0 end
-    return Dist(a, b) or 0
+    local row = memo[a]
+    if not row then row = {}; memo[a] = row end
+    local v = row[b]
+    if v == nil then
+      v = Dist(a, b) or 0
+      row[b] = v
+      misses = misses + 1
+      if misses % 16 == 0 then QR.MaybeYield() end -- a check every few new estimates is plenty
+    end
+    return v
   end
 
   -- A stop with a planned turn-in must come after the stop where you finish that quest.
