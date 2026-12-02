@@ -153,6 +153,7 @@ local function GetMark()
     m:SetScript("OnLeave", function() GameTooltip:Hide() end)
     marks[markN] = m
   end
+  if m.SetFrameLevel then m:SetFrameLevel((overlay:GetFrameLevel() or 0) + 1) end
   m:Show()
   return m
 end
@@ -208,8 +209,10 @@ DrawMapRouteInner = function()
   if api then clipLo, clipHi = -3, 4 else clipLo, clipHi = 0, 1 end
   local okTop, top = pcall(function() return api and api.ArtTopLevel and api.ArtTopLevel() end)
   local wantLevel = math.max((overlay:GetParent():GetFrameLevel() or 1) + 20, ((okTop and top) or 0) + 10)
-  if overlay:GetFrameLevel() < wantLevel then overlay:SetFrameLevel(wantLevel) end
+  -- lines first, then the stop markers above them, so a leg never covers a stop's number
+  local markLevel = (lineFrame ~= overlay) and wantLevel + 5 or wantLevel
   if lineFrame ~= overlay and (lineFrame:GetFrameLevel() or 0) < wantLevel then lineFrame:SetFrameLevel(wantLevel) end
+  if overlay:GetFrameLevel() < markLevel then overlay:SetFrameLevel(markLevel) end
 
   local scale = CanvasScale()
   lastScale = scale
