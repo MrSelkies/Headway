@@ -12,7 +12,7 @@ QR.defaults = {
   uiScale = 100,           -- size of the Headway windows, percent
   budget = 0,              -- minutes you have (0 = no limit): trims the route to the best XP per minute
   showMapRoute = true,     -- draw the route on the world map
-  showMinimapTrail = true, -- dotted trail on the minimap toward the next stops
+  showMinimapTrail = false, -- dotted trail on the minimap toward the next stops (off unless you turn it on)
   autoAdvance = true,      -- move the pin to the next stop when you reach the pinned one
   partySync = true,        -- share quest progress with party members who also run Headway
   showPickups = true,      -- add nearby quests you can pick up to the route
@@ -198,7 +198,7 @@ end
 
 local function Build()
   frame = CreateFrame("Frame", "QuestRouteOptions", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  frame:SetSize(680, 520)
+  frame:SetSize(760, 520)
   frame:SetPoint("CENTER")
   frame:SetFrameStrata("DIALOG")
   frame:SetMovable(true); frame:EnableMouse(true); frame:RegisterForDrag("LeftButton")
@@ -214,8 +214,9 @@ local function Build()
   frame.closeBtn = close
   Label(frame, "Headway options", 10, -7, "GameFontNormal")
 
-  -- Two columns: how it looks on the left, what goes into the route on the right.
-  local L, R = 20, 350
+  -- Two columns: how it looks on the left, what goes into the route on the right. The right one
+  -- starts clear of the left one's widest control (the combat opacity slider and its value).
+  local L, R = 20, 400
   local y = -44
   Label(frame, "Display", L, y, "GameFontNormalSmall"); y = y - 20
   Cycle(frame, "fontSize", "Text size", L + 4, y, { "small", "normal", "large" }, { "Small", "Normal", "Large" }); y = y - 28
@@ -288,7 +289,7 @@ local function Build()
   Label(frame, "Thresholds", R, y, "GameFontNormalSmall"); y = y - 20
   Stepper(frame, "gearHigh", "Gear-first score", R + 4, y, 3, 8, 0.5, "%.1f"); y = y - 28
   Stepper(frame, "dungeonHigh", "Dungeon 'form a group' score", R + 4, y, 2, 6, 0.5, "%.1f"); y = y - 28
-  Stepper(frame, "grindMin", "Grind = objectives needing at least", R + 4, y, 10, 60, 5); y = y - 28
+  Stepper(frame, "grindMin", "Grind: objectives of at least", R + 4, y, 10, 60, 5); y = y - 28
   frame:SetHeight(-math.min(leftBottom, y) + 56)
 
   local reset = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
