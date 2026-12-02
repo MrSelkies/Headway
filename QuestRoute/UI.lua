@@ -560,10 +560,6 @@ local function Step()
   runMs, runSlices = runMs + dt, runSlices + 1
   if dt > runMax then runMax = dt end
   if coroutine.status(computeCo) == "dead" then
-    if profiling and QR.profileReport then
-      local lines = ProfileStop()
-      QR.profileReport(lines, runMs, runMax)
-    end
     local P = QR.perf
     P.refreshes, P.lastMs, P.lastSlices, P.lastMaxSlice = P.refreshes + 1, runMs, runSlices, runMax
     if runMax > P.worstSlice then P.worstSlice = runMax end
@@ -1224,15 +1220,18 @@ SlashCmdList.QUESTROUTE = function(msg)
   elseif msg == "legacy" then
     if QR.LegacyDump then QR.ShowCopy(QR.LegacyDump()) end
   elseif msg == "profile" then
-    QR.profileReport = function(lines, total, longest)
-      QR.profileReport = nil
-      local text = { string.format("Headway profile: refresh %.0f ms, longest frame %.0f ms. Slowest functions (each includes what it calls):", total, longest) }
-      for _, l in ipairs(lines) do text[#text + 1] = l end
-      QR.ShowCopy(table.concat(text, "\n"))
-    end
+    -- Works out the plan once, right now (not waiting for the next refresh, which only runs while a
+    -- Headway window is open), with every function timed, then shows the slowest.
+    if QR.ComputeRunning and QR.ComputeRunning() then Say("a refresh is running; try again in a second") return end
     ProfileStart()
-    Say("profiling the next refresh...")
-    Refresh()
+    local t0 = debugprofilestop()
+    local ok, err = pcall(QR.Compute)
+    local total = debugprofilestop() - t0
+    local lines = ProfileStop()
+    if not ok then Say("profile: the plan failed: " .. tostring(err)) end
+    local text = { string.format("Headway profile: the plan took %.0f ms in one go. Slowest functions (each includes what it calls):", total) }
+    for _, l in ipairs(lines) do text[#text + 1] = l end
+    QR.ShowCopy(table.concat(text, "\n"))
   elseif msg == "perf" then
     local P = QR.perf
     local mins = math.max(1, ((GetTime and GetTime() or 0) - (P.since or 0)) / 60)
