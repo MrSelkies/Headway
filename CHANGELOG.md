@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.4.4
+- **Cleaner main window.**
+  - **Session button:** the title bar's style dropdown and ★ are now one button that names your session ("Questing: Standard", "Dungeon: Wailing Caverns", "Explore") and opens the session picker. The time dropdown is gone; short timed sessions are in the picker, and `/hw budget` still works.
+  - **Quick styles:** while questing, the Quest route card has Standard, Chill and Legacy buttons to switch with one click.
+  - **Title bar order:** session, refresh | compact tracker, your characters | options, guide.
+  - **Less above the route:** the hearth and quest log lines show only when there's something to know, and the flight path count is gone. The route line is shorter; hover it for the exact XP and your pace.
+  - **Distances** are rounded: "~1,200 yd".
+- **Map lines work without OpenMap.** On the default world map, long legs were cut short and flights were missing. Lines now draw whole, with the stop numbers on top.
+- **No more arrow.** Headway plans your route; it doesn't steer you. The arrow, its option, `/hw arrow` and its key binding are removed. Map lines and pins stay.
+- **Reload UI** moved to the bottom of the options window, and opens on the first click.
+- **Minimap button:** middle-click opens the options. Map lines are in the options, or `/hw lines`.
+
 ## 3.4.3
 - **Smoother login and /reload.** Headway's startup work is spread out and much lighter:
   - Its lookup lists from Questie are saved between sessions instead of being rebuilt at every login. They're rebuilt only after Questie or the game updates.
