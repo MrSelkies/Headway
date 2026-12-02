@@ -120,6 +120,7 @@ local function RecordTaxi(name, pos, exact)
   local old = db.taxi[name]
   if old and old.exact and not exact then return end
   db.taxi[name] = { cont = pos.cont, x = pos.x, y = pos.y, uiMap = pos.uiMap, zx = pos.zx, zy = pos.zy, exact = exact or nil }
+  QR.knownTaxiCache = nil
 end
 
 -- TAXIMAP_OPENED: you're standing at a flight master, so the flight map lists what you know.
@@ -174,12 +175,20 @@ function QR.OnLanded()
   end
 end
 
+-- Built once and reused while the saved flight paths are the same (same table, same count): one
+-- refresh asks for it hundreds of times. Callers only read the list.
 function QR.KnownTaxi()
+  local src = CharDB().taxi
+  local n = 0
+  for _ in pairs(src) do n = n + 1 end
+  local c = QR.knownTaxiCache
+  if c and c.src == src and c.n == n then return c.list end
   local list = {}
   for name, pos in pairs(CharDB().taxi) do
     list[#list + 1] = { name = name, cont = pos.cont, x = pos.x, y = pos.y, uiMap = pos.uiMap, zx = pos.zx, zy = pos.zy, exact = pos.exact }
   end
   table.sort(list, function(a, b) return a.name < b.name end)
+  QR.knownTaxiCache = { src = src, n = n, list = list }
   return list
 end
 
@@ -208,16 +217,25 @@ end
 ------------------------------------------------------------------------------------------
 
 -- The few flight masters closest to a point (on foot), nearest first.
+-- The k flight masters closest on foot. The walking estimate is slow (zone crossings) and never
+-- shorter than a straight line, so only the closest few by straight line get the full estimate.
 local function Closest(list, p, k)
-  local c = {}
+  k = k or 3
+  local near = {}
   for _, n in ipairs(list) do
-    if n.cont == p.cont then
-      local d = Dist(n, p)
-      if d then c[#c + 1] = { n = n, d = d } end
+    if n.cont == p.cont and n.x and p.x then
+      local dx, dy = n.x - p.x, n.y - p.y
+      near[#near + 1] = { n = n, s = dx * dx + dy * dy }
     end
   end
+  table.sort(near, function(x, y) return x.s < y.s end)
+  local c = {}
+  for i = 1, math.min(#near, k * 2) do
+    local d = Dist(near[i].n, p)
+    if d then c[#c + 1] = { n = near[i].n, d = d } end
+  end
   table.sort(c, function(x, y) return x.d < y.d end)
-  for i = #c, (k or 3) + 1, -1 do c[i] = nil end
+  for i = #c, k + 1, -1 do c[i] = nil end
   return c
 end
 
@@ -403,6 +421,7 @@ function QR.AdviseLegs(stops, st, opts)
   local clock = 0          -- estimated seconds from now when each leg starts
   local candidates = {}    -- legs where the hearth would help
   for idx, s in ipairs(stops) do
+    QR.MaybeYield()
     s.leg, s.travel = nil, nil
     if cur and cur.x and s.x then
       local d = Dist(cur, s)
@@ -545,6 +564,7 @@ function QR.HearthTip(r, st, tinfo)
   local speed = QR.TravelSpeed(st.level)
   local best
   for i = 1, math.min(rules.candidates, #cands) do
+    QR.MaybeYield()
     local c = cands[i]
     local proxies = {}
     for j, s in ipairs(r.stops) do proxies[j] = setmetatable({}, { __index = s }) end

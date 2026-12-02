@@ -108,6 +108,16 @@ function QR.PickupCandidates(st, items)
   local rules = QR.pickupRules
   local from = (st.player and st.player.x) and st.player or nil
   local out = {}
+  -- Whether b is within `limit` of a. The walking estimate (QR.Dist) is never shorter than a
+  -- straight line, and it's far slower (it works out zone crossings), so the straight line rules
+  -- out the many far-away pairs first. A profile showed 16,000+ estimates here in one refresh.
+  local function Within(a, b, limit)
+    if not (a and b and a.x and b.x) or a.cont ~= b.cont then return false end
+    local dx, dy = a.x - b.x, a.y - b.y
+    if dx * dx + dy * dy > limit * limit then return false end
+    local d = QR.Dist(a, b)
+    return d ~= nil and d <= limit
+  end
   -- busy: you have quest work or turn-ins on this continent
   local busy = false
   for _, it in ipairs(items or {}) do
@@ -157,11 +167,9 @@ function QR.PickupCandidates(st, items)
       local hit = false
       for _, p in ipairs(pts) do
         if p.x then
-          local d = QR.Dist(p, it.spot)
-          if d and d <= rules.workNear then hit = true break end
+          if Within(p, it.spot, rules.workNear) then hit = true break end
           for _, a in ipairs(it.area or {}) do
-            local da = QR.Dist(p, a)
-            if da and da <= rules.workNear then hit = true break end
+            if Within(p, a, rules.workNear) then hit = true break end
           end
           if hit then break end
         end
@@ -185,6 +193,7 @@ function QR.PickupCandidates(st, items)
   end
   local skipPvP = QR.Opt("skipPvP")
   for qid in pairs(set) do
+    QR.MaybeYield() -- many quests can be available: let the frame go on between them
     if not inLog[qid] and not (skipPvP and QR.IsPvPQuest(qid)) and (not QR.QuestForMe or QR.QuestForMe(qid)) then
       local req = QR.dbGet("Quest", qid, "requiredLevel") or 0
       local qLevel = QR.dbGet("Quest", qid, "questLevel") or req
@@ -207,8 +216,7 @@ function QR.PickupCandidates(st, items)
               and QR.classQuestRules.coreAnyDistance and QR.ClassQuestTier(qid) == "core" then near = true end
             if not near then
               for _, it in ipairs(items) do
-                local d = QR.Dist(it.spot, best)
-                if d and d <= rules.nearRoute then near = true break end
+                if Within(it.spot, best, rules.nearRoute) then near = true break end
               end
             end
             if not near and best.x and NearRoad(best) then near = true end
