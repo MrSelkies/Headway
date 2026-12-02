@@ -24,6 +24,7 @@ QR.terrain = {
   swimCost = 1.5,       -- swimming is slower than running
   seaCost = 2.5,        -- and open sea is a last resort
   cacheMax = 400,       -- routes kept
+  queueMax = 40,        -- routes waiting to be worked out
   refreshDelay = 1.5,   -- seconds after new routes arrive before the plan is redone
   refreshEvery = 10,    -- and at most this often (walking changes the first leg all the time)
   suspect = 1.8,        -- a ground route this much longer than Headway's estimate is missing a
@@ -346,7 +347,8 @@ local function Run()
   frameStart = debugprofilestop and debugprofilestop() or 0
   while true do
     if not job then
-      local nxt = table.remove(queue, 1)
+      -- newest first: the latest refresh asked for the legs that matter now
+      local nxt = table.remove(queue)
       if not nxt then runner:Hide() return end
       job = { key = nxt.key, co = coroutine.create(function() return Search(nxt.a.cont, nxt.a, nxt.b, Pause) end) }
     end
@@ -367,6 +369,11 @@ QR.__terrainRunner = function() Run() end -- tests drive the queue by hand
 
 local function Queue(key, a, b)
   if queued[key] then return end
+  -- a long backlog is mostly legs from older plans: drop the oldest
+  while #queue >= cfg.queueMax do
+    local old = table.remove(queue, 1)
+    queued[old.key] = nil
+  end
   queued[key] = true
   queue[#queue + 1] = { key = key, a = { cont = a.cont, x = a.x, y = a.y }, b = { cont = b.cont, x = b.x, y = b.y } }
   if not runner and CreateFrame then
@@ -424,8 +431,8 @@ end
 
 -- Walking distance for a leg: over real ground when that's known, else the usual estimate.
 -- Queues the route so it's known next time.
-function QR.WalkDist(a, b)
-  local t = QR.GroundRoute(a, b)
+function QR.WalkDist(a, b, noQueue)
+  local t = QR.GroundRoute(a, b, noQueue)
   if t then return t.yards end
   return QR.Dist(a, b)
 end
