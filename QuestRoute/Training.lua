@@ -59,6 +59,26 @@ end
 -- The spellbook only changes when you learn something, so it's read once and kept until then.
 local knownCache
 function QR.ClearKnownSpells() knownCache = nil end
+-- The spellbook also lists spells you haven't learned yet (greyed out, "future" spells): those
+-- aren't known, or a spell the trainer offers right now would look already learned.
+local function Future(i, bank)
+  if C_SpellBook and C_SpellBook.GetSpellBookItemType then
+    local ok, kind = pcall(C_SpellBook.GetSpellBookItemType, i, bank)
+    local future = Enum and Enum.SpellBookItemType and Enum.SpellBookItemType.FutureSpell
+    if ok and kind ~= nil and future ~= nil then return kind == future end
+  end
+  if C_SpellBook and C_SpellBook.GetSpellBookItemInfo then
+    local ok, info = pcall(C_SpellBook.GetSpellBookItemInfo, i, bank)
+    local future = Enum and Enum.SpellBookItemType and Enum.SpellBookItemType.FutureSpell
+    if ok and type(info) == "table" and info.itemType ~= nil and future ~= nil then return info.itemType == future end
+  end
+  if GetSpellBookItemInfo then
+    local ok, kind = pcall(GetSpellBookItemInfo, i, type(bank) == "string" and bank or (BOOKTYPE_SPELL or "spell"))
+    if ok and kind == "FUTURESPELL" then return true end
+  end
+  return false
+end
+
 local function KnownRanks()
   if knownCache then return knownCache end
   local known = {}
@@ -77,7 +97,7 @@ local function KnownRanks()
       if okL and type(info) == "table" and info.itemIndexOffset and info.numSpellBookItems then
         for i = info.itemIndexOffset + 1, info.itemIndexOffset + info.numSpellBookItems do
           local ok, name, sub = pcall(C_SpellBook.GetSpellBookItemName, i, bank)
-          if ok then add(name, sub) end
+          if ok and not Future(i, bank) then add(name, sub) end
         end
       end
     end
@@ -88,7 +108,7 @@ local function KnownRanks()
       if ok and offset and num then
         for i = offset + 1, offset + num do
           local okN, name, sub = pcall(getName, i, BOOKTYPE_SPELL or "spell")
-          if okN then add(name, sub) end
+          if okN and not Future(i, BOOKTYPE_SPELL or "spell") then add(name, sub) end
         end
       end
     end
