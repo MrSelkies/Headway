@@ -472,7 +472,7 @@ end
 local profiling
 local function ProfileStart()
   if profiling then return end
-  profiling = { orig = {}, ms = {}, calls = {} }
+  profiling = { orig = {}, ms = {}, calls = {}, max = {} }
   local skip = { MaybeYield = true, Refresh = true, Compute = true, ComputeRunning = true,
     ProfileStart = true, ProfileStop = true }
   for name, fn in pairs(QR) do
@@ -482,8 +482,10 @@ local function ProfileStart()
         local t0 = debugprofilestop()
         local function done(...)
           if profiling then
-            profiling.ms[name] = (profiling.ms[name] or 0) + (debugprofilestop() - t0)
+            local dt = debugprofilestop() - t0
+            profiling.ms[name] = (profiling.ms[name] or 0) + dt
             profiling.calls[name] = (profiling.calls[name] or 0) + 1
+            if dt > (profiling.max[name] or 0) then profiling.max[name] = dt end
           end
           return ...
         end
@@ -496,11 +498,13 @@ local function ProfileStop()
   if not profiling then return {} end
   for name, fn in pairs(profiling.orig) do QR[name] = fn end
   local list = {}
-  for name, ms in pairs(profiling.ms) do list[#list + 1] = { name, ms, profiling.calls[name] } end
+  for name, ms in pairs(profiling.ms) do list[#list + 1] = { name, ms, profiling.calls[name], profiling.max[name] } end
   table.sort(list, function(a, b) return a[2] > b[2] end)
   profiling = nil
   local out = {}
-  for i = 1, math.min(15, #list) do out[#out + 1] = string.format("%s %.0f ms (%dx)", list[i][1], list[i][2], list[i][3]) end
+  for i = 1, math.min(15, #list) do
+    out[#out + 1] = string.format("%s %.0f ms (%dx, longest %.0f ms)", list[i][1], list[i][2], list[i][3], list[i][4] or 0)
+  end
   return out
 end
 QR.ProfileStart, QR.ProfileStop = ProfileStart, ProfileStop
@@ -1219,6 +1223,9 @@ SlashCmdList.QUESTROUTE = function(msg)
     if QR.TalentsCommand then QR.TalentsCommand(msg:match("^talents%s+(%S+)")) end
   elseif msg == "legacy" then
     if QR.LegacyDump then QR.ShowCopy(QR.LegacyDump()) end
+  elseif msg == "profile startup" then
+    QuestRouteDB.profileStartup = true
+    Say("type /reload: the first 20 seconds after it will be profiled.")
   elseif msg == "profile" then
     -- Works out the plan once, right now (not waiting for the next refresh, which only runs while a
     -- Headway window is open), with every function timed, then shows the slowest.
@@ -1328,6 +1335,17 @@ events:SetScript("OnEvent", function(_, event, ...)
   elseif event == "PLAYER_LOGIN" then
     QR.perf.since = GetTime and GetTime() or 0
     QuestRouteDB = QuestRouteDB or {}
+    -- /hw profile startup: time every Headway function for the first 20 seconds, then show them.
+    if QuestRouteDB.profileStartup then
+      QuestRouteDB.profileStartup = nil
+      ProfileStart()
+      C_Timer.After(20, function()
+        local lines = ProfileStop()
+        local text = { "Headway startup profile, first 20 seconds. Slowest functions (each includes what it calls):" }
+        for _, l in ipairs(lines) do text[#text + 1] = l end
+        QR.ShowCopy(table.concat(text, "\n"))
+      end)
+    end
     QR.CharDB()
     pcall(QR.ApplyOptions)
     pcall(QR.PartyInit)

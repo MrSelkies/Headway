@@ -95,15 +95,19 @@ function QR.BuildChainIndex(onDone)
   local list = {}
   for _, id in pairs(ids) do list[#list + 1] = id end
   local idx, map, zoneFac = 1, {}, {}
+  -- A few milliseconds a frame (QR.indexBudgetMs), so logging in doesn't stutter.
   local function step()
-    local stop = math.min(idx + 800, #list)
-    for i = idx, stop do
-      local id = list[i]
-      local z = QR.dbGet("Quest", id, "zoneOrSort")
+    local clock = debugprofilestop or function() return 0 end
+    local t0 = clock()
+    local stop = idx - 1
+    while stop < #list and clock() - t0 < QR.indexBudgetMs do
+      stop = stop + 1
+      local id = list[stop]
+      local z = QR.dbGetRaw("Quest", id, "zoneOrSort")
       if type(z) == "number" and z > 0 then
-        local sb = QR.dbGet("Quest", id, "startedBy")
+        local sb = QR.dbGetRaw("Quest", id, "startedBy")
         local npc = type(sb) == "table" and sb[1] and sb[1][1]
-        local fr = npc and QR.dbGet("Npc", npc, "friendlyToFaction")
+        local fr = npc and QR.dbGetRaw("Npc", npc, "friendlyToFaction")
         if fr == "A" or fr == "H" then
           local e = zoneFac[z] or { A = 0, H = 0 }
           zoneFac[z] = e
@@ -111,7 +115,7 @@ function QR.BuildChainIndex(onDone)
         end
       end
       for _, key in ipairs({ "preQuestSingle", "preQuestGroup" }) do
-        local pre = QR.dbGet("Quest", id, key)
+        local pre = QR.dbGetRaw("Quest", id, key)
         if type(pre) == "table" then
           for _, p in pairs(pre) do
             p = math.abs(p)

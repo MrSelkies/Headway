@@ -56,6 +56,19 @@ local function dbGet(kind, id, key)
   if v ~= nil then dbCache[ck] = v elseif QR.questieReady then dbCache[ck] = NIL end
   return v
 end
+-- The same lookup without the cache, for one-off sweeps over all of Questie's quests or items
+-- (the startup indexes): caching ~100,000 entries there only made memory and garbage.
+function QR.dbGetRaw(kind, id, key)
+  if not id then return nil end
+  local L = LQ()
+  local entity = L and L[kind]
+  if not (entity and entity.Get) then return nil end
+  local ok, v = pcall(entity.Get, id, key)
+  if ok then return v end
+  return nil
+end
+-- How long each startup index may work per frame (ms): they run side by side, a few at a time.
+QR.indexBudgetMs = 2
 function QR.ClearDbCache(ready) dbCache = {}; if ready then QR.questieReady = true end; if QR.ClearQuestFixed then QR.ClearQuestFixed() end end
 
 local function ZoneDB()

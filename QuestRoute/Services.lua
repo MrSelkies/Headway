@@ -204,13 +204,17 @@ function QR.BuildRewardIndex(onDone)
   if not ok or type(ids) ~= "table" then return end
   building = true
   local idx, i, n = {}, 1, #ids
+  -- A few milliseconds a frame (QR.indexBudgetMs), so logging in doesn't stutter.
   local function step()
-    local stop = math.min(i + 500, n)
-    for j = i, stop do
-      local item = ids[j]
-      local quests = QR.dbGet("Item", item, "questRewards")
+    local clock = debugprofilestop or function() return 0 end
+    local t0 = clock()
+    local stop = i - 1
+    while stop < n and clock() - t0 < QR.indexBudgetMs do
+      stop = stop + 1
+      local item = ids[stop]
+      local quests = QR.dbGetRaw("Item", item, "questRewards")
       if type(quests) == "table" then
-        local class = QR.dbGet("Item", item, "class")
+        local class = QR.dbGetRaw("Item", item, "class")
         if class == 2 or class == 4 then -- weapons and armour only
           for _, q in pairs(quests) do
             idx[q] = idx[q] or {}
