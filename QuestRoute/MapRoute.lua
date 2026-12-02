@@ -32,16 +32,9 @@ function QR.RouteLegs(maxStops)
   local cur = (p and p.x) and { cont = p.cont, x = p.x, y = p.y, uiMap = p.mapID, zx = p.zx, zy = p.zy } or nil
   local hearth = r.travel and r.travel.hearth
   local legs, stops = {}, {}
-  -- a walk goes through the exit of any enclosed valley or city it leaves or enters
+  -- a walk is a straight line from stop to stop: Headway plans, it doesn't find the way
   local function walk(a, b, i)
-    local via = QR.ViaPoints and QR.ViaPoints(a, b) or {}
-    local prev = a
-    for _, v in ipairs(via) do
-      local wp = { cont = v.cont, x = v.x, y = v.y }
-      legs[#legs + 1] = { a = prev, b = wp, mode = "walk", stop = i }
-      prev = wp
-    end
-    legs[#legs + 1] = { a = prev, b = b, mode = "walk", stop = i }
+    legs[#legs + 1] = { a = a, b = b, mode = "walk", stop = i }
   end
   for i, s in ipairs(r.route.stops) do
     if maxStops and i > maxStops then break end

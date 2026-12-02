@@ -30,8 +30,7 @@ addons become one and Wayfaring's users lose nothing.
 5. **Retire Wayfaring**: a last Wayfaring release whose window says it's now part of Headway (with a
    link), and that steps aside when Headway is loaded so the two don't both draw arrows.
 
-## Also in progress
+## Dropped
 
-**Walkable terrain** (Claude/Sam): a walking grid built from the game's own terrain (exported with
-wow.export), so routes and the arrow go around mountains and steep ground. Separate from the merge;
-touches `Core.lua` (distances) and `Travel.lua`.
+**Walkable terrain** (a walking grid from the game's own terrain) shipped in 3.4 and was removed: it made the
+game stutter, and Headway doesn't do live pathing (see CLAUDE.md).
