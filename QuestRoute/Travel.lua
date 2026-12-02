@@ -228,13 +228,14 @@ end
 local FlightTime
 -- Best walk + fly + walk between two points: tries the closest few flight masters at each end,
 -- so a slightly farther one with a much shorter walk at the other end can win.
-local function BestFlight(taxi, a, b, speed)
+local function BestFlight(taxi, a, b, speed, soon)
   local best
   local A, B = Closest(taxi, a), Closest(taxi, b)
   -- the walks to and from the flight masters over real ground, where that's worked out
+  -- (only the next few legs ask for new ones, so the queue stays short)
   if QR.WalkDist then
-    for _, c in ipairs(A) do c.d = QR.WalkDist(a, c.n) or c.d end
-    for _, c in ipairs(B) do c.d = QR.WalkDist(c.n, b) or c.d end
+    for _, c in ipairs(A) do c.d = QR.WalkDist(a, c.n, not soon) or c.d end
+    for _, c in ipairs(B) do c.d = QR.WalkDist(c.n, b, not soon) or c.d end
   end
   for _, fa in ipairs(A) do
     for _, fb in ipairs(B) do
@@ -430,14 +431,16 @@ function QR.AdviseLegs(stops, st, opts)
   for idx, s in ipairs(stops) do
     s.leg, s.travel = nil, nil
     if cur and cur.x and s.x then
-      local d = (QR.WalkDist or Dist)(cur, s)
+      local soon = idx <= 3
+      local d = QR.WalkDist and QR.WalkDist(cur, s, not soon) or Dist(cur, s)
       s.leg = d
       local walk = d / speed
       local best = { mode = "walk", time = walk }
 
       if cur.cont == s.cont and #taxi >= 2 then
-        local f = BestFlight(taxi, cur, s, speed)
-        local guess = f and WalkIsGuess(cur, s, d, terrainLoaded)
+        local f = BestFlight(taxi, cur, s, speed, soon)
+        -- only the next few legs get ground routes worked out, so only they can be called a guess
+        local guess = f and soon and WalkIsGuess(cur, s, d, terrainLoaded)
         if f and (PreferFlight(walk, f.t) or (guess and f.db < d * QR.travel.guessFlyRatio)) then
           best = { mode = "fly", time = f.t, from = f.from.name, to = f.to.name, after = f.db }
         end
