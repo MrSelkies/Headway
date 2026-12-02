@@ -1,0 +1,63 @@
+# What Headway is for
+
+Agreed by the Headway devs (Sam, Remedyxz, Sixyn), December 2026. Every change, by people or agents, is
+weighed against this. **When a nice-to-have competes with the core, the core wins.**
+
+## Mission
+
+Headway is a WoW Forever companion. It turns your session's objectives into a dynamic route and to-do
+list, the best way to do them:
+- **Efficient:** the fastest route.
+- **Comprehensive:** includes all relevant information, such as why something was left out of the route,
+  and picking up quests that aren't in your quest log yet.
+
+## Core (must have, must be excellent)
+
+- **What to do next.** A sensible order for your tasks that updates as you play, complete tasks and add new ones.
+- **Getting there.** The arrow and map lines, and the right call between walking, flying and hearthing.
+- **The session types**, easy to switch between:
+  - **Questing / leveling:** a route from your quest log and the quests available to you, in three styles:
+    - Standard: the most efficient route.
+    - Chill: avoids harder and grindier quests.
+    - Legacy leveling: the standard route, with added stops for Legacy points on the way.
+  - **Legacy point farming:** routes for exploring zones, and an option to add Legacy stops to leveling routes.
+  - **Dungeon runs:** pick up the dungeon's available quests, then go to the dungeon you chose.
+    - Shows when the dungeon's quests are locked behind an available quest chain.
+    - The player can add those chains to the route (opt-in), before the dungeon.
+- **Trustworthy.** Consistent, reliable, accurate information and routes. Avoids sending you on
+  inefficient routes or giving bad advice. When quest data looks wrong, it's ranked lower or flagged,
+  not followed blindly.
+- **Minimal or no lag or stutters.**
+- **Nothing that could get an account banned**, and nothing against WoW's terms of service (see `CLAUDE.md`).
+- **Quiet by default.** Shows what matters now, never more than one popup at a time, and anything can be
+  turned off. Detail is available but never forced on you.
+
+## Nice to have
+
+- **Companion info hub:** the window also serves as an info hub alongside the route.
+  - Character info: experience and your projected level after the planned route, hearth location, quest
+    log state, bag space with a low-space warning, and equipment durability.
+  - Convenience: clickable lines that open game windows, and extras like pinning the nearest flight master
+    and pointing the arrow at it.
+- **Advice:**
+  - **Zones:** where to level.
+  - **Dungeons:** which level-appropriate dungeons are worth it, based on quests and gear upgrades.
+  - **Gear:** when upgrades should come before moving on.
+  - **Quests:** what to abandon, ordering that makes sense, and when to move to another hub or chain.
+- **Class and talent guidance:**
+  - Talent point suggestions.
+  - Important class quests and trainer visits added to the route at the right levels.
+- **Party sharing:**
+  - Party members' shared quests are worked into each other's routes.
+  - Easy quest sharing, showing which quests can be shared but haven't been.
+
+## Extras
+
+- Features outside the route and window, like tooltip info.
+- The minimap button, its hover and click.
+- Toast messages.
+- Info about your other characters.
+- **"Short on time" modes** for timed routes. These must be realistic: they build in picking up quests and the
+  other things that naturally happen along the way, not just a timed slice of the current quest log.
+- **Group questing mode** (adds group quests). Undecided. It might be replaced by a party mode that puts
+  everyone on one route. Low priority.
