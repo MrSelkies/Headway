@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.4.3
+- **Smoother login and /reload.** Headway's startup work is spread out and much lighter:
+  - Its lookup lists from Questie are saved between sessions instead of being rebuilt at every login. They're rebuilt only after Questie or the game updates.
+  - Legacy progress is read in the background a few seconds after login. Your class's Legacy tiers are looked up once.
+  - Ordering your stops and adding nearby subzones no longer repeat the same distance calculations.
+- **Minimap trail off by default.** The route on the world map stays on. Turn the trail on in the options or with `/hw trail`.
+- **Take the tour any time:** a button at the bottom of the guide (the **?** in the title bar).
+- **Options window:** wider, so nothing overlaps.
+- **`/hw profile startup`** shows what Headway does in the first 20 seconds after a reload, for reporting a slow login.
+
 ## 3.4.2
 - **No more stutter every few seconds.** Working out which quests to pick up along your route could freeze the game for over half a second on each refresh. It now does far less work and spreads what's left over several frames, so refreshes no longer hitch.
 - **No live pathing.** Headway is a planner, not a guide that finds the way: the arrow points straight at the next stop, and map lines go straight from stop to stop. The walking map from 3.4.0 is removed. Walk, fly and hearth advice for each leg stays.
