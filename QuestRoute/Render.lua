@@ -877,6 +877,13 @@ function QR.ExportText(st, r, tinfo, verdict, rows)
   local names = {}
   for _, n in ipairs(QR.KnownTaxi()) do names[#names + 1] = n.name end
   add("Flight paths known: " .. (#names > 0 and table.concat(names, "; ") or "none recorded yet"))
+  if QR.TerrainStatus then
+    local ts = QR.TerrainStatus()
+    add(ts.loaded and string.format("Walking map: on (%d routes found, %d with no ground route, %d waiting)", ts.found, ts.none, ts.waiting)
+      or "Walking map: not loaded")
+  else
+    add("Walking map: not loaded (restart the game after installing)")
+  end
   add("Gold: " .. QR.FormatMoney(st.money))
   add("Deaths in the last hour: " .. (verdict.deaths or 0))
   add("")
