@@ -1253,6 +1253,7 @@ events:SetScript("OnEvent", function(_, event, ...)
     QR.CharDB()
     pcall(QR.ApplyOptions)
     pcall(QR.PartyInit)
+    pcall(QR.ImportWayfaringSpots)
     pcall(QR.OnXPUpdate)
     if Questie and Questie.API and Questie.API.RegisterOnReady then
       pcall(Questie.API.RegisterOnReady, function()
