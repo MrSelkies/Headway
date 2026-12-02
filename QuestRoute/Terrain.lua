@@ -397,6 +397,14 @@ end
 
 function QR.TerrainQueueLength() return #queue + (job and 1 or 0) end
 
+-- For the export: is the grid loaded, and how many routes are worked out or waiting.
+function QR.TerrainStatus()
+  local found, none = 0, 0
+  for _, v in pairs(cache) do if v then found = found + 1 else none = none + 1 end end
+  return { loaded = QR.terrainGrid and QR.terrainGrid[0] and QR.terrainGrid[1] and true or false,
+    found = found, none = none, waiting = #queue + (job and 1 or 0) }
+end
+
 -- A ground route much longer than the usual estimate most likely goes the long way round a
 -- bridge, tunnel or lift that isn't terrain (the Great Lift, Thandol Span).
 local function Usable(t, a, b)
