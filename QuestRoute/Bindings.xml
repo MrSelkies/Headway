@@ -3,5 +3,4 @@
   <Binding name="QUESTROUTE_COMPACT" category="ADDONS">QuestRouteCore.ToggleCompact()</Binding>
   <Binding name="QUESTROUTE_COPY" category="ADDONS">QuestRouteCore.ShowCopy()</Binding>
   <Binding name="QUESTROUTE_PINNEXT" category="ADDONS">QuestRouteCore.PinNext()</Binding>
-  <Binding name="QUESTROUTE_ARROW" category="ADDONS">QuestRouteCore.ToggleArrow()</Binding>
 </Bindings>

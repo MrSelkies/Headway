@@ -45,8 +45,6 @@ rt.execute("""
     tl('pin tooltip: ' .. table.concat(lines, ' | '))
     pinRow.pin.scripts.OnClick(pinRow.pin, 'LeftButton')
     tl('active pin: ' .. tostring(QR.activePin and QR.activePin.label) .. ' kind ' .. tostring(QR.activePin and QR.activePin.kind))
-    local t = QR.ArrowTarget and QR.ArrowTarget()
-    tl('arrow: ' .. tostring(t and t.label) .. ' / on arrival: ' .. tostring(t and t.arrive) .. ' icon ' .. tostring(t and t.arriveIcon))
   end
   local fRow
   for _, f in ipairs(ALL_FRAMES) do if f.shown and rawget(f,'pin') and type(f.pin)=='table' and f.pin.data and f.pin.data.kind == 'flightMaster' then fRow = f end end
@@ -57,8 +55,6 @@ rt.execute("""
     fRow.pin.scripts.OnEnter(fRow.pin)
     tl('fm tooltip: ' .. lines[1])
     fRow.pin.scripts.OnClick(fRow.pin, 'LeftButton')
-    local t = QR.ArrowTarget()
-    tl('arrow: ' .. tostring(t and t.label) .. ' / on arrival: ' .. tostring(t and t.arrive))
   end
   tl('font objects made: ' .. made .. ', size ' .. tostring(QuestRouteFont_GameFontDisableSmall_2 and QuestRouteFont_GameFontDisableSmall_2.size))
   end)

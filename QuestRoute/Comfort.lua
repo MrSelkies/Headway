@@ -670,7 +670,7 @@ local function PanelOpen()
   return false
 end
 
--- Should Headway's extras (arrow, trail, tracker) step aside right now?
+-- Should Headway's extras (trail, tracker) step aside right now?
 function QR.ContextHides(what)
   if QR.context.cinematic then return true end
   if what == "arrow" or what == "trail" then return QR.InstancePaused() ~= nil or PanelOpen() end
@@ -689,7 +689,6 @@ function QR.ApplyContext()
   local cine = QR.context.cinematic
   Suspend(_G.QuestRouteFrame, cine)
   Suspend(_G.QuestRouteCompact, cine or QR.ContextHides("compact"))
-  if QR.UpdateArrowVisibility then pcall(QR.UpdateArrowVisibility) end
   if QR.RouteDrawingChanged then pcall(QR.RouteDrawingChanged) end
 end
 

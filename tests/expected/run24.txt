@@ -1,9 +1,8 @@
-outside: arrow wanted true, tracker shown true
-in Wailing Caverns: arrow wanted false, tracker: Route paused - Wailing Caverns | Afterwards: Orgrimmar 48, 46
+outside: tracker shown true
+in Wailing Caverns: tracker: Route paused - Wailing Caverns | Afterwards: Orgrimmar 48, 46
 full window: Route paused while you're in Wailing Caverns. It picks up where you left off when you're back outside.
-back outside: arrow wanted true
-cutscene: tracker shown false, arrow wanted false
-after: tracker shown true, arrow wanted true
+cutscene: tracker shown false
+after: tracker shown true
 mailbox open: tracker shown false
 mailbox closed: tracker shown true
 stop menu: Pin on map, Show on map, Link quest in chat, Skip this stop

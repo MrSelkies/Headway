@@ -19,8 +19,6 @@
 vendor pin: Trayexir (sell junk) shown true
 pin tooltip: Click: pin the nearest vendor on your map | Right-click: remove any Headway pin
 active pin: Trayexir (sell junk) kind sellJunk
-arrow: Trayexir (sell junk) / on arrival: Sell your junk here icon vendor
 flight line: Flight paths known: 0  (open a flight map to sync)
 fm tooltip: Click: pin nearest flight master
-arrow: Burok (flight master) / on arrival: Talk to the flight master
 font objects made: 1, size 12

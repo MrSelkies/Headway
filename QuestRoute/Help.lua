@@ -27,7 +27,6 @@ QR.helpText = {
     "Icons: reload UI, refresh the route, compact tracker, copy for Claude, your characters, options, this guide.",
   } },
   { "Around the game", {
-    "The arrow at the top of the screen leads to the next stop (Shift-drag to move it).",
     "Your route is drawn on the world map and as a trail on the minimap. Middle-click the minimap button to hide them.",
     "NPC tooltips and a bar under the quest log say what the route plans for them.",
     "Inside dungeons the route pauses and picks up again when you're back outside.",
@@ -177,7 +176,7 @@ function QR.StartTour()
       target = function() return QR.styleButton end, side = "below" },
     { title = "Everything else", text = "Compact tracker, copy for Claude, your characters, options, and ? for the full guide.",
       target = function() return main and main.helpBtn end, side = "below" },
-    { title = "Out in the world", text = "The arrow at the top of the screen and the lines on your maps lead the way. Middle-click the minimap button to hide the lines.",
+    { title = "Out in the world", text = "The lines on your world map show your stops in order. Middle-click the minimap button to hide them.",
       target = function() return _G.QuestRouteFrame end },
     { title = "Your class", text = "Open your talents or your class trainer: a small Headway panel says which talent comes next and what's worth training.",
       target = function() return _G.QuestRouteFrame end },
@@ -200,7 +199,7 @@ QR.whatsNew = {
   version = 4,
   title = "What's new in Headway 3.4",
   lines = {
-    { "Walking over real ground", "Routes, map lines and the arrow now go around cliffs and hills, using a walking map built from the game's own terrain." },
+    { "Smoother", "Headway works out your route a little at a time, so the game no longer hitches on refreshes or at login." },
     { "Real flight paths", "Flight times follow the actual flight network. Headway only suggests a flight when the flight paths you know connect." },
     { "Faster session picker", "It opens without a stall. The leveling styles now sit behind one Questing button, like Dungeon Runs." },
     { "Explore spots", "Undiscovered subzones are routed to the exact spot that reveals them." },

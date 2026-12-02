@@ -99,7 +99,7 @@ once to save its expected result, and check that result by eye.
 | Party.lua, Alts.lua | Party sync; your characters |
 | Skin.lua | Look and layout of rows and cards |
 | Render.lua | Turns the plan into rows (`QR.Compute` is the whole pipeline) |
-| Arrow.lua, MapRoute.lua | The arrow; route lines on the world map |
+| MapRoute.lua | Route lines on the world map and the minimap trail |
 | UI.lua | Windows, secure buttons, slash commands, refresh timing |
 | Minimap.lua | Minimap button |
 
@@ -110,8 +110,8 @@ keep its notice in MapData.lua); Wayfaring by Remedyxz (subzone positions, being
 DungeonJournal (read at runtime: dungeon quest chains; don't copy its data without permission);
 GearScout (read-only API).
 
-**No live pathing.** Headway is a companion and planner, not a guide that finds the way: the arrow and
-map lines go straight from stop to stop. Path-finding over terrain was tried (3.4) and removed
+**No live pathing, no arrow.** Headway is a companion and planner, not a guide that finds the way: map
+lines go straight from stop to stop, and there's no compass arrow (removed in 3.4.4). Path-finding over terrain was tried (3.4) and removed
 because it made the game stutter; don't add it back. Distance estimates for planning (`QR.Dist`,
 zone crossings, the flight network) stay.
 
