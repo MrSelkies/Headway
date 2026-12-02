@@ -551,9 +551,20 @@ function QR.ApplyExploreOnTheWay(r, st)
   local maxN = QR.LegacyLeveling() and rules.legacyOnTheWayMax or rules.onTheWayMax
   local reach = QR.LegacyLeveling() and rules.legacyOnTheWay or rules.onTheWay
   local path = r.stops or {}
+  -- Each pair's estimate is worked out once (the same pairs come up in every round), with a pause
+  -- check per candidate: a startup profile showed this taking 90 ms in a single frame.
+  local memo = {}
+  local function Dist(a, b)
+    local row = memo[a]
+    if not row then row = {}; memo[a] = row end
+    local v = row[b]
+    if v == nil then v = (a and b and a.cont == b.cont and QR.Dist(a, b)) or false; row[b] = v end
+    return v or nil
+  end
   while added < maxN and #cands > 0 do
     local bestC, bestI, bestCost
     for ci, c in ipairs(cands) do
+      QR.MaybeYield()
       for i = 1, #path + 1 do
         local a = (i == 1) and p or path[i - 1]
         local b = path[i]
