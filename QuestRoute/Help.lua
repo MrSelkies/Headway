@@ -28,7 +28,7 @@ QR.helpText = {
   } },
   { "Around the game", {
     "The arrow at the top of the screen leads to the next stop (Shift-drag to move it).",
-    "Your route is drawn on the world map and as a trail on the minimap. Middle-click the minimap button to hide them.",
+    "Your next stops are numbered on the world map and the minimap, 1 first. Lines joining them are off by default: middle-click the minimap button or type /hw lines to show them.",
     "NPC tooltips and a bar under the quest log say what the route plans for them.",
     "Inside dungeons the route pauses and picks up again when you're back outside.",
     "Open your talents for the next pick from a leveling build; choose the build at the panel's top right.",
@@ -121,6 +121,14 @@ local function Build()
   end
   callout.next = Btn("Next", -10, function() QR.TourStep(step + 1) end)
   callout.skip = Btn("Skip tour", -86, function() QR.EndTour() end)
+  -- a step can offer one choice of its own (the map lines), beside Skip
+  callout.extra = Btn("", -162, function()
+    local s = steps and steps[step]
+    if s and s.action then
+      s.action()
+      callout.extra.text:SetText(s.actionLabel())
+    end
+  end)
 end
 
 function QR.EndTour()
@@ -142,6 +150,8 @@ function QR.TourStep(n)
   callout.count:SetText(n .. " / " .. #steps)
   callout.next.text:SetText(n == #steps and "Got it" or "Next")
   callout.skip:SetShown(n < #steps)
+  callout.extra:SetShown(s.action ~= nil)
+  if s.action then callout.extra.text:SetText(s.actionLabel()) end
   callout:SetHeight(48 + (callout.text:GetStringHeight() or 30) + 18)
   callout:ClearAllPoints()
   if s.side == "below" then callout:SetPoint("TOP", target, "BOTTOM", 0, -8)
@@ -162,8 +172,10 @@ function QR.StartTour()
       target = function() return QR.styleButton end, side = "below" },
     { title = "Everything else", text = "Compact tracker, copy for Claude, your characters, options, and ? for the full guide.",
       target = function() return main and main.helpBtn end, side = "below" },
-    { title = "Out in the world", text = "The arrow at the top of the screen and the lines on your maps lead the way. Middle-click the minimap button to hide the lines.",
-      target = function() return _G.QuestRouteFrame end },
+    { title = "Out in the world", text = "Numbers on your minimap and world map mark your next stops, 1 first, and the arrow at the top of the screen points to it. Lines joining the stops are off; turn them on here, or any time with /hw lines.",
+      target = function() return _G.QuestRouteFrame end,
+      action = function() QR.ToggleMapLines() end,
+      actionLabel = function() return QR.MapLinesOn() and "Hide lines" or "Show lines" end },
     { title = "Your class", text = "Open your talents or your class trainer: a small Headway panel says which talent comes next and what's worth training.",
       target = function() return _G.QuestRouteFrame end },
   }

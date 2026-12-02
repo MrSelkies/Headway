@@ -11,8 +11,10 @@ QR.defaults = {
   bgAlpha = 94,            -- window background opacity, percent
   uiScale = 100,           -- size of the Headway windows, percent
   budget = 0,              -- minutes you have (0 = no limit): trims the route to the best XP per minute
-  showMapRoute = true,     -- draw the route on the world map
-  showMinimapTrail = true, -- dotted trail on the minimap toward the next stops
+  showMapRoute = true,     -- numbered stops on the world map
+  showRouteLines = false,  -- ...and the lines joining them (off: the numbers are the guide)
+  showMinimapStops = true, -- numbered stops on the minimap
+  showMinimapTrail = false, -- dotted trail on the minimap toward the next stops
   autoAdvance = true,      -- move the pin to the next stop when you reach the pinned one
   partySync = true,        -- share quest progress with party members who also run Headway
   showPickups = true,      -- add nearby quests you can pick up to the route
@@ -252,8 +254,12 @@ local function Build()
     "The tracker and arrow hide while those windows are open."); y = y - 32
 
   Label(frame, "Map and arrow", L, y, "GameFontNormalSmall"); y = y - 20
-  Check(frame, "showMapRoute", "Draw the route on the world map", L, y,
-    "Numbered stops joined in order: walking legs solid, flights dashed, H where your hearth lands."); y = y - 26
+  Check(frame, "showMapRoute", "Numbered stops on the world map", L, y,
+    "1 is your next stop, then 2, 3 and so on. H marks where your hearth lands."); y = y - 26
+  Check(frame, "showRouteLines", "Lines joining the stops on the world map", L, y,
+    "Walking legs solid, flights dashed. A guide to the order, not exact directions."); y = y - 26
+  Check(frame, "showMinimapStops", "Numbered stops on the minimap", L, y,
+    "The same numbers on your minimap. A stop out of range sits on the edge, toward it."); y = y - 26
   Check(frame, "showMinimapTrail", "Dotted trail on the minimap", L, y,
     "Breadcrumbs toward your next stops."); y = y - 26
   Check(frame, "showArrow", "Show the arrow to the next stop", L, y,

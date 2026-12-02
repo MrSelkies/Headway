@@ -612,11 +612,12 @@ end
 
 function QR.UIScale() return ((QR.Opt and QR.Opt("uiScale")) or 100) / 100 end
 
--- Map lines: the route on the world map and the trail on the minimap, switched together.
-function QR.MapLinesOn() return (QR.Opt("showMapRoute") or QR.Opt("showMinimapTrail")) and true or false end
+-- Map lines: the lines joining the stops on the world map and the trail on the minimap, switched
+-- together. The numbered stops stay either way.
+function QR.MapLinesOn() return (QR.Opt("showRouteLines") or QR.Opt("showMinimapTrail")) and true or false end
 function QR.ToggleMapLines()
   local on = not QR.MapLinesOn()
-  QR.SetOpt("showMapRoute", on)
+  QR.SetOpt("showRouteLines", on)
   QR.SetOpt("showMinimapTrail", on)
   print("|cff40ff40Headway:|r map lines " .. (on and "on." or "off."))
 end

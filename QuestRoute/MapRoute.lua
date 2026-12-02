@@ -205,6 +205,8 @@ DrawMapRouteInner = function()
   local br, bg, bb = RGB("56b4e9") -- flights and hearth: blue in every palette
 
   local legs, stops = QR.RouteLegs(12)
+  -- The lines joining the stops are a guide to the order, so they are an option; the numbers stay.
+  if not QR.Opt("showRouteLines") then legs = {} end
   for _, leg in ipairs(legs) do
     local x0, y0 = ToMap(mapID, leg.a)
     local x1, y1 = ToMap(mapID, leg.b)
@@ -318,10 +320,73 @@ local function GetDot()
   return d
 end
 
+-- Numbered stops on the minimap: 1 is the next stop. A stop beyond the minimap's reach sits on its
+-- edge, toward the stop, a little dimmer.
+local stopMarks = {}
+local function GetStopMark(i)
+  local m = stopMarks[i]
+  if not m then
+    m = {}
+    m.edge = trail:CreateTexture(nil, "ARTWORK", nil, 1)
+    m.edge:SetTexture("Interface\\CHARACTERFRAME\\TempPortraitAlphaMask")
+    m.edge:SetVertexColor(0, 0, 0, 0.85)
+    m.disc = trail:CreateTexture(nil, "ARTWORK", nil, 2)
+    m.disc:SetTexture("Interface\\CHARACTERFRAME\\TempPortraitAlphaMask")
+    m.text = trail:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    stopMarks[i] = m
+  end
+  return m
+end
+
+local function HideStopMarks()
+  for _, m in ipairs(stopMarks) do m.edge:Hide(); m.disc:Hide(); m.text:Hide() end
+end
+
+local MAX_MINIMAP_STOPS = 5
+
+local function DrawStopNumbers(p, screen, inside, radius, square)
+  local route = QR.last and QR.last.route
+  local list = route and route.stops
+  if not list then return end
+  local gr, gg, gb = RGB(Pal("gold", "ffd100"))
+  local shown = 0
+  for i, s in ipairs(list) do
+    if shown >= MAX_MINIMAP_STOPS then break end
+    if s.x and s.cont == p.cont then
+      shown = shown + 1
+      local x, y = screen(s)
+      local far = not inside(x, y)
+      if far then
+        local k = square and max(abs(x), abs(y)) or sqrt(x * x + y * y)
+        if k > 0 then x, y = x * radius / k, y * radius / k end
+      end
+      local m = GetStopMark(shown)
+      local first = shown == 1
+      local size = first and 18 or 16
+      m.edge:SetSize(size + 3, size + 3)
+      m.disc:SetSize(size, size)
+      for _, t in ipairs({ m.edge, m.disc }) do
+        t:ClearAllPoints()
+        t:SetPoint("CENTER", Minimap, "CENTER", x, y)
+        t:Show()
+      end
+      m.disc:SetVertexColor(first and gr or 0.1, first and gg or 0.12, first and gb or 0.18, far and 0.7 or 0.95)
+      m.text:ClearAllPoints()
+      m.text:SetPoint("CENTER", Minimap, "CENTER", x, y)
+      m.text:SetText(i)
+      if first then m.text:SetTextColor(0.05, 0.05, 0.05) else m.text:SetTextColor(gr, gg, gb) end
+      m.text:SetAlpha(far and 0.8 or 1)
+      m.text:Show()
+    end
+  end
+end
+
 local function UpdateTrail()
   for i = 1, dotN do dots[i]:Hide(); dots[i].edge:Hide() end
   dotN = 0
-  if not (QR.Opt("showMinimapTrail") and Minimap and Minimap:IsVisible()) then return end
+  HideStopMarks()
+  local wantTrail, wantStops = QR.Opt("showMinimapTrail"), QR.Opt("showMinimapStops")
+  if not ((wantTrail or wantStops) and Minimap and Minimap:IsVisible()) then return end
   if QR.ContextHides and QR.ContextHides("trail") then return end
   local p = QR.PlayerPosition()
   if not (p and p.x and p.mapID) then return end
@@ -352,7 +417,9 @@ local function UpdateTrail()
     return x * x + y * y <= radius * radius
   end
 
-  local gr, gg, gb = RGB(Pal("gold", "ffd100"))
+  if wantStops then DrawStopNumbers(p, screen, inside, radius, square) end
+  if not wantTrail then return end
+
   local legs = QR.RouteLegs(3)
   local spacing = 9 -- pixels between dots
   for _, leg in ipairs(legs) do
