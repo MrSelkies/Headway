@@ -71,17 +71,58 @@ function QR.RouteLegs(maxStops)
   return legs, stops
 end
 
--- The step numbers are plain bold numbers with a dark outline: they read on any map, with no badge to
--- crowd the icons. Their own font objects, so a size change never stacks on a reused FontString.
-local numberFont, firstFont
+-- The step numbers are drawn embossed: a dark drop shadow below right, a dark rim, a light edge
+-- above left and the face on top, so they look raised and stand out from any map. Several font
+-- strings of the same text; their own font objects, so a size change never stacks on a reused one.
+local fontRim, fontRimFirst, fontFace, fontFaceFirst
 local function NumberFonts()
-  if numberFont or not CreateFont then return numberFont, firstFont end
+  if fontRim or not CreateFont then return fontRim end
   local face = STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
-  numberFont = CreateFont("QuestRouteStepNumber")
-  numberFont:SetFont(face, 15, "OUTLINE, THICKFONT")
-  firstFont = CreateFont("QuestRouteStepNumberFirst")
-  firstFont:SetFont(face, 19, "OUTLINE, THICKFONT")
-  return numberFont, firstFont
+  fontRim = CreateFont("QuestRouteStepRim"); fontRim:SetFont(face, 15, "OUTLINE, THICKFONT")
+  fontRimFirst = CreateFont("QuestRouteStepRimFirst"); fontRimFirst:SetFont(face, 19, "OUTLINE, THICKFONT")
+  fontFace = CreateFont("QuestRouteStepFace"); fontFace:SetFont(face, 15, "")
+  fontFaceFirst = CreateFont("QuestRouteStepFaceFirst"); fontFaceFirst:SetFont(face, 19, "")
+  return fontRim
+end
+
+local LABEL_PARTS = { "sh", "rim", "hl", "face" } -- back to front
+local LABEL_OFFSET = { sh = { 1.4, -1.4 }, rim = { 0, 0 }, hl = { -0.9, 0.9 }, face = { 0, 0 } }
+
+local function MakeLabel(parent)
+  local L = {}
+  for _, k in ipairs(LABEL_PARTS) do L[k] = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall") end
+  return L
+end
+
+local function LabelPoint(L, rel, x, y)
+  for _, k in ipairs(LABEL_PARTS) do
+    L[k]:ClearAllPoints()
+    L[k]:SetPoint("CENTER", rel, "CENTER", x + LABEL_OFFSET[k][1], y + LABEL_OFFSET[k][2])
+  end
+end
+
+-- Text, size and colours of an embossed number: face colour r, g, b; the light edge is the same hue, paler.
+local function LabelLook(L, text, isFirst, r, g, b, alpha, scale)
+  if NumberFonts() then
+    L.sh:SetFontObject(isFirst and fontRimFirst or fontRim)
+    L.rim:SetFontObject(isFirst and fontRimFirst or fontRim)
+    L.hl:SetFontObject(isFirst and fontFaceFirst or fontFace)
+    L.face:SetFontObject(isFirst and fontFaceFirst or fontFace)
+  end
+  for _, k in ipairs(LABEL_PARTS) do
+    L[k]:SetText(text)
+    if scale then L[k]:SetScale(scale) end
+    L[k]:SetAlpha(alpha or 1)
+    L[k]:Show()
+  end
+  L.sh:SetTextColor(0, 0, 0, 0.75)
+  L.rim:SetTextColor(0.1, 0.07, 0.02, 1)
+  L.hl:SetTextColor(r + (1 - r) * 0.7, g + (1 - g) * 0.7, b + (1 - b) * 0.7, 1)
+  L.face:SetTextColor(r, g, b, 1)
+end
+
+local function LabelHide(L)
+  for _, k in ipairs(LABEL_PARTS) do L[k]:Hide() end
 end
 
 -- Width of a number's text at font size 15, in pixels: numbers that share a spot sit side by side.
@@ -262,17 +303,15 @@ DrawMapRouteInner = function()
   end
 
   -- Numbered steps, one per quest (and an H where the hearth lands)
-  local nf, ff = NumberFonts()
   local first, count = StepNumbers(QR.last and QR.last.route and QR.last.route.stops)
   local function Place(m, px, py, label, isFirst, r, g, b)
-    m.ring:Hide(); m.dot:Hide()
+    m.ring:Hide(); m.dot:Hide(); m.text:Hide()
     m:SetSize(14 / scale, 18 / scale)
     m:ClearAllPoints()
     m:SetPoint("CENTER", overlay, "TOPLEFT", px, -py)
-    if nf then m.text:SetFontObject(isFirst and ff or nf) end
-    m.text:SetText(label)
-    m.text:SetTextColor(r, g, b)
-    m.text:SetScale(1 / scale)
+    m.lab = m.lab or MakeLabel(m)
+    LabelPoint(m.lab, m, 0, 0)
+    LabelLook(m.lab, label, isFirst, r, g, b, 1, 1 / scale)
   end
   for _, s in ipairs(stops) do
     local x, y = ToMap(mapID, s)
@@ -368,15 +407,14 @@ local stopMarks = {}
 local function GetStopMark(i)
   local m = stopMarks[i]
   if not m then
-    m = {}
-    m.text = trail:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    m = { lab = MakeLabel(trail) }
     stopMarks[i] = m
   end
   return m
 end
 
 local function HideStopMarks()
-  for _, m in ipairs(stopMarks) do m.text:Hide() end
+  for _, m in ipairs(stopMarks) do LabelHide(m.lab) end
 end
 
 local MAX_MINIMAP_NUMBERS = 8
@@ -386,7 +424,6 @@ local function DrawStopNumbers(p, screen, inside, radius, square)
   local list = route and route.stops
   if not list then return end
   local gr, gg, gb = RGB(Pal("gold", "ffd100"))
-  local nf, ff = NumberFonts()
   local first, count = StepNumbers(list)
   local shown = 0
   for i, s in ipairs(list) do
@@ -408,13 +445,9 @@ local function DrawStopNumbers(p, screen, inside, radius, square)
         local num = first[i] + j - 1
         local wk = NumberWidth(num)
         local m = GetStopMark(shown)
-        if nf then m.text:SetFontObject(num == 1 and ff or nf) end
-        m.text:ClearAllPoints()
-        m.text:SetPoint("CENTER", Minimap, "CENTER", x + at + wk / 2, y)
-        m.text:SetText(num)
-        if num == 1 then m.text:SetTextColor(gr, gg, gb) else m.text:SetTextColor(1, 1, 1) end
-        m.text:SetAlpha(far and 0.7 or 1)
-        m.text:Show()
+        LabelPoint(m.lab, Minimap, x + at + wk / 2, y)
+        if num == 1 then LabelLook(m.lab, num, true, gr, gg, gb, far and 0.7 or 1)
+        else LabelLook(m.lab, num, false, 0.95, 0.96, 1, far and 0.7 or 1) end
         at = at + wk
       end
     end
