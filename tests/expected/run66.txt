@@ -1,0 +1,8 @@
+train: Drain Soul 1, Health Funnel 2, Shadow Bolt 4 (34s)
+Drain Soul: new
+  panel: Worth training  34s
+  panel: Drain Soul 1  new spell
+  panel: Health Funnel 2  you use it
+  panel: Shadow Bolt 4  you use it
+  panel: Can skip for now
+  panel: Curse of Weakness 3  (you haven't cast it lately)
