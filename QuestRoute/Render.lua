@@ -913,7 +913,7 @@ end
 
 -- One call that does everything; returns all the pieces the window needs.
 function QR.Compute()
-  if QR.ScanBags then pcall(QR.ScanBags) end
+  if QR.ScanBags then QR.YPcall(QR.ScanBags) end
   local st = QR.Gather()
   QR.MaybeYield()
   local r = QR.BuildRoute(st)
@@ -922,22 +922,22 @@ function QR.Compute()
   QR.MaybeYield()
   local dungeons, indexReady = {}, true
   if QR.DungeonAnalysis then
-    local ok, d, ready = pcall(QR.DungeonAnalysis, st, verdict)
+    local ok, d, ready = QR.YPcall(QR.DungeonAnalysis, st, verdict)
     if ok then dungeons, indexReady = d or {}, ready end
   end
   QR.MaybeYield()
   -- A dungeon run (from the session picker) replaces the stops with the way to the dungeon.
   local inRun = false
   if QR.ApplyDungeonRun then
-    local ok, applied = pcall(QR.ApplyDungeonRun, r, st, dungeons)
+    local ok, applied = QR.YPcall(QR.ApplyDungeonRun, r, st, dungeons)
     inRun = ok and applied or false
   end
   -- Exploring (Legacy: Explorer) replaces them with the way through a zone's undiscovered subzones.
   if not inRun and QR.ApplyExploreRoute then
-    local ok, applied = pcall(QR.ApplyExploreRoute, r, st)
+    local ok, applied = QR.YPcall(QR.ApplyExploreRoute, r, st)
     inRun = ok and applied or false
   end
-  if not inRun and QR.ApplyExploreOnTheWay then pcall(QR.ApplyExploreOnTheWay, r, st) end
+  if not inRun and QR.ApplyExploreOnTheWay then QR.YPcall(QR.ApplyExploreOnTheWay, r, st) end
   if not inRun and verdict.ah and verdict.ah.x and not (QR.IsSkippedKind and QR.IsSkippedKind("ah")) then
     local ah = verdict.ah
     table.insert(r.stops, 1, {
@@ -948,29 +948,29 @@ function QR.Compute()
   local tinfo = QR.AdviseLegs(r.stops, st)
   QR.MaybeYield()
   if QR.FoldHearthStops then
-    local ok, moved = pcall(QR.FoldHearthStops, r, tinfo)
+    local ok, moved = QR.YPcall(QR.FoldHearthStops, r, tinfo)
     if ok and moved then tinfo = QR.AdviseLegs(r.stops, st) end
   end
   if QR.MarkLevelUps then
-    local ok, added = pcall(QR.MarkLevelUps, r, st)
+    local ok, added = QR.YPcall(QR.MarkLevelUps, r, st)
     if ok and added then tinfo = QR.AdviseLegs(r.stops, st) end
   end
   if QR.ApplyBudget then
-    local ok, t2 = pcall(QR.ApplyBudget, r, st, tinfo, QR.Opt and QR.Opt("budget") or 0)
+    local ok, t2 = QR.YPcall(QR.ApplyBudget, r, st, tinfo, QR.Opt and QR.Opt("budget") or 0)
     if ok and t2 then tinfo = t2 end
   end
-  if r.cut and #r.cut > 0 and QR.MarkLevelUps then pcall(QR.MarkLevelUps, r, st, true) end
-  if QR.HearthTip then pcall(QR.HearthTip, r, st, tinfo) end
-  if QR.FlightPathTips then pcall(QR.FlightPathTips, r, st) end
+  if r.cut and #r.cut > 0 and QR.MarkLevelUps then QR.YPcall(QR.MarkLevelUps, r, st, true) end
+  if QR.HearthTip then QR.YPcall(QR.HearthTip, r, st, tinfo) end
+  if QR.FlightPathTips then QR.YPcall(QR.FlightPathTips, r, st) end
   QR.MaybeYield()
   if QR.ZoneAdvice then
-    local ok, z = pcall(QR.ZoneAdvice, st)
+    local ok, z = QR.YPcall(QR.ZoneAdvice, st)
     if ok then r.zones = z end
   end
   QR.MaybeYield()
   local abandon
   if QR.AbandonAnalysis then
-    local ok, a = pcall(QR.AbandonAnalysis, st, r, dungeons)
+    local ok, a = QR.YPcall(QR.AbandonAnalysis, st, r, dungeons)
     if ok then abandon = a end
   end
   QR.MaybeYield()

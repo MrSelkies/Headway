@@ -1,0 +1,4 @@
+pcall around a pause: false attempt to yield across metamethod/C-call boundary
+YPcall around a pause: true 42 done over 4 frames
+YPcall error: false boom
+sliced plan over many frames matches: true

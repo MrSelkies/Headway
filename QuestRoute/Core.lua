@@ -1134,7 +1134,7 @@ function QR.BuildRoute(st)
 
   -- Quests to pick up near you or near where you're already going.
   if QR.PickupCandidates then
-    local ok, cands = pcall(QR.PickupCandidates, st, items)
+    local ok, cands = QR.YPcall(QR.PickupCandidates, st, items)
     if ok and cands then
       local cq = st.classQuests or { core = {}, optional = {} }
       st.classQuests = cq
@@ -1424,6 +1424,21 @@ function QR.MaybeYield()
   if debugprofilestop() - (QR.sliceStart or 0) < (QR.frameBudgetMs or 6) then return end
   QR.inSlice = false
   coroutine.yield()
+end
+
+-- pcall that can pause. In WoW's Lua (5.1) a pause (coroutine.yield) inside pcall fails with
+-- "attempt to yield across metamethod/C-call boundary", and the pcall quietly returns false: the
+-- step is lost. YPcall runs fn in its own coroutine instead, passing each pause on to the plan's
+-- coroutine, and returns like pcall: true and fn's results, or false and the error.
+local unpack = unpack or table.unpack
+function QR.YPcall(fn, ...)
+  local co = coroutine.create(fn)
+  local res = { coroutine.resume(co, ...) }
+  while coroutine.status(co) ~= "dead" do
+    coroutine.yield() -- fn paused (MaybeYield): pause the plan too, then carry on
+    res = { coroutine.resume(co) }
+  end
+  return unpack(res, 1, table.maxn(res))
 end
 
 -- Shortest open path through the stops from `start`: nearest neighbour, then local search.
