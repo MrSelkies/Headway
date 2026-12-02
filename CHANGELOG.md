@@ -1,5 +1,27 @@
 # Changelog
 
+## 3.4.0
+**Walking over real ground**
+- Routes, world map lines and the arrow now go around cliffs, mesas and steep hills instead of straight over them. Headway has a walking map of Kalimdor and the Eastern Kingdoms built from the game's own terrain: how steep the ground is, where you'd swim, and where lava blocks the way.
+- Walking times use the real distance, so flights and hearths are suggested where they actually save time, including from WoW Forever's own zones like the Riverglades.
+- Routes are worked out in the background a little at a time, so the game never stutters. A new leg can take a second or two to bend around the terrain.
+- Bridges, tunnels and lifts aren't part of the terrain (Thandol Span, the Great Lift, the tunnel from Dun Morogh to Loch Modan). There Headway keeps its usual estimate.
+
+**Flights**
+- Flight times follow the real flight network (from [OpenMap](https://www.curseforge.com/wow/addons/openmap), MIT licence), along the paths you know. No flight is suggested when the flight paths you know don't connect, for example across continents.
+
+**Legacy**
+- Undiscovered subzones are routed to the exact spot that reveals them (from OpenMap).
+- If you used Wayfaring, the subzone spots it learned are brought over once.
+- The Explore toast shows the subzone count for the zone you picked.
+
+**Session picker**
+- It opens without a stall: route previews are worked out in the background.
+- Standard, Chill, Group and Legacy leveling sit behind one Questing button, like Dungeon Runs. Long titles wrap, and the preview numbers sit in a fixed column.
+
+**More**
+- The Copy for Claude export says whether the walking map is loaded.
+
 ## 3.3.0
 **Legacy challenges**
 - Headway reads your Legacy progress from the game (it works before the Legacy window unlocks). A new **Legacy** card shows Explorer progress by continent, the subzones left in your zone, your next Spelunker tier and your next class point, with one-click shortcuts.
