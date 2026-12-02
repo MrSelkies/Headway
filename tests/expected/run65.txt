@@ -1,0 +1,13 @@
+alone: nil
+row: Share quests: 2 your party doesn't have  - click to share Smart Drinks
+  tip: Click: share Smart Drinks (one quest per click)
+  tip: Smart Drinks: Remedy doesn't have it
+  tip: Trouble at the Docks: Remedy doesn't have it
+click 1 shared: Smart Drinks; selection back to 3
+next: Share quests: 2 your party doesn't have  - click to share Trouble at the Docks
+click 2 shared: Trouble at the Docks
+one share per click: true
+with Bob: Share quests: 23 you can offer  - click to share Rilli Greasygob
+unshareable quest offered: false
+last tip: Headway can't see the quest logs of party members who don't run it.
+sync off: nil
