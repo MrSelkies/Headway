@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.4.1
+- **Training:** the trainer panel no longer says "Nothing new to train" when there are new spells to learn. Spells shown greyed out in your spellbook, not learned yet, were counted as learned.
+- **CurseForge:** Headway now lists Questie as a required dependency and OpenMap as optional, so the CurseForge app installs them with it.
+
 ## 3.4.0
 **Walking over real ground**
 - Routes, world map lines and the arrow now go around cliffs, mesas and steep hills instead of straight over them. Headway has a walking map of Kalimdor and the Eastern Kingdoms built from the game's own terrain: how steep the ground is, where you'd swim, and where lava blocks the way.
