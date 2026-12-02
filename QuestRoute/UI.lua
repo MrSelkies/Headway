@@ -1079,6 +1079,8 @@ function QR.ShowReloadConfirm(anchor)
     FlatButton(cancel, "Cancel")
     cancel:SetScript("OnClick", function() QR.UISound("click"); reloadPanel:Hide() end)
     tinsert(UISpecialFrames, "QuestRouteReloadConfirm")
+    -- a new frame starts out shown: hide it, or the toggle below would close it on the first click
+    reloadPanel:Hide()
   end
   if reloadPanel:IsShown() then reloadPanel:Hide() return end
   reloadPanel:ClearAllPoints()
