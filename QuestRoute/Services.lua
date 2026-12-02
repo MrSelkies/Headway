@@ -200,6 +200,8 @@ function QR.BuildRewardIndex(onDone)
   if rewardIndex or building then return end
   local L = rawget(_G, "LibQuestieDB")
   if not (L and L.Item and L.Item.GetAllIds) then return end
+  local saved = QR.SavedIndex("rewardItems")
+  if saved then rewardIndex = saved; if onDone then onDone() end return end
   local ok, ids = pcall(L.Item.GetAllIds)
   if not ok or type(ids) ~= "table" then return end
   building = true
@@ -228,6 +230,7 @@ function QR.BuildRewardIndex(onDone)
       C_Timer.After(0, step)
     else
       rewardIndex, building = idx, false
+      QR.SaveIndex("rewardItems", idx)
       if onDone then onDone() end
     end
   end

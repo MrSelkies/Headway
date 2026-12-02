@@ -69,6 +69,29 @@ function QR.dbGetRaw(kind, id, key)
 end
 -- How long each startup index may work per frame (ms): they run side by side, a few at a time.
 QR.indexBudgetMs = 2
+
+-- The startup indexes (dungeon quests, reward items, quest chains) are saved between sessions and
+-- only rebuilt when Questie's data may have changed (its version, or the game build). Rebuilding
+-- them decodes ~60,000 Questie entries at every login, which made a lot of garbage (login stutter).
+QR.indexFormat = 1
+local function IndexKey()
+  local get = (C_AddOns and C_AddOns.GetAddOnMetadata) or rawget(_G, "GetAddOnMetadata")
+  local function meta(addon) local ok, v = pcall(get, addon, "Version"); return ok and v or "" end
+  local build = GetBuildInfo and select(2, GetBuildInfo()) or ""
+  return table.concat({ QR.indexFormat, get and meta("Questie") or "", get and meta("QuestieDB") or "", tostring(build) }, "|")
+end
+function QR.SavedIndex(name)
+  local c = QuestRouteDB and QuestRouteDB.indexCache
+  if c and c.key == IndexKey() then return c[name] end
+  return nil
+end
+function QR.SaveIndex(name, data)
+  if not QuestRouteDB then return end
+  local key = IndexKey()
+  local c = QuestRouteDB.indexCache
+  if not c or c.key ~= key then c = { key = key }; QuestRouteDB.indexCache = c end
+  c[name] = data
+end
 function QR.ClearDbCache(ready) dbCache = {}; if ready then QR.questieReady = true end; if QR.ClearQuestFixed then QR.ClearQuestFixed() end end
 
 local function ZoneDB()

@@ -79,6 +79,8 @@ function QR.BuildDungeonIndex(onDone)
   if questIndex or indexing then return end
   local L = rawget(_G, "LibQuestieDB")
   if not (L and L.Quest and L.Quest.GetAllIds and LoadDungeons()) then return end
+  local saved = QR.SavedIndex("dungeonQuests")
+  if saved then questIndex = saved; if onDone then onDone() end return end
   local ok, ids = pcall(L.Quest.GetAllIds)
   if not ok or type(ids) ~= "table" then return end
   indexing = true
@@ -103,6 +105,7 @@ function QR.BuildDungeonIndex(onDone)
       C_Timer.After(0, step)
     else
       questIndex, indexing = idx, false
+      QR.SaveIndex("dungeonQuests", idx)
       if onDone then onDone() end
     end
   end

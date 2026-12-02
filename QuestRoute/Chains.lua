@@ -89,6 +89,12 @@ function QR.BuildChainIndex(onDone)
   if unlocks or building then return end
   local lib = rawget(_G, "LibQuestieDB")
   if not (lib and lib.Quest and lib.Quest.GetAllIds) then return end
+  local saved = QR.SavedIndex("questChains")
+  if saved and saved.unlocks then
+    unlocks, QR.zoneFaction, cache = saved.unlocks, saved.zoneFaction or {}, {}
+    if onDone then onDone() end
+    return
+  end
   local ok, ids = pcall(lib.Quest.GetAllIds)
   if not ok or type(ids) ~= "table" then return end
   building = true
@@ -131,6 +137,7 @@ function QR.BuildChainIndex(onDone)
     else
       unlocks, building = map, false
       QR.zoneFaction = zoneFac
+      QR.SaveIndex("questChains", { unlocks = map, zoneFaction = zoneFac })
       cache = {}
       if onDone then onDone() end
     end
