@@ -466,6 +466,45 @@ local function Timed(name, fn, ...)
   end
 end
 
+-- /hw profile: times every Headway function during the next refresh, then puts them back and
+-- shows the slowest. Each time includes everything that function calls, so the list shows the
+-- chain down to the step that's slow. Only for finding hitches; it costs a little while on.
+local profiling
+local function ProfileStart()
+  if profiling then return end
+  profiling = { orig = {}, ms = {}, calls = {} }
+  local skip = { MaybeYield = true, Refresh = true, Compute = true, ComputeRunning = true,
+    ProfileStart = true, ProfileStop = true }
+  for name, fn in pairs(QR) do
+    if type(fn) == "function" and not skip[name] then
+      profiling.orig[name] = fn
+      QR[name] = function(...)
+        local t0 = debugprofilestop()
+        local function done(...)
+          if profiling then
+            profiling.ms[name] = (profiling.ms[name] or 0) + (debugprofilestop() - t0)
+            profiling.calls[name] = (profiling.calls[name] or 0) + 1
+          end
+          return ...
+        end
+        return done(fn(...))
+      end
+    end
+  end
+end
+local function ProfileStop()
+  if not profiling then return {} end
+  for name, fn in pairs(profiling.orig) do QR[name] = fn end
+  local list = {}
+  for name, ms in pairs(profiling.ms) do list[#list + 1] = { name, ms, profiling.calls[name] } end
+  table.sort(list, function(a, b) return a[2] > b[2] end)
+  profiling = nil
+  local out = {}
+  for i = 1, math.min(15, #list) do out[#out + 1] = string.format("%s %.0f ms (%dx)", list[i][1], list[i][2], list[i][3]) end
+  return out
+end
+QR.ProfileStart, QR.ProfileStop = ProfileStart, ProfileStop
+
 local function Apply(result)
   QR.last = result
   QR.updateFailed = nil
@@ -521,6 +560,10 @@ local function Step()
   runMs, runSlices = runMs + dt, runSlices + 1
   if dt > runMax then runMax = dt end
   if coroutine.status(computeCo) == "dead" then
+    if profiling and QR.profileReport then
+      local lines = ProfileStop()
+      QR.profileReport(lines, runMs, runMax)
+    end
     local P = QR.perf
     P.refreshes, P.lastMs, P.lastSlices, P.lastMaxSlice = P.refreshes + 1, runMs, runSlices, runMax
     if runMax > P.worstSlice then P.worstSlice = runMax end
@@ -1180,6 +1223,16 @@ SlashCmdList.QUESTROUTE = function(msg)
     if QR.TalentsCommand then QR.TalentsCommand(msg:match("^talents%s+(%S+)")) end
   elseif msg == "legacy" then
     if QR.LegacyDump then QR.ShowCopy(QR.LegacyDump()) end
+  elseif msg == "profile" then
+    QR.profileReport = function(lines, total, longest)
+      QR.profileReport = nil
+      local text = { string.format("Headway profile: refresh %.0f ms, longest frame %.0f ms. Slowest functions (each includes what it calls):", total, longest) }
+      for _, l in ipairs(lines) do text[#text + 1] = l end
+      QR.ShowCopy(table.concat(text, "\n"))
+    end
+    ProfileStart()
+    Say("profiling the next refresh...")
+    Refresh()
   elseif msg == "perf" then
     local P = QR.perf
     local mins = math.max(1, ((GetTime and GetTime() or 0) - (P.since or 0)) / 60)
