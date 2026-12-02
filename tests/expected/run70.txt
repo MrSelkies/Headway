@@ -1,0 +1,4 @@
+2 s after login: nil
+first call later: nil (reading started)
+after several frames: explore 1/43
+class tier ids saved: true
