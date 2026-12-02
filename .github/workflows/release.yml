@@ -87,7 +87,9 @@ jobs:
             echo "Couldn't find game version $CF_GAME_VERSION on CurseForge"; exit 1
           fi
           META=$(jq -n --rawfile log notes.md --arg name "Headway $V" --argjson ids "$IDS" \
-                 '{changelog: $log, changelogType: "markdown", displayName: $name, gameVersions: $ids, releaseType: "release"}')
+                 '{changelog: $log, changelogType: "markdown", displayName: $name, gameVersions: $ids, releaseType: "release",
+                   relations: {projects: [{slug: "questie", type: "requiredDependency"},
+                                          {slug: "openmap", type: "optionalDependency"}]}}')
           curl -sf -H "X-Api-Token: $CF_API_KEY" \
                --form-string "metadata=$META" -F "file=@QuestRoute-$V.zip" \
                "https://wow.curseforge.com/api/projects/$PROJECT/upload-file"
