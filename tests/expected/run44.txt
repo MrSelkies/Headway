@@ -1,6 +1,6 @@
 inside to outside: straight 1260 yd, on foot 4105 yd
 walks through 1 point(s), 0 yd from the exit seed
 both inside: on foot = straight: true
-arrow: 0 yd from the exit, label "Sen'jin", note "via the Test Valley exit"
-map legs: 2 (through the exit: true)
+arrow: 2091 yd from the exit, label "Sen'jin", note "nil"
+map legs: 1 (through the exit: false)
 roadside giver: 1286 yd from you, 1009 yd from the stop
