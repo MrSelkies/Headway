@@ -13,7 +13,7 @@ QR.defaults = {
   budget = 0,              -- minutes you have (0 = no limit): trims the route to the best XP per minute
   showMapRoute = true,     -- numbered stops on the world map
   showRouteLines = false,  -- ...and the lines joining them (off: the numbers are the guide)
-  showMinimapStops = true, -- numbered stops on the minimap
+  showMinimapStops = false, -- numbered stops on the minimap (an option: the world map carries the numbers)
   showMinimapTrail = false, -- dotted trail on the minimap toward the next stops
   autoAdvance = true,      -- move the pin to the next stop when you reach the pinned one
   partySync = true,        -- share quest progress with party members who also run Headway
