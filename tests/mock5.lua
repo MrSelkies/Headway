@@ -8,8 +8,9 @@ local function lineObj()
   local l = { shown = true }
   function l:SetThickness(t) self.t = t end
   function l:SetColorTexture(r, g, b, a) self.c = { r, g, b, a } end
-  function l:SetStartPoint(_, _, x, y) self.x0, self.y0 = x, y end
-  function l:SetEndPoint(_, _, x, y) self.x1, self.y1 = x, y end
+  -- an end hangs from an anchor (its position is the anchor's) or sits at an offset
+  function l:SetStartPoint(_, rel, x, y) self.x0, self.y0 = (rel and rel.px or 0) + (x or 0), (rel and rel.py or 0) + (y or 0) end
+  function l:SetEndPoint(_, rel, x, y) self.x1, self.y1 = (rel and rel.px or 0) + (x or 0), (rel and rel.py or 0) + (y or 0) end
   function l:Show() self.shown = true end
   function l:Hide() self.shown = false end
   LINES[#LINES + 1] = l
@@ -23,8 +24,9 @@ MAP_ID, MAP_SHOWN = 1413, true
 WorldMapFrame = {
   GetCanvas = function() return CANVAS end, GetMapID = function() return MAP_ID end,
   IsShown = function() return MAP_SHOWN end, HookScript = function() end, OnMapChanged = function() end,
-  ScrollContainer = { GetCanvasScale = function() return 1 end },
 }
+WorldMapFrame.ScrollContainer = CreateFrame("Frame", "MockMapView")
+rawset(WorldMapFrame.ScrollContainer, "GetCanvasScale", function() return 1 end)
 local cf = CreateFrame
 CreateFrame = function(kind, name, parent, ...)
   local f = cf(kind, name, parent, ...)
@@ -33,6 +35,12 @@ CreateFrame = function(kind, name, parent, ...)
     rawset(f, "GetWidth", function() return 1000 end); rawset(f, "GetHeight", function() return 700 end)
   end
   if name == "QuestRouteMapOverlay" then
+    rawset(f, "CreateTexture", function()
+      local t = {}
+      for _, k in ipairs({ "Hide", "Show", "SetSize", "ClearAllPoints" }) do t[k] = function() end end
+      function t:SetPoint(_, _, _, x, y) self.px, self.py = x, y end
+      return t
+    end)
     local lvl = 1
     rawset(f, "GetParent", function() return CANVAS end)
     rawset(f, "SetFrameLevel", function(_, l) lvl = l end)
