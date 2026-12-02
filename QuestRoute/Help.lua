@@ -79,6 +79,21 @@ function QR.ShowHelp()
     end
     y = y - 8
   end
+  -- The first-run tour, any time: the guide is where people look for help.
+  local tour = CreateFrame("Button", nil, help, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  tour:SetSize(110, 20)
+  QR.SkinFlat(tour, T.bar, T.cardBorder)
+  tour.text = tour:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  tour.text:SetPoint("CENTER")
+  tour.text:SetText("Take the tour")
+  tour:SetPoint("TOPLEFT", 14, y)
+  tour:SetScript("OnClick", function()
+    if QR.UISound then QR.UISound("click") end
+    help:Hide()
+    QR.StartTour()
+  end)
+  help.tourBtn = tour
+  y = y - 28
   help:SetHeight(-y + 6)
   tinsert(UISpecialFrames, "QuestRouteHelp")
   help:Show()
