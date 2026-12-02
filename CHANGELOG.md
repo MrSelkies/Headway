@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.4.2
+- **No more stutter every few seconds.** Working out which quests to pick up along your route could freeze the game for over half a second on each refresh. It now does far less work and spreads what's left over several frames, so refreshes no longer hitch.
+- **No live pathing.** Headway is a planner, not a guide that finds the way: the arrow points straight at the next stop, and map lines go straight from stop to stop. The walking map from 3.4.0 is removed. Walk, fly and hearth advice for each leg stays.
+- **`/hw profile`** shows which parts of Headway take the most time, for reporting a slowdown.
+
 ## 3.4.1
 - **Training:** the trainer panel no longer says "Nothing new to train" when there are new spells to learn. Spells shown greyed out in your spellbook, not learned yet, were counted as learned.
 - **CurseForge:** Headway now lists Questie as a required dependency and OpenMap as optional, so the CurseForge app installs them with it.
