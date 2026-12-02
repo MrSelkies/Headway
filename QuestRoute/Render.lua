@@ -73,7 +73,17 @@ end
 
 local function Short(name) return (name or "?"):match("^([^,]+)") or name end
 
-local function Yards(d) return string.format("%d yd", floor(d / 10 + 0.5) * 10) end
+-- Distances rounded to what's worth reading: 10 yd steps up close, 50 yd under 1,000, 100 yd beyond.
+local function Yards(d)
+  local step = d < 100 and 10 or d < 1000 and 50 or 100
+  return QR.FormatNumber(floor(d / step + 0.5) * step) .. " yd"
+end
+-- XP in short form for a summary line: 950, 2.3k, 22k.
+local function ShortXP(n)
+  if n < 1000 then return tostring(floor(n + 0.5)) end
+  if n < 10000 then return (string.format("%.1fk", floor(n / 100 + 0.5) / 10):gsub("%.0k", "k")) end
+  return floor(n / 1000 + 0.5) .. "k"
+end
 
 local function Approx(sec)
   if sec < 60 then return "<1 min" end
@@ -107,7 +117,7 @@ local function StopRows(rows, s, prefix, withTravel, verdict, bind)
   if mode == "fly" then how = "fly, " .. Approx(s.travel.time)
   elseif mode == "hearth+fly" then how = "hearth + fly, " .. Approx(s.travel.time)
   elseif mode == "hearth" then how = "hearth, " .. Approx(s.travel.time)
-  elseif s.leg then how = "about " .. Yards(s.leg) end
+  elseif s.leg then how = "~" .. Yards(s.leg) end
   if how then head = head .. "  - " .. how end
   local pin
   if s.zx and s.uiMap then
@@ -320,20 +330,21 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
       if it.q.bucket ~= "pickup" and not it.q.projected and it.q.xp then routeXP = routeXP + it.q.xp end
     end
   end
-  local paceText = ""
+  -- One short line; the exact numbers and your pace are in its tooltip.
   local pace = QR.Pace and QR.Pace()
-  if pace then
-    paceText = "  -  pace " .. QR.FormatNumber(pace.perHour) .. " xp/hour, next level in ~" .. QR.FormatTime(pace.toLevel)
-  end
-  local timeText = (tinfo.routeTime and tinfo.routeTime > 0) and (", about " .. QR.FormatTime(tinfo.routeTime)) or ""
-  if tinfo.routeTime and tinfo.routeTime > 60 and routeXP > 0 then
-    timeText = timeText .. string.format(" (~%s xp/hour)", QR.FormatNumber(math.floor(routeXP / tinfo.routeTime * 3600 / 100 + 0.5) * 100))
-  end
+  local paceLine = pace and ("Your pace: " .. QR.FormatNumber(pace.perHour) .. " xp/hour, next level in ~" .. QR.FormatTime(pace.toLevel)) or nil
+  local routeTime = tinfo.routeTime or 0
   if routeXP > 0 and st.xpMax > 0 then
-    rows[#rows + 1] = { kind = "summary", text = "Route XP: ~" .. QR.FormatNumber(routeXP) .. string.format(" (%.1f levels)", routeXP / st.xpMax) .. timeText .. C(GREY, paceText),
-      routeXP = routeXP, routeTime = tinfo.routeTime, pace = pace and pace.perHour or nil }
-  elseif paceText ~= "" then
-    rows[#rows + 1] = { kind = "meta", text = C(GREY, paceText:sub(6)) }
+    local tip = { "This route", "~" .. QR.FormatNumber(routeXP) .. string.format(" xp: %.1f levels", routeXP / st.xpMax) }
+    if routeTime > 60 then
+      tip[#tip + 1] = "About " .. QR.FormatTime(routeTime) .. string.format(", ~%s xp/hour", QR.FormatNumber(math.floor(routeXP / routeTime * 3600 / 100 + 0.5) * 100))
+    end
+    if paceLine then tip[#tip + 1] = paceLine end
+    rows[#rows + 1] = { kind = "summary", text = "Route: ~" .. ShortXP(routeXP) .. string.format(" xp (%.1f levels)", routeXP / st.xpMax) ..
+      (routeTime > 0 and ("  -  about " .. QR.FormatTime(routeTime)) or ""),
+      tip = tip, routeXP = routeXP, routeTime = tinfo.routeTime, pace = pace and pace.perHour or nil }
+  elseif paceLine then
+    rows[#rows + 1] = { kind = "meta", text = C(GREY, paceLine) }
   end
   if r.hearthTip then
     local h = r.hearthTip
@@ -360,8 +371,9 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
         secure = hs.have and "hearth" or nil, secureInfo = { bind = st.bind, ready = hs.ready, remaining = hs.remaining } }
     end
   end
-  if abandon then
-    local full = abandon.nearlyFull and C(ORANGE, "  (nearly full: see ABANDON)") or ""
+  -- The quest log line shows only when it's nearly full or the route's pick-ups won't fit.
+  if abandon and (abandon.nearlyFull or abandon.overflow) then
+    local full = C(ORANGE, "  (nearly full: see ABANDON)")
     if abandon.overflow then
       full = C(ORANGE, "  (no room for the route's pick-ups: see ABANDON)")
     end

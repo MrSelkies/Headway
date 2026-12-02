@@ -1,0 +1,11 @@
+efficient -> Questing: Standard
+chill -> Questing: Chill
+group -> Questing: Group
+legacy -> Legacy leveling
+explore -> Explore
+dungeon -> Dungeon: Wailing Caverns
+line: Route: ~8.3k xp (0.4 levels)  -  about 2 h 12 min
+  tip: This route
+  tip: ~8,250 xp: 0.4 levels
+  tip: About 2 h 12 min, ~3,800 xp/hour
+options has Reload UI: true

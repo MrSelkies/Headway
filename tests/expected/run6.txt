@@ -1,58 +1,58 @@
 Level 18  (71%)  -  rested 61% of a level
-Route XP: ~8,250 (0.4 levels), about 1 h 59 min (~4,200 xp/hour)
+Route: ~8.3k xp (0.4 levels)  -  about 1 h 59 min
 Hearth: The Crossroads  (location not learned yet: walk through that town once)
 Quest log: 24 of 20  (nearly full: see ABANDON)
 
 QUEST ROUTE
-1. Orgrimmar 48, 46  - about 130 yd [PIN]
+1. Orgrimmar 48, 46  - ~150 yd [PIN]
    walk <1 min
    CLASS TRAINER  > Zevrost  - new spell ranks to learn
-2. Orgrimmar 75, 25  - about 360 yd [PIN]
+2. Orgrimmar 75, 25  - ~350 yd [PIN]
    walk <1 min
    TURN IN  [18] Rilli Greasygob  +1,450 xp  > Rilli Greasygob [CLICK]
-3. Orgrimmar 48, 70  - about 540 yd [PIN]
+3. Orgrimmar 48, 70  - ~550 yd [PIN]
    walk ~1 min
    REPAIR  > Repair Guy  - gear at 20% durability
-4. The Barrens 56, 10  - about 4150 yd [PIN]
+4. The Barrens 56, 10  - ~4,200 yd [PIN]
    walk ~10 min
    [18] Stolen Silver  +1,350 xp  > 0/1 Stolen Silver [CLICK]
-5. The Barrens 48, 5  - about 500 yd [PIN]
+5. The Barrens 48, 5  - ~500 yd [PIN]
    walk ~1 min
    TURN IN  [19] Report to Kadrak  +900 xp  > Kadrak [CLICK]
-6. The Barrens 38, 17  - about 1030 yd [PIN]
+6. The Barrens 38, 17  - ~1,000 yd [PIN]
    walk ~2 min
    [20] Serena Bloodfeather  +1,700 xp  > 0/1 Serena's Head [CLICK]
-7. The Barrens 38, 22  - about 390 yd  [LEVEL 19 AROUND HERE] [PIN]
+7. The Barrens 38, 22  - ~400 yd  [LEVEL 19 AROUND HERE] [PIN]
    Level 19 around here
    walk <1 min
    [19] Hezrul Bloodmark  +1,550 xp  > 0/1 Hezrul's Head [CLICK]
-8. Stonetalon Mountains 59, 62  - about 3230 yd [PIN]
+8. Stonetalon Mountains 59, 62  - ~3,200 yd [PIN]
    walk ~8 min
    TURN IN  [21] Ziz Fizziks  > Ziz Fizziks [CLICK]
-9. Stonetalon Mountains 47, 61  - about 360 yd [PIN]
+9. Stonetalon Mountains 47, 61  - ~350 yd [PIN]
    walk <1 min
    TURN IN  [17] The Spirits of Stonetalon  > Tsunaman [CLICK]
-10. Stonetalon Mountains 53, 72  - about 400 yd [PIN]
+10. Stonetalon Mountains 53, 72  - ~400 yd [PIN]
    walk <1 min
    [20] Deepmoss Spider Eggs  > 0/15 Deepmoss Egg [CLICK]
-11. The Barrens 62, 37  - about 4260 yd [PIN]
+11. The Barrens 62, 37  - ~4,300 yd [PIN]
    walk ~10 min
    TURN IN  [18] Miner's Fortune  +1,300 xp  > Wharfmaster Dizzywig [CLICK]
-12. The Barrens 52, 46  - about 820 yd [PIN]
+12. The Barrens 52, 46  - ~800 yd [PIN]
    walk ~2 min
    [17] The Angry Scytheclaws  > Visit Blue Raptor Nest [CLICK]
-13. The Barrens 64, 48  - about 510 yd [PIN]
+13. The Barrens 64, 48  - ~500 yd [PIN]
    walk ~1 min
    [16] Stolen Booty  > 0/1 Shipment of Boots; 0/1 Telescopic Lens [CLICK]
-14. The Barrens 60, 54  - about 380 yd [PIN]
+14. The Barrens 60, 54  - ~400 yd [PIN]
    walk <1 min
    [20] The Guns of Northwatch  > 0/1 Captain Fairmount slain [CLICK]
    [15] Chen's Empty Keg (easy)  > 0/1 Thunder Lizard Horn [CLICK]
-15. The Barrens 46, 80  - about 2380 yd [PIN]
+15. The Barrens 46, 80  - ~2,400 yd [PIN]
    walk ~6 min
    [22] Egg Hunt (hard)  > 0/12 Silithid Egg [CLICK]
    [20] Consumed by Hatred  > 0/60 Bristleback Quilboar Tusk [CLICK]
-16. Thunder Bluff 78, 28  - about 5490 yd [PIN]
+16. Thunder Bluff 78, 28  - ~5,500 yd [PIN]
    walk ~13 min
    TURN IN  [16] Hamuul Runetotem  > Hamuul Runetotem [CLICK]
    TURN IN  [16] Returning the Lost Satchel  > Rahauro [CLICK]

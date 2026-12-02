@@ -1,4 +1,3 @@
-Quest log: 27 of 40
 ABANDON  frees quest log space (27 of 40 used)
    Abandon these:
    [8] Lazy Peons (trivial)  - gray: almost no XP left in it [CLICK]
