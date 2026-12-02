@@ -1,7 +1,6 @@
 Level 18  (71%)  -  rested 61% of a level
 Hearth: The Crossroads  (location not learned yet: walk through that town once)
 Quest log: 24 of 20  (nearly full: see ABANDON)
-Flight paths known: 0  (open a flight map to sync)
 
 QUEST ROUTE
 1. Orgrimmar 75, 25  - about 420 yd [PIN]

@@ -343,20 +343,22 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   local party = QR.PartySummary and QR.PartySummary(st) or {}
   if #party > 0 then rows[#rows + 1] = { kind = "meta", icon = "party", text = "Party with Headway: " .. table.concat(party, ", ") } end
 
-  -- Travel status
+  -- Travel status. The hearth line shows only when there's something to know: where it's set
+  -- isn't learned yet, or the route hearths while the stone is missing or cooling down.
   if st.bind then
     local hs, h = tinfo.hearthStatus, tinfo.hearth
-    -- Only what's worth knowing: a cooldown, no stone, or a location that isn't certain yet.
     local notes = {}
-    if not hs.have then notes[#notes + 1] = "no hearthstone in bags"
-    elseif not hs.ready then notes[#notes + 1] = "cooldown " .. QR.FormatTime(hs.remaining) end
-    if not h then notes[#notes + 1] = "location not learned yet: walk through that town once"
-    elseif h.approx then notes[#notes + 1] = "location guessed from flight path" end
-    if (tinfo.hearthUses or 0) > 1 then notes[#notes + 1] = "used " .. tinfo.hearthUses .. " times on this route" end
+    local uses = tinfo.hearthUses or 0
+    if uses > 0 and not hs.have then notes[#notes + 1] = "no hearthstone in bags"
+    elseif uses > 0 and not hs.ready then notes[#notes + 1] = "cooldown " .. QR.FormatTime(hs.remaining) end
+    if not h then notes[#notes + 1] = "location not learned yet: walk through that town once" end
+    if uses > 1 then notes[#notes + 1] = "used " .. uses .. " times on this route" end
     -- With a Hearthstone in your bags, a secure game button sits over this line (UI.lua): your
     -- click uses it, the same way an action bar button does. Same for the quest log and level lines.
-    rows[#rows + 1] = { kind = "meta", icon = "hearth", text = "Hearth: " .. st.bind .. (#notes > 0 and ("  " .. C(GREY, "(" .. table.concat(notes, "; ") .. ")")) or ""),
-      secure = hs.have and "hearth" or nil, secureInfo = { bind = st.bind, ready = hs.ready, remaining = hs.remaining } }
+    if #notes > 0 then
+      rows[#rows + 1] = { kind = "meta", icon = "hearth", text = "Hearth: " .. st.bind .. "  " .. C(GREY, "(" .. table.concat(notes, "; ") .. ")"),
+        secure = hs.have and "hearth" or nil, secureInfo = { bind = st.bind, ready = hs.ready, remaining = hs.remaining } }
+    end
   end
   if abandon then
     local full = abandon.nearlyFull and C(ORANGE, "  (nearly full: see ABANDON)") or ""
@@ -366,11 +368,6 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     rows[#rows + 1] = { kind = "meta", icon = "log", text = "Quest log: " .. abandon.count .. " of " .. abandon.capacity .. full,
       secure = "questlog" }
   end
-  local fm = QR.NearestTownsfolk and QR.NearestTownsfolk("Flight Master", st)
-  rows[#rows + 1] = { kind = "meta", icon = "fly", text = "Flight paths known: " .. tinfo.taxiCount ..
-    C(GREY, tinfo.taxiCount < 2 and "  (open a flight map to sync)" or ""),
-    pin = fm and fm.uiMap and { uiMap = fm.uiMap, zx = fm.zx, zy = fm.zy, label = (fm.name or "Flight master") .. " (flight master)",
-      kind = "flightMaster", taxiAt = tinfo.taxiCount, tip = "Click: pin nearest flight master" } or nil }
   local used, total, free
   if QR.BagSlots then used, total, free = QR.BagSlots() end
   if used then

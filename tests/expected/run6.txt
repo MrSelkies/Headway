@@ -2,7 +2,6 @@ Level 18  (71%)  -  rested 61% of a level
 Route XP: ~8,250 (0.4 levels), about 1 h 59 min (~4,200 xp/hour)
 Hearth: The Crossroads  (location not learned yet: walk through that town once)
 Quest log: 24 of 20  (nearly full: see ABANDON)
-Flight paths known: 0  (open a flight map to sync)
 
 QUEST ROUTE
 1. Orgrimmar 48, 46  - about 130 yd [PIN]
@@ -58,3 +57,4 @@ QUEST ROUTE
    TURN IN  [16] Hamuul Runetotem  > Hamuul Runetotem [CLICK]
    TURN IN  [16] Returning the Lost Satchel  > Rahauro [CLICK]
 
+OTHER CONTINENT  when you next travel there

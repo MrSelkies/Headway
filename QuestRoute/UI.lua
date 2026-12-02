@@ -798,7 +798,6 @@ local function BuildMain()
   end)
   add("options", "Options", function() QR.ShowOptions() end)
   add("alts", "Your characters", function() QR.ShowAlts() end)
-  add("copy", "Copy for Claude", function() ShowCopy() end)
   add("compact", "Compact tracker", function() main:Hide(); QR.ShowCompact() end)
   add("refresh", "Refresh the route", function() QR.ClearCache(); Refresh() end)
   local reloadBtn
@@ -956,7 +955,6 @@ local function BuildCompact()
     prev = b
   end
   add("expand", "Full window", function() compact:Hide(); QR.ShowMain() end)
-  add("copy", "Copy for Claude", function() ShowCopy() end)
   add("pin", "Pin the next stop", function() QR.PinNext() end)
   compact.body = CreateFrame("Frame", nil, compact)
   compact.body:SetPoint("TOPLEFT", 10, -34)
