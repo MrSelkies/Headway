@@ -50,18 +50,28 @@ end
 function QR.GSInstalled() return rawget(_G, "GearScoutAPI") ~= nil end
 
 -- Opens GearScout's window through its own slash command (/gs ui), as if you'd typed it.
+-- When it can't, it says why: no /gs command is registered (GearScout is off or failed to load),
+-- or GearScout's own window raised an error (shown, so it can be reported to GearScout's author).
 function QR.OpenGearScout()
+  local found, lastErr
   for key, fn in pairs(SlashCmdList or {}) do
     for i = 1, 9 do
       local cmd = rawget(_G, "SLASH_" .. key .. i)
       if not cmd then break end
       if cmd:lower() == "/gs" then
-        local ok = pcall(fn, "ui")
+        found = true
+        local ok, err = pcall(fn, "ui")
         if ok then return true end
+        lastErr = tostring(err)
       end
     end
   end
-  print("|cff9ad86bHeadway:|r Couldn't find GearScout's /gs command.")
+  if found then
+    print("|cff9ad86bHeadway:|r GearScout's window gave an error: " .. (lastErr or "unknown") ..
+      " (typing /gs ui does the same thing.)")
+  else
+    print("|cff9ad86bHeadway:|r GearScout's /gs command isn't there. Is GearScout enabled and loaded? Try /reload.")
+  end
   return false
 end
 
