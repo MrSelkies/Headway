@@ -294,6 +294,8 @@ SetupWorldMap = function()
   overlay = CreateFrame("Frame", "QuestRouteMapOverlay", canvas)
   overlay:SetAllPoints(canvas)
   overlay:SetFrameLevel((canvas:GetFrameLevel() or 1) + 20)
+  -- Above the map's own icons and other addons' pins (they share the map's strata), so the numbers can be read.
+  overlay:SetFrameStrata("FULLSCREEN_DIALOG")
   if hooksecurefunc then
     if WorldMapFrame.OnMapChanged then hooksecurefunc(WorldMapFrame, "OnMapChanged", function() QR.DrawMapRoute() end) end
   end
