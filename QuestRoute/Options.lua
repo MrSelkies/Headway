@@ -7,7 +7,7 @@ QR.defaults = {
   fontSize = "normal",     -- small / normal / large
   palette = "standard",    -- standard / colorblind
   refresh = 5,             -- seconds between automatic refreshes while a window is open
-  showArrow = true,        -- compass arrow at the top of the screen
+  showArrow = false,       -- compass arrow at the top of the screen (off: the numbered stops on the map are the guide)
   bgAlpha = 94,            -- window background opacity, percent
   uiScale = 100,           -- size of the Headway windows, percent
   budget = 0,              -- minutes you have (0 = no limit): trims the route to the best XP per minute
