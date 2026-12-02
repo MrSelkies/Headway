@@ -74,6 +74,7 @@ pvFrame:SetScript("OnUpdate", function()
   QR.inSlice = true
   local ok, res = coroutine.resume(job.co)
   QR.inSlice = false
+  if QR.NoteSlice then QR.NoteSlice(debugprofilestop() - QR.sliceStart) end
   o.routeStyle, o.budget = s0, b0
   if coroutine.status(job.co) == "dead" then
     pv.job = nil

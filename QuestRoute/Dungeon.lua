@@ -79,15 +79,21 @@ function QR.BuildDungeonIndex(onDone)
   if questIndex or indexing then return end
   local L = rawget(_G, "LibQuestieDB")
   if not (L and L.Quest and L.Quest.GetAllIds and LoadDungeons()) then return end
+  local saved = QR.SavedIndex("dungeonQuests")
+  if saved then questIndex = saved; if onDone then onDone() end return end
   local ok, ids = pcall(L.Quest.GetAllIds)
   if not ok or type(ids) ~= "table" then return end
   indexing = true
   local idx, i, n = {}, 1, #ids
+  -- A few milliseconds a frame (QR.indexBudgetMs), so logging in doesn't stutter.
   local function step()
-    local stop = math.min(i + 400, n)
-    for j = i, stop do
-      local qid = ids[j]
-      local zos = QR.dbGet("Quest", qid, "zoneOrSort")
+    local clock = debugprofilestop or function() return 0 end
+    local t0 = clock()
+    local stop = i - 1
+    while stop < n and clock() - t0 < QR.indexBudgetMs do
+      stop = stop + 1
+      local qid = ids[stop]
+      local zos = QR.dbGetRaw("Quest", qid, "zoneOrSort")
       local d = type(zos) == "number" and zos > 0 and areaToDungeon[zos]
       if d then
         idx[d] = idx[d] or {}
@@ -99,6 +105,7 @@ function QR.BuildDungeonIndex(onDone)
       C_Timer.After(0, step)
     else
       questIndex, indexing = idx, false
+      QR.SaveIndex("dungeonQuests", idx)
       if onDone then onDone() end
     end
   end

@@ -18,6 +18,8 @@ for f in ["mock.lua", "uistub.lua", "mock2.lua", "mock3.lua", "mock4.lua"]: load
 ns = rt.table()
 for f in FILES: load(ADDON + f, "QuestRoute", ns)
 QR = G.QuestRouteCore
+# Legacy progress is read in the background in game; the tests read it at once.
+rt.execute('QuestRouteCore.legacySync = true')
 rt.execute("""
   QuestRouteCharDB = { taxi = {}, deaths = {}, lastTrained = 16 }
   for _, f in ipairs(ALL_FRAMES) do

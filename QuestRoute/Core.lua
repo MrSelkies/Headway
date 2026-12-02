@@ -56,6 +56,42 @@ local function dbGet(kind, id, key)
   if v ~= nil then dbCache[ck] = v elseif QR.questieReady then dbCache[ck] = NIL end
   return v
 end
+-- The same lookup without the cache, for one-off sweeps over all of Questie's quests or items
+-- (the startup indexes): caching ~100,000 entries there only made memory and garbage.
+function QR.dbGetRaw(kind, id, key)
+  if not id then return nil end
+  local L = LQ()
+  local entity = L and L[kind]
+  if not (entity and entity.Get) then return nil end
+  local ok, v = pcall(entity.Get, id, key)
+  if ok then return v end
+  return nil
+end
+-- How long each startup index may work per frame (ms): they run side by side, a few at a time.
+QR.indexBudgetMs = 2
+
+-- The startup indexes (dungeon quests, reward items, quest chains) are saved between sessions and
+-- only rebuilt when Questie's data may have changed (its version, or the game build). Rebuilding
+-- them decodes ~60,000 Questie entries at every login, which made a lot of garbage (login stutter).
+QR.indexFormat = 1
+local function IndexKey()
+  local get = (C_AddOns and C_AddOns.GetAddOnMetadata) or rawget(_G, "GetAddOnMetadata")
+  local function meta(addon) local ok, v = pcall(get, addon, "Version"); return ok and v or "" end
+  local build = GetBuildInfo and select(2, GetBuildInfo()) or ""
+  return table.concat({ QR.indexFormat, get and meta("Questie") or "", get and meta("QuestieDB") or "", tostring(build) }, "|")
+end
+function QR.SavedIndex(name)
+  local c = QuestRouteDB and QuestRouteDB.indexCache
+  if c and c.key == IndexKey() then return c[name] end
+  return nil
+end
+function QR.SaveIndex(name, data)
+  if not QuestRouteDB then return end
+  local key = IndexKey()
+  local c = QuestRouteDB.indexCache
+  if not c or c.key ~= key then c = { key = key }; QuestRouteDB.indexCache = c end
+  c[name] = data
+end
 function QR.ClearDbCache(ready) dbCache = {}; if ready then QR.questieReady = true end; if QR.ClearQuestFixed then QR.ClearQuestFixed() end end
 
 local function ZoneDB()
@@ -1419,6 +1455,16 @@ function QR.ClearRouteCache() cache = {} end
 
 -- Inside a time-sliced refresh, hand the rest of the work to the next frame once this frame's
 -- budget is used. Only called from code that isn't wrapped in pcall (a pause can't cross one).
+-- Every slice of Headway work (refreshes and session previews) is noted here, so a profile can
+-- say how long the worst single frame of Headway work was, and how many went over 20 ms.
+QR.sliceStats = { worst = 0, over = 0, count = 0 }
+function QR.NoteSlice(ms)
+  local S = QR.sliceStats
+  S.count = S.count + 1
+  if ms > S.worst then S.worst = ms end
+  if ms > 20 then S.over = S.over + 1 end
+end
+
 function QR.MaybeYield()
   if not QR.inSlice then return end
   if debugprofilestop() - (QR.sliceStart or 0) < (QR.frameBudgetMs or 6) then return end
@@ -1445,9 +1491,22 @@ end
 function QR.OrderStops(stops, start)
   local n = #stops
   if n == 0 then return {} end
+  -- Each pair's walking estimate is worked out once and remembered: the local search below asks
+  -- for the same pairs thousands of times, and the estimate is slow (zone crossings). A startup
+  -- profile showed a single ordering taking over 2 seconds without this.
+  local memo, misses = {}, 0
   local function d(a, b)
     if not (a and b) then return 0 end
-    return Dist(a, b) or 0
+    local row = memo[a]
+    if not row then row = {}; memo[a] = row end
+    local v = row[b]
+    if v == nil then
+      v = Dist(a, b) or 0
+      row[b] = v
+      misses = misses + 1
+      if misses % 16 == 0 then QR.MaybeYield() end -- a check every few new estimates is plenty
+    end
+    return v
   end
 
   -- A stop with a planned turn-in must come after the stop where you finish that quest.
@@ -1542,13 +1601,15 @@ function QR.OrderStops(stops, start)
   -- Local search: reverse segments (2-opt) and move single stops, keeping any improvement.
   local first = (start == nil) and 2 or 1
   local best = cost(order)
+  -- One spare array for trying changes, swapped with `order` when a change is kept: making a new
+  -- array for every try made tens of thousands of tables (and garbage collection hitches).
+  local trial = {}
   local improved, passes = true, 0
   while improved and passes < 30 do
     improved, passes = false, passes + 1
     for i = first, n - 1 do
       QR.MaybeYield()
       for k = i + 1, n do
-        local trial = {}
         for j = 1, n do trial[j] = order[j] end
         local lo, hi = i, k
         while lo < hi do
@@ -1556,19 +1617,18 @@ function QR.OrderStops(stops, start)
           lo, hi = lo + 1, hi - 1
         end
         local c = cost(trial)
-        if c + 1 < best then order, best, improved = trial, c, true end
+        if c + 1 < best then order, trial, best, improved = trial, order, c, true end
       end
     end
     for i = first, n do
       QR.MaybeYield()
       for k = first, n do
         if i ~= k then
-          local trial = {}
           for j = 1, n do trial[j] = order[j] end
           local s = tremove(trial, i)
           tinsert(trial, k, s)
           local c = cost(trial)
-          if c + 1 < best then order, best, improved = trial, c, true end
+          if c + 1 < best then order, trial, best, improved = trial, order, c, true end
         end
       end
     end

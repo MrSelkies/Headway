@@ -68,16 +68,15 @@ function QR.LegacyDirty() dirty = true end
 -- { explore = { zones = { [zoneLow] = zone }, list, done, total, byCont = { {name, done, total} } },
 --   spelunker = { tiers = { { name, done, left = { names } } } }, classTiers = { [level] = {name, done} },
 --   available = true } or nil when the game has no Legacy data.
-function QR.LegacyData()
-  local now = GetTime and GetTime() or 0
-  if data and not dirty and now - dataAt < QR.legacyRules.cacheSeconds then return data end
+local function Build(pause)
   LoadUI()
-  if not Achievement(IDS.exploreAzeroth) then data, dataAt, dirty = nil, now, false; return nil end
+  if not Achievement(IDS.exploreAzeroth) then return nil end
 
   local d = { available = true, explore = { zones = {}, list = {}, done = 0, total = 0, byCont = {} } }
   for _, cont in ipairs({ { IDS.exploreEK, "Eastern Kingdoms" }, { IDS.exploreKalimdor, "Kalimdor" } }) do
     local c = { name = cont[2], done = 0, total = 0 }
     for _, zc in ipairs(Criteria(cont[1])) do
+      pause()
       local za = zc.asset and Achievement(zc.asset)
       local zone = { name = zc.name, low = zc.low, cont = cont[2], achId = zc.asset,
         done = zc.done or (za and za.done) or false, subs = {} }
@@ -114,23 +113,98 @@ function QR.LegacyData()
 
   d.classTiers = {}
   local className = UnitClass and UnitClass("player")
-  if className and GetCategoryList and GetCategoryNumAchievements then
+  -- Finding your class's tiers means looking through every achievement in the game, so their ids
+  -- are found once and saved; after that only those achievements are read.
+  local savedIds = className and QuestRouteDB and QuestRouteDB.legacyClassIds and QuestRouteDB.legacyClassIds[className]
+  if savedIds then
+    for level, id in pairs(savedIds) do
+      local a = Achievement(id)
+      if a then d.classTiers[level] = { id = id, name = a.name, done = a.done } end
+    end
+  elseif className and GetCategoryList and GetCategoryNumAchievements then
     local want = {}
     for _, t in ipairs(CLASS_TIERS) do want[t[2] .. " " .. className] = t[1] end
     local okL, cats = pcall(GetCategoryList)
+    local found = {}
     for _, cat in ipairs(okL and cats or {}) do
+      pause()
       local okN, n = pcall(GetCategoryNumAchievements, cat, true)
       for i = 1, (okN and n) or 0 do
         local ok, id, name, _, done = pcall(GetAchievementInfo, cat, i)
-        if ok and name and want[name] then d.classTiers[want[name]] = { id = id, name = name, done = done and true or false } end
+        if ok and name and want[name] then
+          d.classTiers[want[name]] = { id = id, name = name, done = done and true or false }
+          found[want[name]] = id
+        end
       end
+    end
+    if next(found) and QuestRouteDB then
+      QuestRouteDB.legacyClassIds = QuestRouteDB.legacyClassIds or {}
+      QuestRouteDB.legacyClassIds[className] = found
     end
   end
 
   local v = Achievement(IDS.valthalak)
   d.valthalak = v
 
-  data, dataAt, dirty = d, now, false
+  return d
+end
+
+-- Reading Legacy progress means hundreds of achievement calls, so it happens in the background a
+-- few milliseconds a frame, never in the middle of working out the plan: QR.LegacyData returns the
+-- last finished reading at once (nil until the first one, which waits until a few seconds after
+-- login, when the game has settled) and starts a fresh one when that's out of date. The plan is
+-- redone when a fresh reading changes anything.
+local built, job, runner, lastSig = false, nil, nil, nil
+QR.legacyRules.loginDelay = QR.legacyRules.loginDelay or 8
+QR.legacyRules.budgetMs = QR.legacyRules.budgetMs or 3
+
+local function Sig(d)
+  if not d then return "none" end
+  local parts = { d.explore.done, d.explore.total }
+  for _, t in ipairs(d.spelunker.tiers) do parts[#parts + 1] = #t.left end
+  for level, t in pairs(d.classTiers) do parts[#parts + 1] = level .. (t.done and "y" or "n") end
+  for _, z in ipairs(d.explore.list) do parts[#parts + 1] = z.left end
+  return table.concat(parts, ",")
+end
+
+local function Finish(d)
+  data, dataAt, dirty, built = d, GetTime and GetTime() or 0, false, true
+  local sig = Sig(d)
+  local changed = sig ~= lastSig
+  lastSig = sig
+  return changed
+end
+
+function QR.LegacyData()
+  local now = GetTime and GetTime() or 0
+  if built and not dirty and now - dataAt < QR.legacyRules.cacheSeconds then return data end
+  if QR.legacySync or not (CreateFrame and debugprofilestop) then
+    Finish(Build(function() end)) -- tests, and clients without the frame clock: read it at once
+    return data
+  end
+  if not job and now - (QR.loginTime or 0) >= QR.legacyRules.loginDelay then
+    local t0 = 0
+    local function pause()
+      if debugprofilestop() - t0 > QR.legacyRules.budgetMs then coroutine.yield() end
+    end
+    job = coroutine.create(function() return Build(pause) end)
+    if not runner then
+      runner = CreateFrame("Frame")
+      runner:SetScript("OnUpdate", function(self)
+        if not job then self:Hide() return end
+        t0 = debugprofilestop()
+        local ok, res = coroutine.resume(job)
+        if coroutine.status(job) == "dead" then
+          job = nil
+          self:Hide()
+          local changed = Finish(ok and res or data)
+          if not ok and QR.LogError then QR.LogError("legacy", res) end
+          if changed and QR.RequestRefresh then QR.RequestRefresh() end
+        end
+      end)
+    end
+    runner:Show()
+  end
   return data
 end
 
@@ -477,9 +551,20 @@ function QR.ApplyExploreOnTheWay(r, st)
   local maxN = QR.LegacyLeveling() and rules.legacyOnTheWayMax or rules.onTheWayMax
   local reach = QR.LegacyLeveling() and rules.legacyOnTheWay or rules.onTheWay
   local path = r.stops or {}
+  -- Each pair's estimate is worked out once (the same pairs come up in every round), with a pause
+  -- check per candidate: a startup profile showed this taking 90 ms in a single frame.
+  local memo = {}
+  local function Dist(a, b)
+    local row = memo[a]
+    if not row then row = {}; memo[a] = row end
+    local v = row[b]
+    if v == nil then v = (a and b and a.cont == b.cont and QR.Dist(a, b)) or false; row[b] = v end
+    return v or nil
+  end
   while added < maxN and #cands > 0 do
     local bestC, bestI, bestCost
     for ci, c in ipairs(cands) do
+      QR.MaybeYield()
       for i = 1, #path + 1 do
         local a = (i == 1) and p or path[i - 1]
         local b = path[i]

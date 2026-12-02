@@ -472,7 +472,7 @@ end
 local profiling
 local function ProfileStart()
   if profiling then return end
-  profiling = { orig = {}, ms = {}, calls = {} }
+  profiling = { orig = {}, ms = {}, calls = {}, max = {} }
   local skip = { MaybeYield = true, Refresh = true, Compute = true, ComputeRunning = true,
     ProfileStart = true, ProfileStop = true }
   for name, fn in pairs(QR) do
@@ -482,8 +482,10 @@ local function ProfileStart()
         local t0 = debugprofilestop()
         local function done(...)
           if profiling then
-            profiling.ms[name] = (profiling.ms[name] or 0) + (debugprofilestop() - t0)
+            local dt = debugprofilestop() - t0
+            profiling.ms[name] = (profiling.ms[name] or 0) + dt
             profiling.calls[name] = (profiling.calls[name] or 0) + 1
+            if dt > (profiling.max[name] or 0) then profiling.max[name] = dt end
           end
           return ...
         end
@@ -496,11 +498,13 @@ local function ProfileStop()
   if not profiling then return {} end
   for name, fn in pairs(profiling.orig) do QR[name] = fn end
   local list = {}
-  for name, ms in pairs(profiling.ms) do list[#list + 1] = { name, ms, profiling.calls[name] } end
+  for name, ms in pairs(profiling.ms) do list[#list + 1] = { name, ms, profiling.calls[name], profiling.max[name] } end
   table.sort(list, function(a, b) return a[2] > b[2] end)
   profiling = nil
   local out = {}
-  for i = 1, math.min(15, #list) do out[#out + 1] = string.format("%s %.0f ms (%dx)", list[i][1], list[i][2], list[i][3]) end
+  for i = 1, math.min(15, #list) do
+    out[#out + 1] = string.format("%s %.0f ms (%dx, longest %.0f ms)", list[i][1], list[i][2], list[i][3], list[i][4] or 0)
+  end
   return out
 end
 QR.ProfileStart, QR.ProfileStop = ProfileStart, ProfileStop
@@ -557,6 +561,7 @@ local function Step()
   local ok, res = coroutine.resume(computeCo)
   QR.inSlice = false
   local dt = debugprofilestop() - t0
+  if QR.NoteSlice then QR.NoteSlice(dt) end
   runMs, runSlices = runMs + dt, runSlices + 1
   if dt > runMax then runMax = dt end
   if coroutine.status(computeCo) == "dead" then
@@ -607,10 +612,15 @@ function QR.Relayout()
   end
 end
 
+-- Right after login lots happens at once (Questie loading, quest log updates, the indexes
+-- finishing), so refresh requests are gathered for longer then: one refresh instead of many.
+QR.loginTime = 0
 local function RequestRefresh()
   if pending or not AnyShown() then return end
   pending = true
-  C_Timer.After(0.75, function()
+  local now = GetTime and GetTime() or 0
+  local wait = (now - (QR.loginTime or 0) < 20) and 2.5 or 0.75
+  C_Timer.After(wait, function()
     pending = false
     Refresh()
   end)
@@ -1219,6 +1229,9 @@ SlashCmdList.QUESTROUTE = function(msg)
     if QR.TalentsCommand then QR.TalentsCommand(msg:match("^talents%s+(%S+)")) end
   elseif msg == "legacy" then
     if QR.LegacyDump then QR.ShowCopy(QR.LegacyDump()) end
+  elseif msg == "profile startup" then
+    QuestRouteDB.profileStartup = true
+    Say("type /reload: the first 20 seconds after it will be profiled.")
   elseif msg == "profile" then
     -- Works out the plan once, right now (not waiting for the next refresh, which only runs while a
     -- Headway window is open), with every function timed, then shows the slowest.
@@ -1328,6 +1341,35 @@ events:SetScript("OnEvent", function(_, event, ...)
   elseif event == "PLAYER_LOGIN" then
     QR.perf.since = GetTime and GetTime() or 0
     QuestRouteDB = QuestRouteDB or {}
+    -- /hw profile startup: time every Headway function for the first 20 seconds, then show them.
+    QR.loginTime = GetTime and GetTime() or 0
+    if QuestRouteDB.profileStartup then
+      QuestRouteDB.profileStartup = nil
+      QR.sliceStats = { worst = 0, over = 0, count = 0 }
+      local mem0 = collectgarbage and collectgarbage("count") or 0
+      ProfileStart()
+      C_Timer.After(20, function()
+        local lines = ProfileStop()
+        local S = QR.sliceStats
+        local mem = (collectgarbage and collectgarbage("count") or 0) - mem0
+        -- Memory per addon, so Headway's share can be told from Questie's (they load together).
+        local per = {}
+        local upd = (C_AddOns and C_AddOns.UpdateAddOnMemoryUsage) or rawget(_G, "UpdateAddOnMemoryUsage")
+        local get = (C_AddOns and C_AddOns.GetAddOnMemoryUsage) or rawget(_G, "GetAddOnMemoryUsage")
+        if upd and get then
+          pcall(upd)
+          for _, a in ipairs({ "QuestRoute", "Questie", "QuestieDB" }) do
+            local ok, kb = pcall(get, a)
+            if ok and kb and kb > 0 then per[#per + 1] = string.format("%s %.1f MB", a == "QuestRoute" and "Headway" or a, kb / 1024) end
+          end
+        end
+        local text = { string.format("Headway startup profile, first 20 seconds. Headway's worst single frame: %.0f ms; frames over 20 ms: %d of %d. Memory grew %.1f MB (all addons).%s",
+          S.worst, S.over, S.count, mem / 1024, #per > 0 and (" Memory now: " .. table.concat(per, ", ") .. ".") or ""),
+          "Slowest functions (each includes what it calls, and 'longest' includes any frames it was paused):" }
+        for _, l in ipairs(lines) do text[#text + 1] = l end
+        QR.ShowCopy(table.concat(text, "\n"))
+      end)
+    end
     QR.CharDB()
     pcall(QR.ApplyOptions)
     pcall(QR.PartyInit)
