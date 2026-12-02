@@ -1139,7 +1139,7 @@ function QR.BuildRoute(st)
       local spot = QR.PickSpot(pts, st.player)
       if QR.RewardUpgrade then q.reward = QR.RewardUpgrade(q.id, st) end
       if spot and spot.x then
-        -- For quest work (kill, collect), keep where its mobs and objects actually are, so the arrow
+        -- For quest work (kill, collect), keep where its mobs and objects actually are, so the route
         -- can lead to the nearest of them instead of the stop's averaged middle.
         local area
         if b == "active" and not q.complete then

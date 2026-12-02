@@ -6,8 +6,7 @@ rt.execute("""
   local QR = QuestRouteCore
   QR.Compute()
   SlashCmdList.QUESTROUTE("compact"); QR.Refresh()
-  local arrow = QuestRouteArrow
-  tl('outside: arrow wanted ' .. tostring(QR.ArrowWanted()) .. ', tracker shown ' .. tostring(QuestRouteCompact.shown))
+  tl('outside: tracker shown ' .. tostring(QuestRouteCompact.shown))
 
   -- walk into a dungeon
   IsInInstance = function() return true, 'party' end
@@ -16,20 +15,19 @@ rt.execute("""
   local rows = QR.RenderCompact(QR.last.st, QR.last.route, QR.last.travel, QR.last.verdict, QR.last.dungeons)
   local t = {}
   for _, r in ipairs(rows) do t[#t+1] = QR.StripColors(r.text) end
-  tl('in Wailing Caverns: arrow wanted ' .. tostring(QR.ArrowWanted()) .. ', tracker: ' .. table.concat(t, ' | '))
+  tl('in Wailing Caverns: tracker: ' .. table.concat(t, ' | '))
   local banner
   for _, r in ipairs(QR.Compute().rows) do if r.text and r.text:find('Route paused') then banner = QR.StripColors(r.text) end end
   tl('full window: ' .. tostring(banner))
   IsInInstance = function() return false, 'none' end
   QR.CheckInstance()
-  tl('back outside: arrow wanted ' .. tostring(QR.ArrowWanted()))
 
   -- a cutscene
   local fire = function(ev) for _, f in ipairs(ALL_FRAMES) do local s = rawget(f, 'scripts'); local evs = rawget(f, 'evts'); if evs and evs[ev] and s.OnEvent then s.OnEvent(f, ev) end end end
   fire('CINEMATIC_START')
-  tl('cutscene: tracker shown ' .. tostring(QuestRouteCompact.shown) .. ', arrow wanted ' .. tostring(QR.ArrowWanted()))
+  tl('cutscene: tracker shown ' .. tostring(QuestRouteCompact.shown))
   fire('CINEMATIC_STOP')
-  tl('after: tracker shown ' .. tostring(QuestRouteCompact.shown) .. ', arrow wanted ' .. tostring(QR.ArrowWanted()))
+  tl('after: tracker shown ' .. tostring(QuestRouteCompact.shown))
   fire('MAIL_SHOW')
   tl('mailbox open: tracker shown ' .. tostring(QuestRouteCompact.shown))
   fire('MAIL_CLOSED')

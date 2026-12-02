@@ -41,7 +41,6 @@ Party.lua
 Alts.lua
 Skin.lua
 Render.lua
-Arrow.lua
 MapRoute.lua
 UI.lua
 Minimap.lua

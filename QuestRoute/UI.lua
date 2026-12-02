@@ -1,5 +1,5 @@
 -- Headway: windows, map pins, slash commands and refresh timing.
--- Everything here displays information. The only things it changes are a map pin / arrow
+-- Everything here displays information. The only things it changes are a map pin
 -- when you click Pin, and its own saved settings.
 
 local _, ns = ...
@@ -438,7 +438,9 @@ local function CompactFont()
 end
 
 local function AnyShown()
-  return (main and main:IsShown()) or (compact and compact:IsShown()) or (QR.ArrowShown and QR.ArrowShown())
+  -- With both windows closed the route still stays fresh while it's drawn on the map (the map
+  -- lines, NPC tooltips and quest log notes read it).
+  return (main and main:IsShown()) or (compact and compact:IsShown()) or (QR.MapLinesOn and QR.MapLinesOn()) or false
 end
 
 -- Errors are kept (not shown as pop-ups): /hw errors lists them.
@@ -703,7 +705,6 @@ function QR.OnOptionsChanged()
     end
   end
   if QR.RouteDrawingChanged then QR.RouteDrawingChanged() end
-  if QR.UpdateArrowVisibility then QR.UpdateArrowVisibility() end
   UpdateTicker()
   if QR.ClearRouteCache then QR.ClearRouteCache() end
   Refresh()
@@ -1278,8 +1279,6 @@ SlashCmdList.QUESTROUTE = function(msg)
   elseif msg == "trail" then
     QR.SetOpt("showMinimapTrail", not QR.Opt("showMinimapTrail"))
     Say("Minimap trail " .. (QR.Opt("showMinimapTrail") and "on." or "off."))
-  elseif msg == "arrow" then
-    QR.ToggleArrow()
     UpdateTicker()
     Refresh()
   elseif msg == "clickdebug" then
@@ -1293,7 +1292,7 @@ SlashCmdList.QUESTROUTE = function(msg)
   elseif msg == "minimap" then
     if QR.ToggleMinimapButton then QR.ToggleMinimapButton() end
   elseif msg == "help" then
-    Say("/hw (toggle)  /hw compact  /hw full  /hw copy  /hw alts  /hw options  /hw budget 45  /hw mark  /hw session  /hw checkin  /hw talents  /hw tour  /hw help  /hw errors  /hw arrow  /hw lines  /hw maproute  /hw trail  /hw minimap  /hw refresh  /hw reset")
+    Say("/hw (toggle)  /hw compact  /hw full  /hw copy  /hw alts  /hw options  /hw budget 45  /hw mark  /hw session  /hw checkin  /hw talents  /hw tour  /hw help  /hw errors  /hw lines  /hw maproute  /hw trail  /hw minimap  /hw refresh  /hw reset")
   else
     if AnyShown() then HideAll() else QR.ShowMain() end
   end
@@ -1308,7 +1307,6 @@ BINDING_NAME_QUESTROUTE_TOGGLE = "Toggle full window"
 BINDING_NAME_QUESTROUTE_COMPACT = "Toggle compact tracker"
 BINDING_NAME_QUESTROUTE_COPY = "Copy for Claude"
 BINDING_NAME_QUESTROUTE_PINNEXT = "Pin the next stop"
-BINDING_NAME_QUESTROUTE_ARROW = "Show or hide the arrow"
 
 function QR.PinNext()
   local stops = QR.last and QR.last.route and QR.last.route.stops
@@ -1393,8 +1391,6 @@ events:SetScript("OnEvent", function(_, event, ...)
     -- Watch for walking in and out of capitals, to learn where their gates are.
     C_Timer.NewTicker(2, function() pcall(QR.TrackCityExits) end)
     C_Timer.After(3, function() pcall(QR.LearnHearth, false) end)
-    -- The arrow keeps the route fresh even with both windows closed.
-    pcall(QR.UpdateArrowVisibility)
     pcall(QR.SetupRouteDrawing)
     UpdateTicker()
     C_Timer.After(2, Refresh)

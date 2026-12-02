@@ -7,7 +7,6 @@ QR.defaults = {
   fontSize = "normal",     -- small / normal / large
   palette = "standard",    -- standard / colorblind
   refresh = 5,             -- seconds between automatic refreshes while a window is open
-  showArrow = true,        -- compass arrow at the top of the screen
   bgAlpha = 94,            -- window background opacity, percent
   uiScale = 100,           -- size of the Headway windows, percent
   budget = 0,              -- minutes you have (0 = no limit): trims the route to the best XP per minute
@@ -21,7 +20,7 @@ QR.defaults = {
   planTurnins = true,
   routeStyle = "efficient", -- efficient / chill / group / dungeon (Dungeon Run)
   pauseInInstances = true, -- pause the route inside dungeons and battlegrounds
-  hideForPanels = true,    -- tracker and arrow step aside for the mailbox, auction house and bank
+  hideForPanels = true,    -- the tracker steps aside for the mailbox, auction house and bank
   fadeInCombat = true,     -- windows fade back in combat
   combatAlpha = 20,
   npcTooltips = true,      -- "Headway: turn in 2 here" on NPC tooltips
@@ -29,7 +28,7 @@ QR.defaults = {
   townSummary = true,      -- errands toast when you enter a town
   sessionGoal = true,      -- goal at login, recap when resting
   sessionPicker = true,    -- at login, ask what kind of session you want
-  motion = true,           -- gentle fades and arrow easing
+  motion = true,           -- gentle fades
   uiSounds = true,         -- the game's own interface sounds on clicks
   accent = "gold",
   focusView = true,        -- next stop in full, later stops as one line each
@@ -233,7 +232,7 @@ local function Build()
   Cycle(frame, "accent", "Accent color", L + 4, y, { "gold", "class", "blue", "green", "purple", "teal" },
     { "Gold", "Class", "Blue", "Green", "Purple", "Teal" }); y = y - 28
   local fadeCb = Check(frame, "fadeInCombat", "Fade windows in combat", L, y,
-    "The window and tracker fade back while you fight and return when combat ends. The arrow stays."); y = y - 26
+    "The window and tracker fade back while you fight and return when combat ends."); y = y - 26
   local fadeSl, fadeLabel, fadeVal = Slider(frame, "combatAlpha", "Opacity in combat (%)", L + 20, y, 0, 100, 5, "%d%%",
     function() if QR.ApplyCombatFade then QR.ApplyCombatFade() end end); y = y - 26
   -- the slider only matters while fading is on
@@ -245,20 +244,18 @@ local function Build()
   end
   controls[#controls + 1] = fadeEnabled
   fadeCb:HookScript("OnClick", function() fadeEnabled(); if QR.ApplyCombatFade then QR.ApplyCombatFade() end end)
-  Check(frame, "motion", "Gentle motion", L, y, "Fades for rows and windows, and an arrow that eases as it turns."); y = y - 26
+  Check(frame, "motion", "Gentle motion", L, y, "Fades for rows and windows."); y = y - 26
   Check(frame, "uiSounds", "Interface sounds", L, y, "The game's own click sounds on buttons, menus, cards and pins."); y = y - 26
   Check(frame, "pauseInInstances", "Pause in dungeons and battlegrounds", L, y,
-    "Inside, the arrow and trail rest and the tracker shows where you'll go afterwards."); y = y - 26
+    "Inside, the trail rests and the tracker shows where you'll go afterwards."); y = y - 26
   Check(frame, "hideForPanels", "Step aside for mailbox, auction house, bank", L, y,
-    "The tracker and arrow hide while those windows are open."); y = y - 32
+    "The tracker hides while those windows are open."); y = y - 32
 
-  Label(frame, "Map and arrow", L, y, "GameFontNormalSmall"); y = y - 20
+  Label(frame, "Map", L, y, "GameFontNormalSmall"); y = y - 20
   Check(frame, "showMapRoute", "Draw the route on the world map", L, y,
     "Numbered stops joined in order: walking legs solid, flights dashed, H where your hearth lands."); y = y - 26
   Check(frame, "showMinimapTrail", "Dotted trail on the minimap", L, y,
     "Breadcrumbs toward your next stops."); y = y - 26
-  Check(frame, "showArrow", "Show the arrow to the next stop", L, y,
-    "A compass arrow at the top of the screen. Shift-drag it to move it."); y = y - 26
   Check(frame, "autoAdvance", "Move my pin to the next stop on arrival", L, y); y = y - 26
   local leftBottom = y
 

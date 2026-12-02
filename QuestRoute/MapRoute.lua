@@ -7,6 +7,27 @@
 local _, ns = ...
 local QR = ns.QR
 
+-- Directions in map terms (north and east as the map shows them), for drawing on the minimap.
+-- (This used to live with the arrow, which was removed in 3.4.4.)
+local sqrt = math.sqrt
+local basis = {} -- per map: unit vectors for map-north and map-east in world coordinates
+local function Basis(mapID)
+  if basis[mapID] ~= nil then return basis[mapID] or nil end
+  local c1, nx1, ny1 = QR.ToWorld(mapID, 0.5, 1)
+  local c2, nx2, ny2 = QR.ToWorld(mapID, 0.5, 0)
+  local c3, ex1, ey1 = QR.ToWorld(mapID, 0, 0.5)
+  local c4, ex2, ey2 = QR.ToWorld(mapID, 1, 0.5)
+  if not (c1 and c2 and c3 and c4) then basis[mapID] = false return nil end
+  local nx, ny = nx2 - nx1, ny2 - ny1
+  local ex, ey = ex2 - ex1, ey2 - ey1
+  local nl, el = sqrt(nx * nx + ny * ny), sqrt(ex * ex + ey * ey)
+  if nl == 0 or el == 0 then basis[mapID] = false return nil end
+  basis[mapID] = { nx = nx / nl, ny = ny / nl, ex = ex / el, ey = ey / el }
+  return basis[mapID]
+end
+
+QR.MapBasis = Basis
+
 local sqrt, floor, min, max, abs = math.sqrt, math.floor, math.min, math.max, math.abs
 
 local function RGB(hex)

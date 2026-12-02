@@ -1,6 +1,0 @@
-stop 1 items: 0; arrow quest: nil notInLog nil
-click opened: nil
-after shift-drag: opened nil
-first stop kinds: trainer, nil
-pinned quest stop -> Rilli Greasygob, click opened Rilli Greasygob (log)
-pinned stop 3 -> Rilli Greasygob (stop 3 first: Rilli Greasygob)

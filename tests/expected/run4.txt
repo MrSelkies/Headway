@@ -18,7 +18,6 @@ tooltip:
   Right-click   |cff9e9e9eCompact tracker|r
   Middle-click   |cff9e9e9eHide map lines|r
   Shift-click   |cff9e9e9eCopy for Claude|r
-  Alt-click   |cff9e9e9eHide quest arrow|r
   Drag   |cff9e9e9eMove this button|r
 /qr minimap hides: True
 /qr minimap shows again: True

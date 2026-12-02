@@ -23,8 +23,6 @@ rt.execute("""
   local area = {}
   for k = 1, 12 do area[#area+1] = { cont = s.cont, x = s.x + 200 + k * 25, y = s.y + (k % 3) * 20 } end
   table.insert(s.items, 1, { q = q, area = area, value = 1 })
-  local t = QR.ArrowTarget()
-  tl(string.format('arrow target: %+.0f yd east of me (stop centre is %+.0f)', t.x - me.x, s.x - me.x))
   -- walking into the mobs counts as being there
   me = { cont = s.cont, x = s.x + 300, y = s.y + 10, mapID = s.uiMap }
   local w, d = QR.NearestWorkPoint(s, me)
@@ -37,10 +35,6 @@ rt.execute("""
   local h = QR.ArrivalChecklist()
   tl('checklist: ' .. tostring(h and h.items[1] and h.items[1].text))
   tl('objectives left: ' .. tostring(QR.ObjectivesLeft(q)))
-  -- once the quest is done, the arrow goes back to the stop itself (turn-in etc.)
-  q.complete = true
-  t = QR.ArrowTarget()
-  tl(string.format('quest done: target %+.0f yd (the stop centre)', t.x - me.x))
   end)
   if not ok then TL[#TL+1] = 'ERROR: ' .. tostring(e) end
 """)

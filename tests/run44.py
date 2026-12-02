@@ -20,8 +20,6 @@ rt.execute("""
   QR.last = QR.last or QR.Compute()
   QR.last.route.stops = { { cont = outside.cont, x = outside.x, y = outside.y, uiMap = m, zx = 60, zy = 55, label = 'Sen\\'jin', items = {}, travel = { mode = 'walk' } } }
   QR.activePin = nil
-  local t = QR.ArrowTarget()
-  tl(string.format('arrow: %.0f yd from the exit, label "%s", note "%s"', QR.StraightDist(t, ex), t.label, tostring(t.note)))
   -- map lines bend through the exit
   QR.last.st.player = QR.PlayerPosition()
   local legs = QR.RouteLegs(5)

@@ -426,7 +426,7 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
       add("   " .. C(GREEN, "Every zone near your level is explored. Change zone to pick one further afield, or come back as you level."))
     end
   elseif run then
-    -- The route you're following is the run: it gets the route's card (numbers, arrow, focus).
+    -- The route you're following is the run: it gets the route's card (numbers, focus).
     CardOpen(rows, "route", "Dungeon Run: " .. run.name, C(GOLD, "DUNGEON RUN: " .. run.name:upper()), stopsText)
     rows[#rows + 1] = { kind = "note", icon = "dungeon", text = "   " .. (run.entered
       and ("You've been inside. " .. (QR.styleNames[run.prev] or "Standard") .. " questing comes back when you leave.")
