@@ -561,6 +561,7 @@ local function Step()
   local ok, res = coroutine.resume(computeCo)
   QR.inSlice = false
   local dt = debugprofilestop() - t0
+  if QR.NoteSlice then QR.NoteSlice(dt) end
   runMs, runSlices = runMs + dt, runSlices + 1
   if dt > runMax then runMax = dt end
   if coroutine.status(computeCo) == "dead" then
@@ -611,10 +612,15 @@ function QR.Relayout()
   end
 end
 
+-- Right after login lots happens at once (Questie loading, quest log updates, the indexes
+-- finishing), so refresh requests are gathered for longer then: one refresh instead of many.
+QR.loginTime = 0
 local function RequestRefresh()
   if pending or not AnyShown() then return end
   pending = true
-  C_Timer.After(0.75, function()
+  local now = GetTime and GetTime() or 0
+  local wait = (now - (QR.loginTime or 0) < 20) and 2.5 or 0.75
+  C_Timer.After(wait, function()
     pending = false
     Refresh()
   end)
@@ -1336,12 +1342,19 @@ events:SetScript("OnEvent", function(_, event, ...)
     QR.perf.since = GetTime and GetTime() or 0
     QuestRouteDB = QuestRouteDB or {}
     -- /hw profile startup: time every Headway function for the first 20 seconds, then show them.
+    QR.loginTime = GetTime and GetTime() or 0
     if QuestRouteDB.profileStartup then
       QuestRouteDB.profileStartup = nil
+      QR.sliceStats = { worst = 0, over = 0, count = 0 }
+      local mem0 = collectgarbage and collectgarbage("count") or 0
       ProfileStart()
       C_Timer.After(20, function()
         local lines = ProfileStop()
-        local text = { "Headway startup profile, first 20 seconds. Slowest functions (each includes what it calls):" }
+        local S = QR.sliceStats
+        local mem = (collectgarbage and collectgarbage("count") or 0) - mem0
+        local text = { string.format("Headway startup profile, first 20 seconds. Headway's worst single frame: %.0f ms; frames over 20 ms: %d of %d. Memory grew %.1f MB.",
+          S.worst, S.over, S.count, mem / 1024),
+          "Slowest functions (each includes what it calls, and 'longest' includes any frames it was paused):" }
         for _, l in ipairs(lines) do text[#text + 1] = l end
         QR.ShowCopy(table.concat(text, "\n"))
       end)

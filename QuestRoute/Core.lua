@@ -1432,6 +1432,16 @@ function QR.ClearRouteCache() cache = {} end
 
 -- Inside a time-sliced refresh, hand the rest of the work to the next frame once this frame's
 -- budget is used. Only called from code that isn't wrapped in pcall (a pause can't cross one).
+-- Every slice of Headway work (refreshes and session previews) is noted here, so a profile can
+-- say how long the worst single frame of Headway work was, and how many went over 20 ms.
+QR.sliceStats = { worst = 0, over = 0, count = 0 }
+function QR.NoteSlice(ms)
+  local S = QR.sliceStats
+  S.count = S.count + 1
+  if ms > S.worst then S.worst = ms end
+  if ms > 20 then S.over = S.over + 1 end
+end
+
 function QR.MaybeYield()
   if not QR.inSlice then return end
   if debugprofilestop() - (QR.sliceStart or 0) < (QR.frameBudgetMs or 6) then return end
@@ -1568,13 +1578,15 @@ function QR.OrderStops(stops, start)
   -- Local search: reverse segments (2-opt) and move single stops, keeping any improvement.
   local first = (start == nil) and 2 or 1
   local best = cost(order)
+  -- One spare array for trying changes, swapped with `order` when a change is kept: making a new
+  -- array for every try made tens of thousands of tables (and garbage collection hitches).
+  local trial = {}
   local improved, passes = true, 0
   while improved and passes < 30 do
     improved, passes = false, passes + 1
     for i = first, n - 1 do
       QR.MaybeYield()
       for k = i + 1, n do
-        local trial = {}
         for j = 1, n do trial[j] = order[j] end
         local lo, hi = i, k
         while lo < hi do
@@ -1582,19 +1594,18 @@ function QR.OrderStops(stops, start)
           lo, hi = lo + 1, hi - 1
         end
         local c = cost(trial)
-        if c + 1 < best then order, best, improved = trial, c, true end
+        if c + 1 < best then order, trial, best, improved = trial, order, c, true end
       end
     end
     for i = first, n do
       QR.MaybeYield()
       for k = first, n do
         if i ~= k then
-          local trial = {}
           for j = 1, n do trial[j] = order[j] end
           local s = tremove(trial, i)
           tinsert(trial, k, s)
           local c = cost(trial)
-          if c + 1 < best then order, best, improved = trial, c, true end
+          if c + 1 < best then order, trial, best, improved = trial, order, c, true end
         end
       end
     end
