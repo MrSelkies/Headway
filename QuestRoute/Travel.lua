@@ -15,6 +15,8 @@ QR.travel = {
   minSavingPct = 0.2,   -- ...and this fraction of the walking time
   flightMinWalk = 60,   -- seconds: a walk shorter than this is just walked...
   flightPrefer = 1.5,   -- ...and a longer one is flown whenever the flight takes at most this many times as long
+  guessMinYards = 500,  -- a walk this long with no ground route worked out is a guess (see WalkIsGuess)...
+  guessFlyRatio = 0.6,  -- ...and a known flight is taken when its landing is this much closer to the stop
   hearthItem = 6948,
   hearthCooldown = 3600, -- seconds; replaced by the real cooldown once it's seen
 }
@@ -362,6 +364,14 @@ local function PreferFlight(walk, t)
   return walk >= QR.travel.flightMinWalk and t <= walk * QR.travel.flightPrefer
 end
 
+-- When the walking map is loaded but has no usable ground route for a leg (still being searched, none
+-- found, or one that looks wrong), the straight line Headway would walk may run through cliffs and water.
+-- Its time is a guess, so a known flight that lands clearly closer is the safer way to go.
+local function WalkIsGuess(a, b, yards, terrainLoaded)
+  if not (terrainLoaded and QR.GroundRoute) or yards < QR.travel.guessMinYards then return false end
+  return QR.GroundRoute(a, b, true) == nil
+end
+
 local function WorthIt(walk, t)
   local saving = walk - t
   return saving >= QR.travel.minSaving and saving >= walk * QR.travel.minSavingPct
@@ -412,6 +422,8 @@ function QR.AdviseLegs(stops, st, opts)
   local hs = QR.HearthStatus()
   local cooldown = (CharDB().hearthCooldown or QR.travel.hearthCooldown)
   local cur = (st.player and st.player.x) and st.player or nil
+  local ts = QR.TerrainStatus and QR.TerrainStatus()
+  local terrainLoaded = ts and ts.loaded or false
 
   local clock = 0          -- estimated seconds from now when each leg starts
   local candidates = {}    -- legs where the hearth would help
@@ -425,7 +437,8 @@ function QR.AdviseLegs(stops, st, opts)
 
       if cur.cont == s.cont and #taxi >= 2 then
         local f = BestFlight(taxi, cur, s, speed)
-        if f and PreferFlight(walk, f.t) then
+        local guess = f and WalkIsGuess(cur, s, d, terrainLoaded)
+        if f and (PreferFlight(walk, f.t) or (guess and f.db < d * QR.travel.guessFlyRatio)) then
           best = { mode = "fly", time = f.t, from = f.from.name, to = f.to.name, after = f.db }
         end
       end
