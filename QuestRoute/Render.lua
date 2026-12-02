@@ -461,6 +461,25 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     end
   else
     CardOpen(rows, "route", "Quest route", C(GOLD, "QUEST ROUTE"), (done > 0 and (done .. " done  -  ") or "") .. stopsText)
+    -- Quick style buttons in the header while questing (the session picker has the rest).
+    local style = (QR.Opt and QR.Opt("routeStyle")) or "efficient"
+    if style == "efficient" or style == "chill" or style == "group" or style == "legacy" then
+      local budget = QR.Opt("budget") or 0
+      local chips = {
+        { kind = "efficient", text = "Standard", tip = "Standard: the most XP for your time." },
+        { kind = "chill", text = "Chill", tip = "Chill: no long grinds or hard quests, fewer pick-ups." },
+      }
+      if style == "group" then chips[#chips + 1] = { kind = "group", text = "Group", tip = "Group: elite quests on the route, dungeons rank higher." } end
+      if style == "legacy" or (QR.LegacyData and QR.LegacyData()) then
+        chips[#chips + 1] = { kind = "legacy", text = "Legacy", tip = "Legacy leveling: Standard, plus quests and subzones that earn Legacy progress." }
+      end
+      for _, c in ipairs(chips) do
+        c.active = c.kind == style and budget == 0
+        local kind = c.kind
+        c.onClick = function() QR.QuickStyle(kind) end
+      end
+      rows[#rows].chips = chips
+    end
     if done > 0 and nStops > 0 then rows[#rows].progress = done / (done + nStops) end
     if QR.LegacyLeveling and QR.LegacyLeveling() then
       local quests, subs = 0, 0

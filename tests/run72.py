@@ -17,6 +17,28 @@ rt.execute("""
       for _, l in ipairs(r.tip or {}) do tl('  tip: ' .. l) end
     end
   end
+  local function chips()
+    for _, r in ipairs(QR.Compute().rows) do
+      if r.kind == "card" and r.key == "route" then
+        local t = {}
+        for _, c in ipairs(r.chips or {}) do t[#t+1] = c.text .. (c.active and '*' or '') end
+        return table.concat(t, ' '), r
+      end
+    end
+  end
+  local txt, card = chips()
+  tl('route card buttons: ' .. tostring(txt))
+  for _, c in ipairs(card.chips) do if c.kind == 'chill' then c.onClick() end end
+  tl('after Chill: style ' .. tostring(QR.Opt('routeStyle')) .. ', session button ' .. QR.SessionLabel() .. ', buttons ' .. tostring((chips())))
+  QR.SetOpt('budget', 45)
+  tl('45-minute session: ' .. QR.SessionLabel() .. ', buttons ' .. tostring((chips())))
+  local _, card2 = chips()
+  for _, c in ipairs(card2.chips) do if c.kind == 'efficient' then c.onClick() end end
+  tl('after Standard: budget ' .. tostring(QR.Opt('budget')) .. ', ' .. QR.SessionLabel())
+  QR.SetOpt('routeStyle', 'explore')
+  local _, card3 = chips()
+  tl('exploring: route card buttons ' .. tostring(card3 and card3.chips and #card3.chips or 'none'))
+  QR.SetOpt('routeStyle', 'efficient')
   QR.ShowOptions()
   local found
   for _, f in ipairs(ALL_FRAMES) do

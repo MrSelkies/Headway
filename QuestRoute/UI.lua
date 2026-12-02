@@ -782,6 +782,9 @@ function QR.SessionLabel()
     return "Explore"
   end
   if style == "legacy" then return "Legacy leveling" end
+  -- a time limit (the picker's short session) shows instead of the style
+  local budget = QR.Opt and QR.Opt("budget") or 0
+  if budget > 0 then return "Questing: " .. budget .. " min" end
   local names = { efficient = "Standard", chill = "Chill", group = "Group" }
   return "Questing: " .. (names[style] or "Standard")
 end
@@ -799,7 +802,7 @@ local function BuildMain()
   mainStatus:SetPoint("LEFT", title, "RIGHT", 8, -1)
 
   -- Icon buttons, right to left from the close button, in three groups with a wider gap
-  -- between them. Read left to right: the route (session, time, refresh), the window (compact
+  -- between them. Read left to right: the route (session, refresh), the window (compact
   -- tracker, your characters), then Headway itself (options, guide) next to close.
   local prev = main.closeBtn
   local function add(icon, tip, fn, gap)
@@ -814,15 +817,6 @@ local function BuildMain()
   add("compact", "Compact tracker", function() main:Hide(); QR.ShowCompact() end)
   add("refresh", "Refresh the route", function() QR.ClearCache(); Refresh() end, 14)
 
-  -- time budget: a small flat button in the title bar
-  local budgetBtn = CreateFrame("Button", nil, main, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  budgetBtn:SetSize(78, 16)
-  budgetBtn:SetPoint("RIGHT", prev, "LEFT", -9, 0)
-  QR.SkinFlat(budgetBtn, QR.Theme.bar, QR.Theme.cardBorder)
-  budgetBtn.text = budgetBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  budgetBtn.text:SetPoint("CENTER", 0, 0)
-  budgetBtn.text:SetText(QR.BudgetLabel())
-  budgetBtn.SetText = function(self, t) self.text:SetText(t) end
   local function chevron(btn)
     local c = btn:CreateTexture(nil, "ARTWORK")
     c:SetSize(9, 9); c:SetPoint("RIGHT", -4, 0)
@@ -830,35 +824,12 @@ local function BuildMain()
     c:SetVertexColor(QR.Theme.dim[1], QR.Theme.dim[2], QR.Theme.dim[3])
     btn.text:ClearAllPoints(); btn.text:SetPoint("CENTER", -5, 0)
   end
-  budgetBtn:SetWidth(88)
-  chevron(budgetBtn)
-  budgetBtn:SetScript("OnClick", function(self)
-    GameTooltip:Hide()
-    local items = {}
-    for _, m in ipairs(QR.budgetSteps) do
-      items[#items + 1] = m == 0 and { value = 0, label = "Any time", desc = "The whole route." }
-        or { value = m, label = m .. " minutes", desc = "Keeps the stops with the most XP per minute that fit." }
-    end
-    QR.Dropdown(self, items, QR.Opt("budget") or 0, function(v)
-      QR.SetOpt("budget", v)
-      self:SetText(QR.BudgetLabel())
-      Refresh()
-    end, 230)
-  end)
-  budgetBtn:SetScript("OnEnter", function(self)
-    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-    GameTooltip:AddLine("Time budget")
-    GameTooltip:AddLine("How long you have: keeps the stops with the most XP per minute that fit.", 0.8, 0.8, 0.8, true)
-    GameTooltip:Show()
-  end)
-  budgetBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  QR.budgetButton = budgetBtn
 
   -- What kind of session: one button that names it ("Questing: Standard", "Dungeon: Wailing
   -- Caverns", "Explore") and opens the session picker, where every choice lives.
   local styleBtn = CreateFrame("Button", nil, main, BackdropTemplateMixin and "BackdropTemplate" or nil)
   styleBtn:SetSize(120, 16)
-  styleBtn:SetPoint("RIGHT", budgetBtn, "LEFT", -5, 0)
+  styleBtn:SetPoint("RIGHT", prev, "LEFT", -9, 0)
   QR.SkinFlat(styleBtn, QR.Theme.bar, QR.Theme.cardBorder)
   styleBtn.text = styleBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   styleBtn.text:SetPoint("CENTER", 0, 0)
@@ -881,7 +852,7 @@ local function BuildMain()
   styleBtn:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
     GameTooltip:AddLine("Your session: " .. QR.SessionLabel())
-    GameTooltip:AddLine("Click to change it: questing (Standard, Chill, Group or Legacy leveling), a Dungeon Run, or exploring.", 0.8, 0.8, 0.8, true)
+    GameTooltip:AddLine("Click to change it: questing (Standard, Chill, Group or Legacy leveling), a short session, a Dungeon Run, or exploring.", 0.8, 0.8, 0.8, true)
     GameTooltip:Show()
   end)
   styleBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1210,7 +1181,7 @@ SlashCmdList.QUESTROUTE = function(msg)
     if arg == "off" or n == 0 then QR.SetOpt("budget", 0)
     elseif n and n > 0 then QR.SetOpt("budget", math.floor(n))
     else Say("Usage: /hw budget 45  (minutes)  or  /hw budget off") return end
-    if QR.budgetButton then QR.budgetButton:SetText(QR.BudgetLabel()) end
+    if QR.styleButton and QR.styleButton.Update then QR.styleButton.Update() end
     Say((QR.Opt("budget") or 0) > 0 and ("Planning for " .. QR.Opt("budget") .. " minutes.") or "No time limit.")
     Refresh()
   elseif msg == "mark" or msg == "mark turnin" then

@@ -24,7 +24,7 @@ QR.helpText = {
   { "Title bar", {
     "Style: Standard, Chill (no long grinds), Group (elites) or Dungeon Run (leads you to a dungeon, then back to questing).",
     "Time: how long you have. The route keeps the stops worth the most XP per minute.",
-    "Title bar: your session (click to change it), how long you have, refresh the route, compact tracker, your characters, options, this guide. Reload UI is at the bottom of the options.",
+    "Title bar: your session (click to change it, including a short timed session), refresh the route, compact tracker, your characters, options, this guide. Reload UI is at the bottom of the options.",
   } },
   { "Around the game", {
     "Your route is drawn on the world map (and, if you turn it on, as a trail on the minimap). Turn them off in options or with /hw lines.",
@@ -172,7 +172,7 @@ function QR.StartTour()
       target = function() return _G.QuestRouteFrame end },
     { title = "Right-click for more", text = "Right-click a stop or quest to pin it, show it on the map, link it or skip it. Shift-click a quest to link it in chat.",
       target = function() return _G.QuestRouteFrame end },
-    { title = "Your session", text = "Click to change what you're doing today (questing, a dungeon, exploring), and pick how long you have. The route adjusts.",
+    { title = "Your session", text = "Click to change what you're doing today: questing, a short session, a dungeon or exploring. While questing, the buttons on the Quest route card switch between Standard, Chill and Legacy.",
       target = function() return QR.styleButton end, side = "below" },
     { title = "Everything else", text = "Compact tracker, your characters, options, and ? for the full guide.",
       target = function() return main and main.helpBtn end, side = "below" },

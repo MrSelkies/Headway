@@ -297,6 +297,7 @@ local function ResetRow(row)
   row.pin:Hide()
   row.pin.data = nil
   if row.btn then row.btn:Hide(); row.btn.onClick = nil end
+  for _, c in ipairs(row.chipPool or {}) do c:Hide(); c.onClick = nil end
   row.text:ClearAllPoints()
   row.right:ClearAllPoints()
   if row.text.SetWordWrap then row.text:SetWordWrap(true) end
@@ -331,6 +332,44 @@ local function RowButton(row, label, onClick, tip)
   b:SetFrameLevel((row:GetFrameLevel() or 1) + 2)
   b:Show()
   return b
+end
+
+-- Small toggle buttons in a card header (the Quest route card's styles); the active one is gold.
+local function Chips(row, chips, x)
+  row.chipPool = row.chipPool or {}
+  for k, c in ipairs(chips) do
+    local b = row.chipPool[k]
+    if not b then
+      b = CreateFrame("Button", nil, row, BackdropTemplateMixin and "BackdropTemplate" or nil)
+      QR.SkinFlat(b, T.bar, T.cardBorder)
+      b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+      b.text:SetPoint("CENTER", 0, 0)
+      b:SetScript("OnClick", function(self) if self.onClick and not self.active then QR.UISound("click"); self.onClick() end end)
+      b:SetScript("OnEnter", function(self)
+        if self.tip then GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:AddLine(self.tip, 1, 1, 1, true); GameTooltip:Show() end
+      end)
+      b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+      row.chipPool[k] = b
+    end
+    b.text:SetText(c.text)
+    b:SetSize((b.text:GetStringWidth() or 30) + 12, 15)
+    b.onClick, b.tip, b.active = c.onClick, c.tip, c.active
+    if c.active then
+      b:SetBackdropColor(T.gold[1], T.gold[2], T.gold[3], 0.3)
+      b:SetBackdropBorderColor(T.gold[1], T.gold[2], T.gold[3], 1)
+      b.text:SetTextColor(1, 1, 1)
+    else
+      b:SetBackdropColor(T.bar[1], T.bar[2], T.bar[3], 1)
+      b:SetBackdropBorderColor(T.cardBorder[1], T.cardBorder[2], T.cardBorder[3], 1)
+      b.text:SetTextColor(T.dim[1], T.dim[2], T.dim[3])
+    end
+    b:ClearAllPoints()
+    b:SetPoint("TOPLEFT", row, "TOPLEFT", x, -4)
+    b:SetFrameLevel((row:GetFrameLevel() or 1) + 2)
+    b:Show()
+    x = x + (b:GetWidth() or 40) + 4
+  end
+  return x
 end
 
 local function SetPin(row, pin, x)
@@ -509,6 +548,11 @@ function QR.LayoutRows(view, rows, width, opts)
       local room = width - tx + rightEdge - 12 -- between the title's start and the right-hand items
       local titleW = math.min((row.text:GetStringWidth() or 100) + 4, math.max(80, room - (r.summary and 60 or 0)))
       row.text:SetWidth(titleW)
+      if r.chips then
+        -- the style buttons sit right after the title; the summary gets what's left
+        local chipEnd = Chips(row, r.chips, tx + titleW + 8)
+        titleW = chipEnd - tx
+      end
       if r.summary then
         row.right:SetFontObject(_G[F.meta] or GameFontDisableSmall)
         row.right:SetPoint("TOPRIGHT", rightEdge, -6)
