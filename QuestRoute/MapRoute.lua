@@ -68,7 +68,12 @@ end
 -- World map overlay
 ------------------------------------------------------------------------------------------
 
-local overlay, lines, marks, lineN, markN = nil, {}, {}, 0, 0
+-- Lines live on lineFrame, which sits on the map's view and is never scaled: WoW draws line
+-- objects inside the map's scaled canvas only in pieces (the default map shrinks its canvas to
+-- fit, so long legs came out cut short or missing). Each end hangs from an invisible anchor on
+-- the canvas, so the lines still follow the map when it pans and zooms. Markers stay on the canvas.
+local overlay, lineFrame, lines, marks, lineN, markN = nil, nil, {}, {}, 0, 0
+local anchors, anchorN = {}, 0
 local lastScale
 
 local function Stitched()
@@ -124,7 +129,7 @@ end
 local function GetLine()
   lineN = lineN + 1
   local l = lines[lineN]
-  if not l then l = overlay:CreateLine(nil, "OVERLAY"); lines[lineN] = l end
+  if not l then l = lineFrame:CreateLine(nil, "OVERLAY"); lines[lineN] = l end
   l:Show()
   return l
 end
@@ -157,12 +162,26 @@ local function CanvasScale()
   return (sc and sc.GetCanvasScale and sc:GetCanvasScale()) or 1
 end
 
+-- An invisible point on the canvas for a line to hang from. Hidden, not just see-through, so it
+-- isn't drawn; a hidden region still has a position to anchor to.
+local function GetAnchor(x, y)
+  anchorN = anchorN + 1
+  local a = anchors[anchorN]
+  if not a then a = overlay:CreateTexture(nil, "BACKGROUND"); anchors[anchorN] = a end
+  a:Hide()
+  a:SetSize(0.01, 0.01)
+  a:ClearAllPoints()
+  a:SetPoint("TOPLEFT", overlay, "TOPLEFT", x, y)
+  return a
+end
+
+-- thick is in screen pixels (lineFrame isn't scaled)
 local function Segment(x0, y0, x1, y1, w, h, thick, r, g, b, a)
   local l = GetLine()
   l:SetThickness(thick)
   l:SetColorTexture(r, g, b, a)
-  l:SetStartPoint("TOPLEFT", overlay, x0 * w, -y0 * h)
-  l:SetEndPoint("TOPLEFT", overlay, x1 * w, -y1 * h)
+  l:SetStartPoint("TOPLEFT", GetAnchor(x0 * w, -y0 * h), 0, 0)
+  l:SetEndPoint("TOPLEFT", GetAnchor(x1 * w, -y1 * h), 0, 0)
 end
 
 local SetupWorldMap
@@ -178,7 +197,7 @@ DrawMapRouteInner = function()
   if not overlay then return end
   for i = 1, lineN do lines[i]:Hide() end
   for i = 1, markN do marks[i]:Hide() end
-  lineN, markN = 0, 0
+  lineN, markN, anchorN = 0, 0, 0
   if not (QR.Opt("showMapRoute") and WorldMapFrame and WorldMapFrame:IsShown()) then return end
   local mapID = WorldMapFrame.GetMapID and WorldMapFrame:GetMapID()
   if not mapID then return end
@@ -190,10 +209,11 @@ DrawMapRouteInner = function()
   local okTop, top = pcall(function() return api and api.ArtTopLevel and api.ArtTopLevel() end)
   local wantLevel = math.max((overlay:GetParent():GetFrameLevel() or 1) + 20, ((okTop and top) or 0) + 10)
   if overlay:GetFrameLevel() < wantLevel then overlay:SetFrameLevel(wantLevel) end
+  if lineFrame ~= overlay and (lineFrame:GetFrameLevel() or 0) < wantLevel then lineFrame:SetFrameLevel(wantLevel) end
 
   local scale = CanvasScale()
   lastScale = scale
-  local thick = 5 / scale
+  local thick = 5
   local gr, gg, gb = RGB(Pal("gold", "ffd100"))
   local br, bg, bb = RGB("56b4e9") -- flights and hearth: blue in every palette
 
@@ -215,7 +235,7 @@ DrawMapRouteInner = function()
               w, h, thick, br, bg, bb, 0.95)
           end
         else
-          Segment(cx0, cy0, cx1, cy1, w, h, thick + 3 / scale, 0, 0, 0, 0.55) -- dark edge for contrast
+          Segment(cx0, cy0, cx1, cy1, w, h, thick + 3, 0, 0, 0, 0.55) -- dark edge for contrast
           Segment(cx0, cy0, cx1, cy1, w, h, thick, gr, gg, gb, 1)
         end
       end
@@ -263,6 +283,16 @@ SetupWorldMap = function()
   overlay = CreateFrame("Frame", "QuestRouteMapOverlay", canvas)
   overlay:SetAllPoints(canvas)
   overlay:SetFrameLevel((canvas:GetFrameLevel() or 1) + 20)
+  -- the map's view (it clips to the window like the canvas does); without one, the canvas
+  local view = WorldMapFrame.ScrollContainer
+  if view then
+    lineFrame = CreateFrame("Frame", "QuestRouteMapLines", view)
+    lineFrame:SetAllPoints(view)
+    if lineFrame.SetClipsChildren then lineFrame:SetClipsChildren(true) end
+    lineFrame:SetFrameLevel((canvas:GetFrameLevel() or 1) + 20)
+  else
+    lineFrame = overlay
+  end
   if hooksecurefunc then
     if WorldMapFrame.OnMapChanged then hooksecurefunc(WorldMapFrame, "OnMapChanged", function() QR.DrawMapRoute() end) end
   end
