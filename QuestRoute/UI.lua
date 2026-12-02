@@ -452,20 +452,36 @@ function QR.LogError(where, err)
   for i = #QR.errors, 21, -1 do QR.errors[i] = nil end
 end
 
+-- Everything after the plan is worked out runs in one frame, so each step is timed for /hw perf:
+-- if the game hitches on a refresh, the slowest step shows up there.
+local function Timed(name, fn, ...)
+  if not fn then return end
+  local t0 = debugprofilestop and debugprofilestop()
+  pcall(fn, ...)
+  if t0 then
+    local dt = debugprofilestop() - t0
+    local A = QR.perf.apply
+    A.total = A.total + dt
+    if dt > (A.steps[name] or 0) then A.steps[name] = dt end
+  end
+end
+
 local function Apply(result)
   QR.last = result
   QR.updateFailed = nil
-  if QR.CheckProgress then pcall(QR.CheckProgress, result) end
-  if QR.UpdateQuestLogBar then pcall(QR.UpdateQuestLogBar) end
+  QR.perf.apply = { total = 0, steps = QR.perf.apply and QR.perf.apply.steps or {} }
+  Timed("progress", QR.CheckProgress, result)
+  Timed("quest log bar", QR.UpdateQuestLogBar)
   if QR.ClearHints then QR.ClearHints() end
-  if QR.MaybeShowGoal then pcall(QR.MaybeShowGoal, result) end
-  if QR.RouteDrawingChanged then pcall(QR.RouteDrawingChanged) end
-  if QR.CheckAutoAdvance then pcall(QR.CheckAutoAdvance, result) end
-  if QR.SaveCharacter then pcall(QR.SaveCharacter, false, result) end
+  Timed("goal", QR.MaybeShowGoal, result)
+  Timed("map lines", QR.RouteDrawingChanged)
+  Timed("auto advance", QR.CheckAutoAdvance, result)
+  Timed("save character", QR.SaveCharacter, false, result)
   if main and main:IsShown() then
     mainStatus:SetText("") -- the title bar stays clean
   end
-  QR.Relayout()
+  Timed("window layout", QR.Relayout)
+  QR.perf.lastApplyMs = QR.perf.apply.total
 end
 
 -- A failed update never takes the plan away: the last good one stays, with a quiet note.
@@ -1171,6 +1187,16 @@ SlashCmdList.QUESTROUTE = function(msg)
       P.lastMs, P.lastSlices, P.lastMaxSlice, P.worstSlice))
     Say(string.format("map lines last drawn in %.1f ms. %d refreshes and %d quest log updates in %.0f min",
       P.mapMs or 0, P.refreshes, P.qlu, mins))
+    if P.apply then
+      local list = {}
+      for name, ms in pairs(P.apply.steps) do list[#list + 1] = { name, ms } end
+      table.sort(list, function(a, b) return a[2] > b[2] end)
+      local parts = {}
+      for i = 1, math.min(3, #list) do parts[#parts + 1] = string.format("%s %.1f ms", list[i][1], list[i][2]) end
+      Say(string.format("after the plan (one frame): %.1f ms last time; slowest steps so far: %s",
+        P.lastApplyMs or 0, #parts > 0 and table.concat(parts, ", ") or "none"))
+      P.apply.steps = {}
+    end
     P.worstSlice = 0
   elseif msg == "new" or msg == "whatsnew" then
     if QR.ShowWhatsNew then QR.ShowWhatsNew() end
