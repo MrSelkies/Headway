@@ -13,6 +13,8 @@ QR.travel = {
   hearthCast = 10,      -- seconds
   minSaving = 60,       -- seconds: only suggest flying/hearthing when it saves this much...
   minSavingPct = 0.2,   -- ...and this fraction of the walking time
+  flightMinWalk = 60,   -- seconds: a walk shorter than this is just walked...
+  flightPrefer = 1.5,   -- ...and a longer one is flown whenever the flight takes at most this many times as long
   hearthItem = 6948,
   hearthCooldown = 3600, -- seconds; replaced by the real cooldown once it's seen
 }
@@ -354,6 +356,12 @@ function QR.FormatTime(sec)
 end
 
 
+-- Flight paths come first: a known flight is used for any real walk unless it is much slower than walking,
+-- even when it saves little or nothing. (Hearthing still has to save time, see WorthIt.)
+local function PreferFlight(walk, t)
+  return walk >= QR.travel.flightMinWalk and t <= walk * QR.travel.flightPrefer
+end
+
 local function WorthIt(walk, t)
   local saving = walk - t
   return saving >= QR.travel.minSaving and saving >= walk * QR.travel.minSavingPct
@@ -417,7 +425,7 @@ function QR.AdviseLegs(stops, st, opts)
 
       if cur.cont == s.cont and #taxi >= 2 then
         local f = BestFlight(taxi, cur, s, speed)
-        if f and f.t < best.time and WorthIt(walk, f.t) then
+        if f and PreferFlight(walk, f.t) then
           best = { mode = "fly", time = f.t, from = f.from.name, to = f.to.name, after = f.db }
         end
       end
