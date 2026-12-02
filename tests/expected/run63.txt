@@ -1,0 +1,14 @@
+Orgrimmar -> Crossroads            straight  2729  ground  2930  ratio 1.07  turns 4
+Crossroads -> Camp Taurajo         straight  2065  ground  2241  ratio 1.08  turns 1
+Crossroads -> Ratchet              straight  1261  ground  1409  ratio 1.12  turns 0
+Camp Taurajo -> Marshal's Refuge   straight  3805  ground 16419  ratio 4.31  turns 96
+Stormwind -> Lakeshire             straight  2774  ground  3292  ratio 1.19  turns 4
+Southshore -> Refuge Pointe        straight  2068  ground  2455  ratio 1.19  turns 3
+Ironforge -> Thelsamar             straight  1873  no ground route
+Taurajo -> Marshal's: ground route used for the leg: false
+waypoints on Kalimdor: true
+before: nil, queued 17
+after: 571 yards, queued 0
+WalkDist uses it: true
+ViaPoints from the ground: true
+other continent: false

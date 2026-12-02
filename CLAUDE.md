@@ -78,6 +78,8 @@ once to save its expected result, and check that result by eye.
 | Options.lua | Settings (`QR.Opt` / `QR.SetOpt`), palettes, the options window |
 | XP.lua | Quest XP and session pace |
 | MapData.lua | **Generated** from OpenMap (MIT): flight network and explore spots. Regenerate, don't edit |
+| TerrainData.lua | **Generated** from the game's terrain (`tools/terrain/`): walking grid per continent. Regenerate, don't edit |
+| Terrain.lua | Walking routes over real ground (background A* on the grid): `QR.GroundRoute`, `QR.WalkDist`; ground waypoints for `QR.ViaPoints` and the arrow |
 | Travel.lua | Hearth and flight paths learned by watching; walk / fly / hearth per leg on the real flight network |
 | Gear.lua, GearScout.lua | Gear verdict; GearScout integration (item scores, bag upgrades, missing weapon skills) |
 | Services.lua | Trainer / repair stops, nearest vendor, bag slots, quest reward upgrades |
@@ -106,8 +108,8 @@ once to save its expected result, and check that result by eye.
 Questie / QuestieDB (quests, NPCs, objects, townsfolk); OpenMap (MIT: flight network, explore spots;
 keep its notice in MapData.lua); Wayfaring by Remedyxz (subzone positions, being merged into Headway);
 DungeonJournal (read at runtime: dungeon quest chains; don't copy its data without permission);
-GearScout (read-only API). Game terrain for walkable-ground routing comes from the game client via
-wow.export (work in progress, see docs/).
+GearScout (read-only API). Game terrain for walking routes comes from the game client via
+wow.export (see `tools/terrain/README.md`).
 
 ## Style
 

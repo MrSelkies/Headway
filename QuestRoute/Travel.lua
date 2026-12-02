@@ -405,7 +405,7 @@ function QR.AdviseLegs(stops, st, opts)
   for idx, s in ipairs(stops) do
     s.leg, s.travel = nil, nil
     if cur and cur.x and s.x then
-      local d = Dist(cur, s)
+      local d = (QR.WalkDist or Dist)(cur, s)
       s.leg = d
       local walk = d / speed
       local best = { mode = "walk", time = walk }
