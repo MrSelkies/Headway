@@ -160,7 +160,8 @@ function QR.MapMarkEnter(m)
   GameTooltip:SetOwner(m, "ANCHOR_RIGHT")
   local c = QR.Theme.gold
   GameTooltip:AddLine((m.index and (m.index .. ". ") or "") .. Where(s), c[1], c[2], c[3])
-  for _, it in ipairs(s.items or {}) do
+  -- a numbered step for one quest of a shared spot lists just that quest
+  for _, it in ipairs(m.only and { m.only } or s.items or {}) do
     local q = it.q
     local word = (q.bucket == "turnin" and (q.projected and "Turn in (once done): " or "Turn in: ")) or (q.bucket == "pickup" and "Pick up: ") or ""
     GameTooltip:AddLine(word .. (q.title or "?"), 1, 1, 1)

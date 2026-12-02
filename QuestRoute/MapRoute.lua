@@ -71,6 +71,20 @@ function QR.RouteLegs(maxStops)
   return legs, stops
 end
 
+-- Each quest is its own numbered step. A stop that holds several quests (they share a spot) gets
+-- one number per quest, fanned out side by side; any other stop gets one. Returns the first
+-- number of each route stop and how many numbers it holds, by the stop's place in the route.
+local MAX_FAN = 8
+local function StepNumbers(list)
+  local first, count, n = {}, {}, 0
+  for i, st in ipairs(list or {}) do
+    local c = max(1, min(MAX_FAN, #(st.items or {})))
+    first[i], count[i] = n + 1, c
+    n = n + c
+  end
+  return first, count
+end
+
 ------------------------------------------------------------------------------------------
 -- World map overlay
 ------------------------------------------------------------------------------------------
@@ -231,21 +245,29 @@ DrawMapRouteInner = function()
     end
   end
 
-  -- Numbered stop markers (and an H where the hearth lands)
+  -- Numbered steps, one per quest (and an H where the hearth lands)
   local size = 22 / scale
+  local first, count = StepNumbers(QR.last and QR.last.route and QR.last.route.stops)
   for _, s in ipairs(stops) do
     local x, y = ToMap(mapID, s)
     if x and x >= clipLo and x <= clipHi and y >= clipLo and y <= clipHi then
-      local m = GetMark()
-      m:SetSize(size, size)
-      m:ClearAllPoints()
-      m:SetPoint("CENTER", overlay, "TOPLEFT", x * w, -y * h)
-      m.dot:SetSize(size * 0.78, size * 0.78)
-      if s.index == 1 then m.dot:SetColorTexture(gr, gg, gb, 1) else m.dot:SetColorTexture(0.1, 0.12, 0.18, 0.92) end
-      m.text:SetText(s.index)
-      m.stop, m.index = s.ref, s.index
-      m.text:SetTextColor(s.index == 1 and 0.05 or gr, s.index == 1 and 0.05 or gg, s.index == 1 and 0.05 or gb)
-      m.text:SetScale(1 / scale)
+      local c = count[s.index] or 1
+      local f = first[s.index] or s.index
+      local items = s.ref and s.ref.items
+      for k = 1, c do
+        local num = f + k - 1
+        local m = GetMark()
+        m:SetSize(size, size)
+        m:ClearAllPoints()
+        m:SetPoint("CENTER", overlay, "TOPLEFT", x * w + (k - (c + 1) / 2) * size * 0.95, -y * h)
+        m.dot:SetSize(size * 0.78, size * 0.78)
+        if num == 1 then m.dot:SetColorTexture(gr, gg, gb, 1) else m.dot:SetColorTexture(0.1, 0.12, 0.18, 0.92) end
+        m.text:SetText(num)
+        m.stop, m.index = s.ref, num
+        m.only = (c > 1 and items) and items[k] or nil
+        m.text:SetTextColor(num == 1 and 0.05 or gr, num == 1 and 0.05 or gg, num == 1 and 0.05 or gb)
+        m.text:SetScale(1 / scale)
+      end
     end
     if s.hearthFrom then
       local hx, hy = ToMap(mapID, s.hearthFrom)
@@ -257,7 +279,7 @@ DrawMapRouteInner = function()
         m.dot:SetSize(size * 0.78, size * 0.78)
         m.dot:SetColorTexture(br, bg, bb, 1)
         m.text:SetText("H")
-        m.stop, m.index = nil, nil
+        m.stop, m.index, m.only = nil, nil, nil
         m.text:SetTextColor(0.05, 0.05, 0.05)
         m.text:SetScale(1 / scale)
       end
@@ -342,41 +364,48 @@ local function HideStopMarks()
   for _, m in ipairs(stopMarks) do m.edge:Hide(); m.disc:Hide(); m.text:Hide() end
 end
 
-local MAX_MINIMAP_STOPS = 5
+local MAX_MINIMAP_NUMBERS = 8
 
 local function DrawStopNumbers(p, screen, inside, radius, square)
   local route = QR.last and QR.last.route
   local list = route and route.stops
   if not list then return end
   local gr, gg, gb = RGB(Pal("gold", "ffd100"))
+  local first, count = StepNumbers(list)
   local shown = 0
   for i, s in ipairs(list) do
-    if shown >= MAX_MINIMAP_STOPS then break end
+    if shown >= MAX_MINIMAP_NUMBERS then break end
     if s.x and s.cont == p.cont then
-      shown = shown + 1
       local x, y = screen(s)
       local far = not inside(x, y)
       if far then
         local k = square and max(abs(x), abs(y)) or sqrt(x * x + y * y)
         if k > 0 then x, y = x * radius / k, y * radius / k end
       end
-      local m = GetStopMark(shown)
-      local first = shown == 1
-      local size = first and 18 or 16
-      m.edge:SetSize(size + 3, size + 3)
-      m.disc:SetSize(size, size)
-      for _, t in ipairs({ m.edge, m.disc }) do
-        t:ClearAllPoints()
-        t:SetPoint("CENTER", Minimap, "CENTER", x, y)
-        t:Show()
+      local c = count[i]
+      for j = 1, c do
+        if shown >= MAX_MINIMAP_NUMBERS then break end
+        shown = shown + 1
+        local num = first[i] + j - 1
+        local mx = x + (j - (c + 1) / 2) * 15
+        local m = GetStopMark(shown)
+        local isFirst = num == 1
+        local size = isFirst and 18 or 16
+        m.edge:SetSize(size + 3, size + 3)
+        m.disc:SetSize(size, size)
+        for _, t in ipairs({ m.edge, m.disc }) do
+          t:ClearAllPoints()
+          t:SetPoint("CENTER", Minimap, "CENTER", mx, y)
+          t:Show()
+        end
+        m.disc:SetVertexColor(isFirst and gr or 0.1, isFirst and gg or 0.12, isFirst and gb or 0.18, far and 0.7 or 0.95)
+        m.text:ClearAllPoints()
+        m.text:SetPoint("CENTER", Minimap, "CENTER", mx, y)
+        m.text:SetText(num)
+        if isFirst then m.text:SetTextColor(0.05, 0.05, 0.05) else m.text:SetTextColor(gr, gg, gb) end
+        m.text:SetAlpha(far and 0.8 or 1)
+        m.text:Show()
       end
-      m.disc:SetVertexColor(first and gr or 0.1, first and gg or 0.12, first and gb or 0.18, far and 0.7 or 0.95)
-      m.text:ClearAllPoints()
-      m.text:SetPoint("CENTER", Minimap, "CENTER", x, y)
-      m.text:SetText(i)
-      if first then m.text:SetTextColor(0.05, 0.05, 0.05) else m.text:SetTextColor(gr, gg, gb) end
-      m.text:SetAlpha(far and 0.8 or 1)
-      m.text:Show()
     end
   end
 end
