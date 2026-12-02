@@ -9,7 +9,7 @@
 -- Headway falls back to its zone connections, the same as before.
 --
 -- Row format: runs of a symbol character (64 + bits: 1 walkable, 2 swim, 4 sea, 8 open east,
--- 16 open south) and the run length in base 31, least significant digit first, as characters
+-- 16 open south, 32 in the continent's main walkable area) and the run length in base 31, least significant digit first, as characters
 -- 33..63. Row r, column c is the cell whose north-west corner is at world X = ORIGIN - r * cell,
 -- Y = ORIGIN - c * cell.
 
@@ -21,6 +21,8 @@ QR.terrain = {
   budgetMs = 3,         -- background work per frame
   maxNodes = 150000,    -- give up on a search this big (the two ends aren't connected on the grid)
   snapCells = 3,        -- how far to look for walkable ground around an end (cells)
+  reachCells = 20,      -- a target the main ground doesn't reach (inside walls, on a ledge): route
+                        -- to the nearest reachable ground within this many cells instead
   swimCost = 1.5,       -- swimming is slower than running
   seaCost = 2.5,        -- and open sea is a last resort
   cacheMax = 400,       -- routes kept
@@ -144,6 +146,26 @@ local function Neighbours(cont, r, c, sym)
   return k
 end
 
+-- Nearest cell of the main walkable area to (r, c), within reachCells.
+local function Reach(cont, r, c)
+  for rad = 0, cfg.reachCells do
+    local best, br, bc
+    for dr = -rad, rad do
+      for dc = -rad, rad do
+        if max(abs(dr), abs(dc)) == rad then
+          local s2 = Cell(cont, r + dr, c + dc)
+          if Has(s2, 32) and not Has(s2, 4) then
+            local d = dr * dr + dc * dc
+            if not best or d < best then best, br, bc = d, r + dr, c + dc end
+          end
+        end
+      end
+    end
+    if best then return br, bc end
+  end
+  return nil
+end
+
 -- Nearest walkable dry cell to (r, c), within a few cells.
 local function Snap(cont, r, c)
   local sym = Cell(cont, r, c)
@@ -249,9 +271,18 @@ local function Search(cont, a, b, pause)
   local W = g.n
   local r0, c0 = ToCell(cont, a.x, a.y)
   local r1, c1 = ToCell(cont, b.x, b.y)
+  local tr, tc = r1, c1
   r0, c0 = Snap(cont, r0, c0)
   r1, c1 = Snap(cont, r1, c1)
-  if not (r0 and r1) then return false end
+  if not r0 then return false end
+  -- From the main ground to a spot it doesn't reach (Zul'Gurub's walls, a ledge, a building the
+  -- grid can't see into): go to the nearest reachable ground, and walk the rest straight.
+  local reached
+  if Has(Cell(cont, r0, c0), 32) and not (r1 and Has(Cell(cont, r1, c1), 32)) then
+    r1, c1 = Reach(cont, tr, tc)
+    reached = true
+  end
+  if not r1 then return false end
   local goal = r1 * W + c1
   local function H(r, c)
     local dr, dc = abs(r - r1), abs(c - c1)
@@ -300,7 +331,7 @@ local function Search(cont, a, b, pause)
   local size = g.cell
   local via = {}
   for _, cl in ipairs(Simplify(cont, cells)) do via[#via + 1] = Centre(cont, cl[1], cl[2]) end
-  via[#via] = nil -- the last waypoint is the destination itself
+  if not reached then via[#via] = nil end -- the last waypoint is the destination itself
   local ra, rb = Centre(cont, r0, c0), Centre(cont, r1, c1)
   local ends = sqrt((a.x - ra.x) ^ 2 + (a.y - ra.y) ^ 2) + sqrt((b.x - rb.x) ^ 2 + (b.y - rb.y) ^ 2)
   return { yards = gs[goal] * size + ends, via = via }
