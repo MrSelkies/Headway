@@ -1352,8 +1352,19 @@ events:SetScript("OnEvent", function(_, event, ...)
         local lines = ProfileStop()
         local S = QR.sliceStats
         local mem = (collectgarbage and collectgarbage("count") or 0) - mem0
-        local text = { string.format("Headway startup profile, first 20 seconds. Headway's worst single frame: %.0f ms; frames over 20 ms: %d of %d. Memory grew %.1f MB.",
-          S.worst, S.over, S.count, mem / 1024),
+        -- Memory per addon, so Headway's share can be told from Questie's (they load together).
+        local per = {}
+        local upd = (C_AddOns and C_AddOns.UpdateAddOnMemoryUsage) or rawget(_G, "UpdateAddOnMemoryUsage")
+        local get = (C_AddOns and C_AddOns.GetAddOnMemoryUsage) or rawget(_G, "GetAddOnMemoryUsage")
+        if upd and get then
+          pcall(upd)
+          for _, a in ipairs({ "QuestRoute", "Questie", "QuestieDB" }) do
+            local ok, kb = pcall(get, a)
+            if ok and kb and kb > 0 then per[#per + 1] = string.format("%s %.1f MB", a == "QuestRoute" and "Headway" or a, kb / 1024) end
+          end
+        end
+        local text = { string.format("Headway startup profile, first 20 seconds. Headway's worst single frame: %.0f ms; frames over 20 ms: %d of %d. Memory grew %.1f MB (all addons).%s",
+          S.worst, S.over, S.count, mem / 1024, #per > 0 and (" Memory now: " .. table.concat(per, ", ") .. ".") or ""),
           "Slowest functions (each includes what it calls, and 'longest' includes any frames it was paused):" }
         for _, l in ipairs(lines) do text[#text + 1] = l end
         QR.ShowCopy(table.concat(text, "\n"))
