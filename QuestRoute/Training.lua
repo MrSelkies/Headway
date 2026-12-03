@@ -121,6 +121,8 @@ end
 -- The trainer's list
 ------------------------------------------------------------------------------------------
 
+local KINDS = { available = true, unavailable = true, used = true, header = true }
+
 function QR.ScanTrainer()
   if IsTradeskillTrainer and IsTradeskillTrainer() then return end
   if not (GetNumTrainerServices and GetTrainerServiceInfo) then return end
@@ -130,21 +132,31 @@ function QR.ScanTrainer()
     for _, kind in ipairs({ "available", "unavailable", "used" }) do
       local ok, on = pcall(GetTrainerServiceTypeFilter, kind)
       filters[kind] = ok and on
-      pcall(SetTrainerServiceTypeFilter, kind, 1)
+      -- some builds use true/false, older ones 1/0: answer in the same form
+      pcall(SetTrainerServiceTypeFilter, kind, type(on) == "boolean" and true or 1)
     end
   end
   local list = {}
   local n = GetNumTrainerServices() or 0
   for i = 1, n do
-    local ok, name, sub, category = pcall(GetTrainerServiceInfo, i)
+    local ok, name, sub, category, d4, d5 = pcall(GetTrainerServiceInfo, i)
+    -- Two layouts: (name, rank, type, ...) and, on WoW Forever, (name, type, icon, level, rank).
+    local lvl
+    if KINDS[sub] then
+      category, lvl, sub = sub, d4, d5
+    end
     if ok and name and category ~= "header" then
       local req = GetTrainerServiceLevelReq and select(2, pcall(GetTrainerServiceLevelReq, i)) or nil
+      req = req or lvl
       local cost = GetTrainerServiceCost and select(2, pcall(GetTrainerServiceCost, i)) or nil
       list[#list + 1] = { name = name, rank = RankNum(sub), req = tonumber(req) or 0, cost = tonumber(cost) or 0 }
     end
   end
   if GetTrainerServiceTypeFilter and SetTrainerServiceTypeFilter then
-    for kind, on in pairs(filters) do pcall(SetTrainerServiceTypeFilter, kind, (on and on ~= 0) and 1 or 0) end
+    for kind, on in pairs(filters) do
+      if type(on) == "boolean" then pcall(SetTrainerServiceTypeFilter, kind, on)
+      else pcall(SetTrainerServiceTypeFilter, kind, (on and on ~= 0) and 1 or 0) end
+    end
   end
   if #list > 0 then
     local db = DB()
@@ -359,6 +371,17 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3)
     scanned = ok and tonumber(count) or 0
     host = ClassTrainerFrame
     pcall(QR.UpdateTrainerPanel)
+    -- The list can also arrive without any event: look again a few times in the first second.
+    if event == "TRAINER_SHOW" and scanned == 0 and C_Timer and C_Timer.After then
+      for _, delay in ipairs({ 0.2, 0.5, 1 }) do
+        C_Timer.After(delay, function()
+          if scanned > 0 or not (ClassTrainerFrame and ClassTrainerFrame:IsShown()) then return end
+          local ok2, c = pcall(QR.ScanTrainer)
+          scanned = ok2 and tonumber(c) or 0
+          if scanned > 0 then pcall(QR.UpdateTrainerPanel) end
+        end)
+      end
+    end
   elseif event == "PLAYER_LOGIN" or event == "ADDON_LOADED" then
     pcall(TryHook)
   elseif panel and panel:IsShown() then
