@@ -4,7 +4,8 @@ Headway is a WoW Forever leveling companion addon (Lua 5.1, Interface 16001). It
 your quest log and Questie's data, and adds travel, gear, talent, training, dungeon and Legacy advice.
 Three people work on it, each often with a Claude agent: Sam (owner, merges and ships releases),
 Remedyxz (Wayfaring's author; Wayfaring is merged into Headway) and GearScout's author (the GearScout
-integration, `GearScout.lua`). Read this whole file before changing anything.
+integration, `GearScout.lua`). Read this whole file before changing anything, and `docs/GOALS.md`: what Headway is for, what's core and
+what's a nice-to-have. When a nice-to-have competes with the core, the core wins.
 
 ## The one hard rule: never anything that could get an account banned
 
