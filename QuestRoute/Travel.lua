@@ -17,9 +17,26 @@ QR.travel = {
   hearthCooldown = 3600, -- seconds; replaced by the real cooldown once it's seen
 }
 
+-- Flight paths are saved by name ("Crossroads, The Barrens" = { cont, x, y, ... }). Some saved
+-- files have entries in another shape, such as [18] = { name = ..., mapID = ... }: those can't be
+-- read and crashed the sort in KnownTaxi, so they're dropped once a session. A dropped path is
+-- learned again the next time a flight map is open.
+local taxiChecked
+local function CleanTaxi(taxi)
+  for k, v in pairs(taxi) do
+    if type(k) ~= "string" or type(v) ~= "table" or type(v.x) ~= "number" or type(v.y) ~= "number" then
+      taxi[k] = nil
+    end
+  end
+end
+
 local function CharDB()
   QuestRouteCharDB = QuestRouteCharDB or {}
-  QuestRouteCharDB.taxi = QuestRouteCharDB.taxi or {}
+  if type(QuestRouteCharDB.taxi) ~= "table" then QuestRouteCharDB.taxi = {} end
+  if taxiChecked ~= QuestRouteCharDB.taxi then
+    taxiChecked = QuestRouteCharDB.taxi
+    CleanTaxi(taxiChecked)
+  end
   QuestRouteCharDB.deaths = QuestRouteCharDB.deaths or {}
   return QuestRouteCharDB
 end
@@ -77,7 +94,7 @@ function QR.HearthLocation()
   -- Fallback: a known flight path named after the same town ("Crossroads, The Barrens").
   local want = Normalize(bind)
   for name, pos in pairs(db.taxi) do
-    local town = Normalize(name:match("^([^,]+)") or name)
+    local town = type(name) == "string" and Normalize(name:match("^([^,]+)") or name)
     if town == want then
       local guess = { cont = pos.cont, x = pos.x, y = pos.y, uiMap = pos.uiMap, zx = pos.zx, zy = pos.zy }
       guess.name, guess.approx = bind, true
@@ -184,8 +201,8 @@ function QR.KnownTaxi()
   local c = QR.knownTaxiCache
   if c and c.src == src and c.n == n then return c.list end
   local list = {}
-  for name, pos in pairs(CharDB().taxi) do
-    list[#list + 1] = { name = name, cont = pos.cont, x = pos.x, y = pos.y, uiMap = pos.uiMap, zx = pos.zx, zy = pos.zy, exact = pos.exact }
+  for name, pos in pairs(src) do
+    list[#list + 1] = { name = tostring(name), cont = pos.cont, x = pos.x, y = pos.y, uiMap = pos.uiMap, zx = pos.zx, zy = pos.zy, exact = pos.exact }
   end
   table.sort(list, function(a, b) return a.name < b.name end)
   QR.knownTaxiCache = { src = src, n = n, list = list }
