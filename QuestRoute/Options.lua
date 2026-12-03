@@ -13,6 +13,7 @@ QR.defaults = {
   showMapRoute = true,     -- draw the route on the world map
   showMinimapTrail = false, -- dotted trail on the minimap toward the next stops (off unless you turn it on)
   autoAdvance = true,      -- move the pin to the next stop when you reach the pinned one
+  autoPin = true,          -- pin the route's first stop whenever it changes
   partySync = true,        -- share quest progress with party members who also run Headway
   showPickups = true,      -- add nearby quests you can pick up to the route
   useGearScout = true,     -- use GearScout's item scores when it's installed
@@ -256,6 +257,8 @@ local function Build()
     "Numbered stops joined in order: walking legs solid, flights dashed, H where your hearth lands."); y = y - 26
   Check(frame, "showMinimapTrail", "Dotted trail on the minimap", L, y,
     "Breadcrumbs toward your next stops."); y = y - 26
+  Check(frame, "autoPin", "Pin the next stop automatically", L, y,
+    "Your first stop is pinned (TomTom or the game's map pin) and moves along as you go. A pin you set yourself is left alone."); y = y - 26
   Check(frame, "autoAdvance", "Move my pin to the next stop on arrival", L, y); y = y - 26
   local leftBottom = y
 
