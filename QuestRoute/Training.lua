@@ -152,6 +152,41 @@ function QR.ScanTrainer()
   end
 end
 
+-- /hw trainer: what the game reports at the trainer you have open, and what Headway makes of it,
+-- for reporting a wrong "nothing to train".
+function QR.TrainerDump()
+  local out = {}
+  local function add(s) out[#out + 1] = s end
+  local function call(f, ...) if not f then return "n/a" end local r = { pcall(f, ...) } if not r[1] then return "error" end return tostring(r[2]) .. (r[3] ~= nil and ("/" .. tostring(r[3])) or "") end
+  add("Headway trainer report, level " .. tostring(UnitLevel and UnitLevel("player")) .. ", build " .. tostring(GetBuildInfo and select(4, GetBuildInfo())))
+  add("trainer frame shown: " .. tostring(ClassTrainerFrame and ClassTrainerFrame:IsShown()) .. ", tradeskill: " .. call(IsTradeskillTrainer))
+  add("services: " .. call(GetNumTrainerServices) .. "  filters available/unavailable/used: " .. call(GetTrainerServiceTypeFilter, "available") ..
+    " " .. call(GetTrainerServiceTypeFilter, "unavailable") .. " " .. call(GetTrainerServiceTypeFilter, "used"))
+  local n = GetNumTrainerServices and select(2, pcall(GetNumTrainerServices)) or 0
+  for i = 1, math.min(tonumber(n) or 0, 60) do
+    local ok, name, sub, category = pcall(GetTrainerServiceInfo, i)
+    add(string.format("  %d. %s | %s | %s | req %s | cost %s", i, tostring(ok and name), tostring(ok and sub), tostring(ok and category),
+      call(GetTrainerServiceLevelReq, i), call(GetTrainerServiceCost, i)))
+  end
+  QR.ClearKnownSpells()
+  local known = KnownRanks()
+  local db = DB()
+  local t = db.trainer
+  add("saved trainer list: " .. (t and (#t.list .. " entries, recorded at level " .. tostring(t.level)) or "none"))
+  for _, e in ipairs(t and t.list or {}) do
+    add(string.format("  %s rank %d req %d cost %d  known rank %s", e.name, e.rank, e.req, e.cost, tostring(known[e.name])))
+  end
+  local adv = QR.TrainingAdvice()
+  add("advice: train " .. #adv.train .. ", skip " .. #adv.skip .. ", casts recorded " .. tostring(db.casts and db.casts.total))
+  add("spellbook API: " .. ((C_SpellBook and C_SpellBook.GetNumSpellBookSkillLines) and "C_SpellBook" or "classic") ..
+    ", FutureSpell enum " .. tostring(Enum and Enum.SpellBookItemType and Enum.SpellBookItemType.FutureSpell))
+  local names = {}
+  for k, v in pairs(known) do names[#names + 1] = k .. " " .. v end
+  table.sort(names)
+  add("known: " .. table.concat(names, ", "))
+  return table.concat(out, "\n")
+end
+
 ------------------------------------------------------------------------------------------
 -- Advice
 ------------------------------------------------------------------------------------------

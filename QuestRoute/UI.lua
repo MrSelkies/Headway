@@ -1203,6 +1203,8 @@ SlashCmdList.QUESTROUTE = function(msg)
     if QR.TalentsCommand then QR.TalentsCommand(msg:match("^talents%s+(%S+)")) end
   elseif msg == "legacy" then
     if QR.LegacyDump then QR.ShowCopy(QR.LegacyDump()) end
+  elseif msg == "trainer" then
+    if QR.TrainerDump then QR.ShowCopy(QR.TrainerDump()) end
   elseif msg == "profile startup" then
     QuestRouteDB.profileStartup = true
     Say("type /reload: the first 20 seconds after it will be profiled.")
