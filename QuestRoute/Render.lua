@@ -415,7 +415,8 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   local done = QR.session and QR.session.stopsDone or 0
   local run = r.dungeonRun
   local xrun = r.exploreRun
-  local stopsText = (nStops == 0 and "nothing routable" or (nStops .. (nStops == 1 and " stop" or " stops") .. (done > 0 and " to go" or "")))
+  -- just the count: the header is short on room next to the style buttons
+  local stopsText = (nStops == 0 and "nothing routable" or (nStops .. (nStops == 1 and " stop" or " stops")))
   if xrun then
     CardOpen(rows, "route", "Explore: " .. (xrun.zone or "done"), C(GOLD, "EXPLORE: " .. (xrun.zone or "ALL DONE"):upper()),
       xrun.zone and (xrun.left .. " of " .. xrun.total .. " subzones left") or "nothing left to explore")
@@ -460,7 +461,7 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
       end
     end
   else
-    CardOpen(rows, "route", "Quest route", C(GOLD, "QUEST ROUTE"), (done > 0 and (done .. " done  -  ") or "") .. stopsText)
+    CardOpen(rows, "route", "Quest route", C(GOLD, "QUEST ROUTE"), stopsText)
     -- Quick style buttons in the header while questing (the session picker has the rest).
     local style = (QR.Opt and QR.Opt("routeStyle")) or "efficient"
     if style == "efficient" or style == "chill" or style == "group" or style == "legacy" then
