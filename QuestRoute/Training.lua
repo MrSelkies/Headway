@@ -150,6 +150,7 @@ function QR.ScanTrainer()
     local db = DB()
     db.trainer = { list = list, level = UnitLevel and UnitLevel("player") or 0 }
   end
+  return #list
 end
 
 -- /hw trainer: what the game reports at the trainer you have open, and what Headway makes of it,
@@ -163,11 +164,24 @@ function QR.TrainerDump()
   add("services: " .. call(GetNumTrainerServices) .. "  filters available/unavailable/used: " .. call(GetTrainerServiceTypeFilter, "available") ..
     " " .. call(GetTrainerServiceTypeFilter, "unavailable") .. " " .. call(GetTrainerServiceTypeFilter, "used"))
   local n = GetNumTrainerServices and select(2, pcall(GetNumTrainerServices)) or 0
-  for i = 1, math.min(tonumber(n) or 0, 60) do
-    local ok, name, sub, category = pcall(GetTrainerServiceInfo, i)
-    add(string.format("  %d. %s | %s | %s | req %s | cost %s", i, tostring(ok and name), tostring(ok and sub), tostring(ok and category),
-      call(GetTrainerServiceLevelReq, i), call(GetTrainerServiceCost, i)))
+  local function all(f, ...)
+    if not f then return "n/a" end
+    local r = { pcall(f, ...) }
+    if not r[1] then return "error" end
+    local t = {}
+    for k = 2, math.max(2, table.maxn(r)) do t[#t + 1] = tostring(r[k]) end
+    return table.concat(t, " | ")
   end
+  for i = 1, math.min(tonumber(n) or 0, 60) do
+    add(string.format("  %d. info: %s", i, all(GetTrainerServiceInfo, i)))
+    add("     req " .. call(GetTrainerServiceLevelReq, i) .. ", cost " .. call(GetTrainerServiceCost, i) ..
+      ", link " .. all(GetTrainerServiceItemLink, i) .. ", ability req " .. all(GetTrainerServiceAbilityReq, i, 1) ..
+      ", skill req " .. all(GetTrainerServiceSkillReq, i))
+    add("     description " .. tostring(GetTrainerServiceDescription and select(2, pcall(GetTrainerServiceDescription, i)) or "n/a"):sub(1, 60))
+  end
+  add("C_Trainer: " .. tostring(C_Trainer ~= nil) .. ", C_TrainerInfo: " .. tostring(C_TrainerInfo ~= nil) ..
+    ", GetSpellSubtext: " .. tostring(GetSpellSubtext ~= nil) .. ", IsPlayerSpell: " .. tostring(IsPlayerSpell ~= nil))
+  pcall(QR.ScanTrainer) -- read it now, as the panel would
   QR.ClearKnownSpells()
   local known = KnownRanks()
   local db = DB()
@@ -320,6 +334,7 @@ local function TryHook()
   end
 end
 
+local scanned, scannedAt = 0, -10 -- entries read on this trainer visit, and when
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_LOGIN", "ADDON_LOADED", "TRAINER_SHOW", "TRAINER_UPDATE", "UNIT_SPELLCAST_SUCCEEDED",
   "LEARNED_SPELL_IN_TAB", "SPELLS_CHANGED" }) do
@@ -332,9 +347,16 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3)
   end
   if event == "UNIT_SPELLCAST_SUCCEEDED" then
     if a1 == "player" then pcall(QR.NoteCast, a3) end
-  elseif event == "TRAINER_SHOW" then
-    pcall(TryHook)
-    pcall(QR.ScanTrainer)
+  elseif event == "TRAINER_SHOW" or (event == "TRAINER_UPDATE" and scanned == 0) then
+    -- Some trainers fill in their list a moment after the window opens (TRAINER_SHOW comes with
+    -- an empty list), so an update reads it again until it's been read once this visit. Only
+    -- until then: reading flips the trainer's filters, which fires TRAINER_UPDATE again.
+    local now = GetTime and GetTime() or 0
+    if event == "TRAINER_UPDATE" and now - scannedAt < 0.5 then return end
+    if event == "TRAINER_SHOW" then pcall(TryHook) end
+    scannedAt = now
+    local ok, count = pcall(QR.ScanTrainer)
+    scanned = ok and tonumber(count) or 0
     host = ClassTrainerFrame
     pcall(QR.UpdateTrainerPanel)
   elseif event == "PLAYER_LOGIN" or event == "ADDON_LOADED" then
