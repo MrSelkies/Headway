@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.4.5
+- **Your next stop is pinned automatically.** Each new stop gets a pin (TomTom if you have it, otherwise the game's map pin) that moves along as you go. A pin you set yourself is left alone, and a stop you unpin stays unpinned. Turn it off in Options, under Map.
+- **Training on WoW Forever:** the trainer panel no longer says "Nothing new to train" when there are spells to learn. It now reads Forever's trainer list, which arrives a moment after the window opens, and new ranks of spells you know show up too. Visiting a trainer no longer changes its filters.
+- **Fixed a crash** (`Travel.lua:190`) when saved flight paths included an entry Headway couldn't read. That entry is dropped and learned again at the next flight map.
+- **Quest route card:** the header shows just the stop count.
+- **`/hw trainer`** shows what the trainer reports, for reporting a wrong training list.
+
 ## 3.4.4
 - **Cleaner main window.**
   - **Session button:** the title bar's style dropdown and ★ are now one button that names your session ("Questing: Standard", "Dungeon: Wailing Caverns", "Explore") and opens the session picker. The time dropdown is gone; short timed sessions are in the picker, and `/hw budget` still works.
