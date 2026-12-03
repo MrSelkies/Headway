@@ -192,6 +192,12 @@ function QR.CheckAutoPin(result)
   if key == QR.autoPinKey then return true end -- pinned already, or you unpinned it
   QR.autoPinKey = key
   QR.SetWaypoint(StopPin(s), true, true)
+  -- Once per account, the first time it happens: say what's going on and how to turn it off.
+  QuestRouteDB = QuestRouteDB or {}
+  if QR.activePin and not QuestRouteDB.autoPinNoted and QR.ShowToast then
+    QuestRouteDB.autoPinNoted = true
+    pcall(QR.ShowToast, "Your next stop is pinned", "Headway pins each new stop as you go. Turn this off in Options, under Map.", "pin", QR.Theme.gold)
+  end
   return true
 end
 

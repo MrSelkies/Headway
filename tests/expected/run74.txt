@@ -1,5 +1,5 @@
 first stop: Crossroads
-auto-pinned: 1413 0.52,0.30, ours true, chat lines 0
+auto-pinned: 1413 0.52,0.30, ours true, chat lines 0, note shown true
 same stop again: still 1413 0.52,0.30
 after unpin: none
 centre shifted: none (still unpinned)
@@ -7,3 +7,4 @@ route moved on: 1413 0.62,0.20 (Far Watch)
 your pin on stop 3: 1413 0.63,0.37, ours nil
 your own map waypoint: 1413 0.50,0.50
 option off: none
+notes shown in all: 1

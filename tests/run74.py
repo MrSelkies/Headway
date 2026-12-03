@@ -10,6 +10,10 @@ rt.execute("""
   local p = print
   print = function(...) said = said + 1 end
   local function pinText() return LAST_PIN and string.format('%d %.2f,%.2f', LAST_PIN.uiMapID, LAST_PIN.x, LAST_PIN.y) or 'none' end
+  QuestRouteDB.autoPinNoted = nil
+  local toasts = 0
+  local st = QR.ShowToast
+  QR.ShowToast = function(...) toasts = toasts + 1 end
   local r0 = QR.Compute()
   -- stops out in the Barrens (the test world's stops are in Orgrimmar, which refuses pins)
   local function stop(label, x, y, id) return { label = label, uiMap = 1413, zx = x, zy = y, items = { { q = { id = id } } } } end
@@ -17,7 +21,7 @@ rt.execute("""
   local r = { st = r0.st, route = { stops = stops } }
   tl('first stop: ' .. tostring(stops[1].label))
   QR.CheckAutoAdvance(r)
-  tl('auto-pinned: ' .. pinText() .. ', ours ' .. tostring(QR.activePin and QR.activePin.auto) .. ', chat lines ' .. said)
+  tl('auto-pinned: ' .. pinText() .. ', ours ' .. tostring(QR.activePin and QR.activePin.auto) .. ', chat lines ' .. said .. ', note shown ' .. tostring(QuestRouteDB.autoPinNoted))
   QR.CheckAutoAdvance(r)
   tl('same stop again: still ' .. pinText())
   -- you unpin it: it stays unpinned while it's still the first stop
@@ -51,6 +55,8 @@ rt.execute("""
   QR.CheckAutoAdvance(r)
   tl('option off: ' .. pinText())
   QR.SetOpt('autoPin', true)
+  tl('notes shown in all: ' .. toasts)
+  QR.ShowToast = st
   print = p
   end)
   if not ok then TL[#TL+1] = 'ERROR: ' .. tostring(e) end
