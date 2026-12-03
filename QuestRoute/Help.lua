@@ -196,14 +196,14 @@ end
 ------------------------------------------------------------------------------------------
 
 QR.whatsNew = {
-  version = 5,
+  version = 6,
   title = "What's new in Headway 3.4",
   lines = {
+    { "Pins that follow you", "Your next stop is pinned automatically and the pin moves along as you go. Turn it off in Options, under Map." },
     { "A cleaner window", "One session button in the title bar, and quick Standard, Chill and Legacy buttons on your route. Less text above the route." },
     { "Map lines everywhere", "Your route draws properly on the default world map, not just with OpenMap." },
+    { "Training fixed", "The trainer panel lists what's worth training on WoW Forever's trainers." },
     { "Smoother", "Headway works out your route a little at a time, so the game no longer hitches on refreshes or at login." },
-    { "Real flight paths", "Flight times follow the actual flight network. Headway only suggests a flight when the flight paths you know connect." },
-    { "Explore spots", "Undiscovered subzones are routed to the exact spot that reveals them." },
   },
 }
 
