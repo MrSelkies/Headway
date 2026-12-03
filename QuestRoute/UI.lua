@@ -60,14 +60,15 @@ function QR.ClearWaypoint(silent)
 end
 
 local SetWaypointRaw
-function QR.SetWaypoint(pin)
+-- quiet: no chat line (pins Headway sets by itself). auto: Headway set it, so it may move it.
+function QR.SetWaypoint(pin, quiet, auto)
   if not (pin and pin.uiMap and pin.zx) then return end
   if QR.activePin then QR.ClearWaypoint(true) end
-  local via = SetWaypointRaw(pin)
+  local via = SetWaypointRaw(pin, quiet)
   if via then
     local cont, wx, wy = QR.ToWorld(pin.uiMap, pin.zx / 100, pin.zy / 100)
     QR.activePin = { key = PinKey(pin), via = via, world = wx and { cont = cont, x = wx, y = wy } or nil,
-      ids = pin.ids, kind = pin.kind, label = pin.label, taxiAt = pin.taxiAt }
+      ids = pin.ids, kind = pin.kind, label = pin.label, taxiAt = pin.taxiAt, auto = auto }
   end
   if QR.UpdatePinButtons then QR.UpdatePinButtons() end
 end
@@ -80,7 +81,8 @@ function QR.TogglePin(pin, button)
   end
 end
 
-SetWaypointRaw = function(pin)
+SetWaypointRaw = function(pin, quiet)
+  local Say = quiet and function() end or Say
   local x, y = pin.zx / 100, pin.zy / 100
   local where = string.format("%s %.0f, %.0f", QR.MapName(pin.uiMap) or "?", pin.zx, pin.zy)
 
@@ -147,7 +149,60 @@ local function StopStillThere(a, stops)
   return false
 end
 
+-- Which stop this is, steady while its centre shifts a little as objectives get done.
+local function StopKey(s)
+  local ids = {}
+  for _, it in ipairs(s.items or {}) do if it.q and it.q.id then ids[#ids + 1] = it.q.id end end
+  table.sort(ids)
+  if #ids > 0 then return (s.kind or "") .. ":" .. table.concat(ids, ",") end
+  return (s.kind or "") .. "@" .. s.uiMap .. ":" .. math.floor(s.zx + 0.5) .. ":" .. math.floor(s.zy + 0.5)
+end
+
+local function StopPin(s)
+  local ids = {}
+  for _, it in ipairs(s.items or {}) do if it.q and it.q.id then ids[it.q.id] = true end end
+  return { uiMap = s.uiMap, zx = s.zx, zy = s.zy, label = s.label or QR.MapName(s.uiMap), ids = ids, kind = s.kind }
+end
+
+-- Auto-pin: whenever the route's first stop changes, pin it (quietly). A pin you set yourself, or
+-- your own map waypoint, is left alone; once you've unpinned a stop it stays unpinned until the
+-- route moves on. Returns true when it handled the pin.
+function QR.CheckAutoPin(result)
+  if not QR.Opt("autoPin") then return false end
+  local a = QR.activePin
+  if a and not a.auto then return false end -- yours: auto-advance moves it when you get there
+  if a and a.via == "map" and C_Map and C_Map.HasUserWaypoint then
+    local ok, has = pcall(C_Map.HasUserWaypoint)
+    if ok and not has then QR.activePin, a = nil, nil end -- removed on the map
+  end
+  if not a and C_Map and C_Map.HasUserWaypoint then
+    local ok, has = pcall(C_Map.HasUserWaypoint)
+    if ok and has then return true end -- a map waypoint of your own
+  end
+  local s
+  for _, st in ipairs(result.route and result.route.stops or {}) do
+    if st.uiMap and st.zx then s = st break end
+  end
+  if not s then
+    if a then QR.ClearWaypoint(true) end
+    QR.autoPinKey = nil
+    return true
+  end
+  local key = StopKey(s)
+  if key == QR.autoPinKey then return true end -- pinned already, or you unpinned it
+  QR.autoPinKey = key
+  QR.SetWaypoint(StopPin(s), true, true)
+  -- Once per account, the first time it happens: say what's going on and how to turn it off.
+  QuestRouteDB = QuestRouteDB or {}
+  if QR.activePin and not QuestRouteDB.autoPinNoted and QR.ShowToast then
+    QuestRouteDB.autoPinNoted = true
+    pcall(QR.ShowToast, "Your next stop is pinned", "Headway pins each new stop as you go. Turn this off in Options, under Map.", "pin", QR.Theme.gold)
+  end
+  return true
+end
+
 function QR.CheckAutoAdvance(result)
+  if QR.CheckAutoPin(result) then return end
   if not QR.Opt("autoAdvance") then return end
   local a = QR.activePin
   if not (a and a.world and (a.ids or a.kind)) then return end
@@ -157,9 +212,9 @@ function QR.CheckAutoAdvance(result)
   if StopStillThere(a, result.route.stops) then return end
   for _, s in ipairs(result.route.stops) do
     if s.zx and s.uiMap and (QR.Dist(p, s) or 0) > 60 then
-      local ids = {}
-      for _, it in ipairs(s.items or {}) do if it.q and it.q.id then ids[it.q.id] = true end end
-      QR.SetWaypoint({ uiMap = s.uiMap, zx = s.zx, zy = s.zy, label = s.label or QR.MapName(s.uiMap), ids = ids, kind = s.kind })
+      -- with auto-pin on, from here on it's Headway's pin again
+      QR.SetWaypoint(StopPin(s), nil, QR.Opt("autoPin") or nil)
+      if QR.Opt("autoPin") then QR.autoPinKey = StopKey(s) end
       return
     end
   end
