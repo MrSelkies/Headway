@@ -1,0 +1,3 @@
+known: Crossroads, The Barrens
+saved after: Crossroads, The Barrens
+hearth guess: Crossroads approx true
