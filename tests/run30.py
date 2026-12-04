@@ -46,7 +46,7 @@ rt.execute("""
   tl('level 24 toast: ' .. tostring(toast))
   QR.last = QR.Compute()
   for _, s in ipairs(QR.last.route.stops) do if s.kind == 'trainer' then tl('trainer stop: ' .. s.why) end end
-  for _, l in ipairs(QR.CheckInLines(QR.last)) do if l:find('Training') then tl('check-in: ' .. QR.StripColors(l)) end end
+  for _, l in ipairs(QR.CheckInLines(QR.last)) do if l:find('Also') then tl('check-in: ' .. QR.StripColors(l)) end end
   end)
   if not ok then TL[#TL+1] = 'ERROR: ' .. tostring(e) end
 """)

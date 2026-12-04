@@ -90,7 +90,7 @@ rt.execute("""
   -- check-in line, level toast, minimap tooltip
   QR.Compute()
   local lines = QR.CheckInLines(QR.last)
-  for _, l in ipairs(lines) do if l:find('Talents') then tl('check-in: ' .. QR.StripColors(l)) end end
+  for _, l in ipairs(lines) do tl('check-in: ' .. QR.StripColors(l)) end
   local toast
   local st = QR.ShowToast
   QR.ShowToast = function(t, s) toast = t .. ' | ' .. QR.StripColors(s):gsub('\\n', ' / ') end

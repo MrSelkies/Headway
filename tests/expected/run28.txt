@@ -2,7 +2,6 @@ log quests: 24
 tiers: optional / Aquatic Form: faster swimming ; core / Cat Form and Prowl
 cat quest on route at stop nil; aquatic on route: nil
 classQuests: core 1, optional 1
-check-in: Class  Cat Form and Prowl on the route; 1 optional left off (Class quests card)
 row: CLASS QUESTS
 row:    Mura Runetotem  Cat Form and Prowl  - moved up the route
 row:    Chen's Empty Keg  Aquatic Form: faster swimming  - optional, left off; click to add
