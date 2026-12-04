@@ -681,7 +681,9 @@ function QR.ShowZoneChooser(result)
   for _, e in ipairs(list) do
     n = n + 1
     local tags = (e.best and "  |cff7fd97fRecommended|r" or "") .. (e.current and "  |cffffd100Your zone now|r" or "")
-    local range = e.min and ("|cff9a9484  " .. e.min .. "-" .. e.max .. "|r") or ""
+    local hex = (QR.colorHex and QR.colorHex[e.rangeColor or "yellow"]) or "9a9484"
+    if e.rangeColor == "yellow" then hex = "ffd100" end -- the game's own yellow reads better than pure yellow here
+    local range = e.min and ("|cff" .. hex .. "  " .. e.min .. "-" .. e.max .. "|r") or ""
     local target = e.uiMap
     place(n, "zone", e.name .. range .. tags, (e.why ~= "" and (e.why:gsub("^%l", string.upper) .. ".") or ""),
       RatingColor(e.ratingLevel) .. e.rating .. "|r", e.best and T.gold or T.cardBorder, function() QR.SetPlanZone(target) end)

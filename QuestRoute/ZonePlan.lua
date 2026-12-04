@@ -415,9 +415,12 @@ function QR.PlanZoneOptions(result)
     local n = e.worth
     e.rating = n >= 10 and "Great" or n >= 5 and "Good" or n >= 1 and "Thin" or "Little left"
     e.ratingLevel = n >= 10 and "high" or n >= 5 and "medium" or "low"
-    if e.max and L >= e.max then e.fit = "you've outleveled it"
-    elseif e.max and L >= e.max - 2 then e.fit = "near the top of its range"
-    elseif e.min and L < e.min - 1 then e.fit = "a bit high for you" end
+    -- the range's colour, like quest difficulty: gray outleveled, green near the top, red a bit
+    -- high, yellow right for you (the words say the same, so it never depends on colour alone)
+    e.rangeColor = "yellow"
+    if e.max and L >= e.max then e.fit, e.rangeColor = "you've outleveled it", "gray"
+    elseif e.max and L >= e.max - 2 then e.fit, e.rangeColor = "near the top of its range", "green"
+    elseif e.min and L < e.min - 1 then e.fit, e.rangeColor = "a bit high for you", "red" end
   end
   -- Best: where the zone advice says to move on to, when it's time; otherwise the zone with the most.
   local best
