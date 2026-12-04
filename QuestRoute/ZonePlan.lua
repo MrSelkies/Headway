@@ -506,6 +506,7 @@ function QR.PlanZoneOptions(result)
     if e.green > e.waiting and e.green > 0 then why[#why + 1] = "mostly green now" end
     if e.fit then why[#why + 1] = e.fit end
     e.why = table.concat(why, ", ")
+    e.whyList = why
     e.best = e == best
   end
   table.sort(list, function(a, b)

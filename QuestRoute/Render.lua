@@ -492,8 +492,8 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
           (plan.away and C(GREY, "  - your route continues there") or ""),
         onClick = function() if QR.ShowZoneChooser then QR.ShowZoneChooser() end end,
         tip = { "Where you're leveling",
-          "The route is about " .. plan.name .. ", wherever you're standing. A trip to town doesn't change it.",
-          "Headway asks before switching zones.", "Click to choose another zone, or to see your best route." } }
+          "Your route stays in " .. plan.name .. " wherever you are.",
+          "", { "Click to see every zone and choose." } } }
       -- The question about switching: where you've been questing (plan.suggest), or else the
       -- zone chooser's best pick when it's clearly ahead of your zone (the same ranking as the
       -- chooser: one answer everywhere). Click switches, right-click stays.
@@ -506,7 +506,7 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
             local keptIt = kept and kept.zone == best.uiMap and kept.at and ((time and time()) or 0) - kept.at < QR.planRules.keepFor
             if e.current and best.score >= by * math.max(e.score, 0.1) and not keptIt then
               plan.suggest = { uiMap = best.uiMap, name = best.name, text = best.name .. " is your best pick now",
-                why = best.why }
+                whyList = best.whyList }
             end
           end
         end
@@ -517,10 +517,13 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
           text = C(GOLD, sg.text) .. C(GREY, "  - click to switch, right-click to stay in " .. keepName),
           onClick = function() QR.SetPlanZone(sg.uiMap) end,
           onRightClick = function() QR.KeepPlan(sg.uiMap) end,
-          tip = { "Switch to " .. sg.name .. "?", sg.why and sg.why ~= "" and (sg.why:gsub("^%l", string.upper) .. ".") or nil,
-            "Click: plan your route in " .. sg.name .. ".",
-            "Right-click: stay in " .. keepName .. " (asks again later if it still fits).",
-            "Click \"Questing in " .. keepName .. "\" above to see every zone." } }
+          tip = (function()
+            local t = { "Switch to " .. sg.name .. "?" }
+            for _, w in ipairs(sg.whyList or {}) do t[#t + 1] = (w:gsub("^%l", string.upper)) end
+            t[#t + 1] = ""
+            t[#t + 1] = { "Click to switch. Right-click to stay in " .. keepName .. "." }
+            return t
+          end)() }
       end
     end
     if QR.LegacyLeveling and QR.LegacyLeveling() then

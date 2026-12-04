@@ -270,8 +270,13 @@ local function NewRow(parent)
     self.hl:Show()
     if self.tip and not self.quest then
       GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
+      -- Lines: the first is the title; "" is a gap; { text, dim = true } is a quieter line (how to
+      -- use it), kept apart from the facts so a tooltip reads at a glance.
       for k, line in ipairs(self.tip) do
-        if k == 1 then GameTooltip:AddLine(line) else GameTooltip:AddLine(line, 0.8, 0.8, 0.8, true) end
+        if k == 1 then GameTooltip:AddLine(line)
+        elseif line == "" then GameTooltip:AddLine(" ")
+        elseif type(line) == "table" then GameTooltip:AddLine(line[1], 0.6, 0.6, 0.6, true)
+        else GameTooltip:AddLine(line, 0.9, 0.9, 0.9, true) end
       end
       GameTooltip:Show()
     end
