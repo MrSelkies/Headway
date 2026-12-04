@@ -9,6 +9,11 @@
   - It follows a **leveling path** from your starting zone, with alternatives, for every race: Horde, Alliance and Skyborne, all the way to Mount Hyjal. A zone you've already passed on your path counts for less.
   - When another zone becomes the better pick, a line on your route says so. Click it to switch, right-click to stay.
   - This replaces the Zones card.
+- **One thing at a time.** The top of your route is **Now**: the one person to talk to (everything you do with them: turn in, pick up, train) or the one objective to finish, with **Then** below it and the rest of the place folded away.
+  - The pin lands on that NPC's exact spot, or the nearest spot where the mobs are, and moves on by itself as you finish each step.
+  - Do things in any order: Now is the best next move from where you are, doesn't jump about while you walk, and any step can be clicked to make it Now.
+  - Stops right next to each other (a trainer beside your turn-ins) are one place, named after its subzone.
+  - A quest with no known location says "No location yet" instead of a guessed pin. When you talk to an NPC Questie has in the wrong spot, Headway remembers where they really are.
 - **Your route, your way.** Right-click a quest to **skip it for now** (until you log out) or **hide it** from your route, along with what depends on it. The bar at the bottom of the window shows your changes, with undo and a reset (`/hw changes`).
 - **Patrols.** When the NPC you need walks a path, the quest says "Patrols" and the route aims at the nearest point of its path.
 - **Training on a budget.** Short of money at the trainer? Headway says what to train now (new spells first, then the spells you cast most) and how much more the rest needs.

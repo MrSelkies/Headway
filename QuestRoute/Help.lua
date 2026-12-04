@@ -11,13 +11,15 @@ local GOLD = "|cfff0c45a"
 
 QR.helpText = {
   { "The window", {
-    "Your plan is a list of stops. The gold one is next; numbers show the order.",
+    "The top of your route is Now: the one person to talk to or objective to finish, pinned on the map. Then says who's next.",
+    "Do things in any order: Now is always the best next move from where you are. Steps with no known spot say so.",
+    "Further stops are numbered in order; click one to open its details.",
     "\"Questing in ...\" is the zone you chose: your route stays there, and quests elsewhere wait under Other zones. Click it to see where to level, ranked for you.",
     "When another zone becomes a better pick, a line on your route says so. Click it to switch, right-click to stay.",
     "Cards (Route, Dungeons, Gear...) fold open and shut with a click on their header.",
   } },
   { "Clicks", {
-    "Click a stop to open or close its details. Right-click it: pin it, show it on the map, link its quests, or skip it.",
+    "Open \"The rest of ...\" and click any step to make it Now. Right-click a stop: pin it, show it on the map, link its quests, or skip it.",
     "Click a quest to open it in your quest log. Shift-click links it in chat.",
     "Right-click a quest to skip it for now (until you log out) or hide it from your route. The bar at the bottom shows your changes, with undo.",
     "Click the hearth line to use your Hearthstone, and a \"Use:\" line to use a quest item. Left-click only, and not in combat.",
@@ -170,7 +172,7 @@ function QR.StartTour()
   local main = _G.QuestRouteFrame
   if not (main and main:IsShown()) then if QR.ShowMain then QR.ShowMain() end main = _G.QuestRouteFrame end
   steps = {
-    { title = "Your plan", text = "The gold stop is next. Click any stop to open it; hover for times and XP.",
+    { title = "Your plan", text = "The top line is Now: the one thing to do next, pinned on your map. Do things in any order; Now keeps up.",
       target = function() return _G.QuestRouteFrame end },
     { title = "Where you level", text = "Your route stays in the zone you chose. Click \"Questing in ...\" on your route to see where to level, ranked for you.",
       target = function() return _G.QuestRouteFrame end },
@@ -205,6 +207,7 @@ QR.whatsNew = {
   lines = {
     { "Your zone, your route", "Pick where you level and the route stays there. Quests elsewhere wait under Other zones; turn-ins you pass still come along." },
     { "Where to level", "Click \"Questing in ...\" for zones ranked for you: Best pick, Good pick, Fair, Not now. It follows your leveling path, checked against current guides, for every race." },
+    { "One thing at a time", "The top of your route is Now: who to talk to or what to do next, pinned on the spot. Do things in any order; it keeps up." },
     { "Your route, your way", "Right-click a quest to skip it or hide it. The bar at the bottom shows your changes, with undo." },
     { "Small things that help", "Click the hearth line to hearth. \"Patrols\" for NPCs that walk a path. Training says what to buy first when you're short on money." },
   },
