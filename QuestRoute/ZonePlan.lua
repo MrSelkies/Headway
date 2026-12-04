@@ -10,6 +10,7 @@ local QR = ns.QR
 
 QR.planRules = {
   minQuests = 3,          -- a zone needs this many of your quests to become the plan on its own
+  ahead = 3,              -- the zone chooser looks this many levels ahead: quests that open as you level
   betterBy = 1.5,         -- the chooser's best pick beats your zone by this much: the route card says "your best pick now" (less: "a little better now")
   activityTurnins = 2,    -- turn-ins in another zone within activityWindow: you're questing there now
   activityWindow = 1800,  -- seconds
@@ -298,7 +299,8 @@ end
 
 local zoneQuests, zqBuilding -- [questieArea] = { { id, questLevel, requiredLevel, pre }, ... }
 local areasOf -- [zone map] = { questieArea, ... } (see AreasOf)
-function QR.SetZoneQuestIndex(map) zoneQuests, areasOf = map, nil end -- (for the tests)
+local zqCache = {}
+function QR.SetZoneQuestIndex(map) zoneQuests, areasOf, zqCache = map, nil, {} end -- (for the tests)
 function QR.BuildZoneQuestIndex(onDone)
   if zoneQuests or zqBuilding then return end
   local lib = rawget(_G, "LibQuestieDB")
@@ -377,7 +379,6 @@ end
 -- (not gray, not red, required level reached or nearly), and either open now or opened by
 -- quests in the same zone (or ones you've done or have). Returns good (yellow and up) and green.
 -- An estimate: Questie's data isn't perfect, and seasonal or hidden quests can slip in.
-local zqCache = {}
 function QR.ZoneQuestsForYou(uiMap, st)
   if not zoneQuests then return nil end
   local L = st.level or 1
@@ -387,15 +388,23 @@ function QR.ZoneQuestsForYou(uiMap, st)
   local inLog = {}
   for _, q in ipairs(st.quests or {}) do if q.id then inLog[q.id] = true end end
   local key = uiMap .. ":" .. L .. ":" .. nDone .. ":" .. #(st.quests or {})
-  if zqCache[key] then return zqCache[key].good, zqCache[key].green end
+  local c0 = zqCache[key]
+  if c0 then return c0.good, c0.green, c0.soon, c0.worth end
+  -- Now: open to you and not gray or red. Soon: opens within the next few levels (QR.planRules.ahead),
+  -- as you level in the zone (a zone for your level keeps growing; one you're outgrowing doesn't).
+  local H = (QR.planRules and QR.planRules.ahead) or 3
   local cand = {}
   for _, area in ipairs(AreasOf(uiMap)) do
     for _, e in ipairs(zoneQuests[area] or {}) do
       local id, ql, rl = e[1], e[2], e[3]
-      if not done[id] and rl <= L + 1 then
+      if not done[id] and rl <= L + H and (not QR.QuestForMe or QR.QuestForMe(id)) then
         local color = QR.Difficulty(ql, L)
-        if color ~= "gray" and color ~= "red" and (not QR.QuestForMe or QR.QuestForMe(id)) then
-          cand[id] = { color = color, pre = e[4], ex = e[5] }
+        if color ~= "gray" then
+          if rl <= L + 1 and color ~= "red" then
+            cand[id] = { color = color, ql = ql, pre = e[4], ex = e[5] }
+          elseif ql <= L + H + 2 then -- (yellow by the time you get there)
+            cand[id] = { color = "soon", ql = ql, pre = e[4], ex = e[5] }
+          end
         end
       end
     end
@@ -417,8 +426,17 @@ function QR.ZoneQuestsForYou(uiMap, st)
       if not keep then cand[id] = nil; changed = true end
     end
   end
+  -- What a quest is worth to you, in quests of your level: quest XP grows about 7% a level, a green
+  -- quest goes gray within a level or two (x0.6), and one that opens later needs leveling first (x0.8).
+  -- (Sam's Druid at 23: Stonetalon's 18-20 quests are worth about half of Ashenvale's 23-26 ones.)
+  local function weigh(c)
+    local w = 1 + 0.07 * (c.ql - L)
+    if w < 0.3 then w = 0.3 elseif w > 1.5 then w = 1.5 end
+    if c.color == "green" then w = w * 0.6 elseif c.color == "soon" then w = w * 0.8 end
+    return w
+  end
   -- "only one of these" sets (exclusiveTo) count once
-  local good, green = 0, 0
+  local good, green, soon, worth = 0, 0, 0, 0
   local taken = {}
   local ids = {}
   for id in pairs(cand) do ids[#ids + 1] = id end
@@ -428,11 +446,12 @@ function QR.ZoneQuestsForYou(uiMap, st)
     local dup = taken[id]
     if not dup then
       for _, x in pairs(c.ex or {}) do taken[math.abs(x)] = true end
-      if c.color == "green" then green = green + 1 else good = good + 1 end
+      if c.color == "green" then green = green + 1 elseif c.color == "soon" then soon = soon + 1 else good = good + 1 end
+      worth = worth + weigh(c)
     end
   end
-  zqCache[key] = { good = good, green = green }
-  return good, green
+  zqCache[key] = { good = good, green = green, soon = soon, worth = worth }
+  return good, green, soon, worth
 end
 
 -- The zone chooser's list: zones with your quests, and zones for your level with quests waiting.
@@ -481,14 +500,19 @@ function QR.PlanZoneOptions(result)
     QR.BuildZoneQuestIndex(function() if QR.zoneChooserShown and QR.zoneChooserShown() then QR.ShowZoneChooser() end end)
   end
   for _, e in ipairs(list) do
-    local good, green = QR.ZoneQuestsForYou(e.uiMap, st)
+    local good, green, soon, worth = QR.ZoneQuestsForYou(e.uiMap, st)
     -- a total below what's open right now means the data for that zone is incomplete: don't show it
-    if good and good + (green or 0) >= e.waiting then e.total, e.totalGreen = good, green end
+    if good and good + (green or 0) >= e.waiting then
+      e.total, e.totalGreen, e.soon, e.weighed = good, green, soon or 0, worth
+    end
   end
   for _, e in ipairs(list) do
     e.current = e.uiMap == p.uiMap
-    -- how much there is for you: everything the zone holds (green at half), or what's open now
-    e.worth = math.max(e.waiting + 0.5 * e.green, (e.total or 0) + 0.5 * (e.totalGreen or 0))
+    -- How much leveling the zone holds for you: its quests now and over the next few levels, each
+    -- weighed by its XP to you (ZoneQuestsForYou), or else what's open now (green at half).
+    -- Counting quests alone made a zone you're outgrowing look as good as one for your level.
+    e.worth = math.max(e.waiting + 0.5 * e.green,
+      e.weighed or ((e.total or 0) + 0.5 * (e.totalGreen or 0)))
     -- the zone's level range comes from the zone table, whether or not quests were counted there
     local zi = e.name and QR.levelZones and QR.levelZones[e.name]
     if zi then e.min, e.max = e.min or zi[1], e.max or zi[2] end
@@ -508,13 +532,17 @@ function QR.PlanZoneOptions(result)
     -- little more, not double: Sam's Stonetalon was the best pick on 5 quests in the log)
     e.score = (e.worth + 0.5 * e.log + 0.5 * e.pick) * e.fitFactor * (e.farAway and 0.8 or 1)
     -- the leveling path: next on your path counts for more, an alternative on it a little more
-    -- (next on your path x1.5, an alternative x1.1, a zone you've passed x0.7 in place of the
-    -- zone table's "near the top")
+    -- (next on your path x1.5, an alternative x1.1, a zone you've passed x0.5 in place of the
+    -- zone table's "near the top". The path is the leveling guides' judgment: where the quest hubs,
+    -- chains and mobs for your level are. Counting quests can't see that a zone you skipped starts
+    -- every chain with green steps; Sam's Druid at 23 had Stonetalon as close as Ashenvale on counts.)
     local onPath = e.name and path[e.name]
     if onPath then
       e.path = onPath.kind
       if onPath.kind == "behind" then
-        e.score = e.score / e.fitFactor * math.min(e.fitFactor, 0.7) -- never kinder than outleveled
+        local f = math.min(e.fitFactor, 0.5) -- never kinder than outleveled
+        e.score = e.score / e.fitFactor * f
+        e.fitFactor = f -- (so it's never a "Good pick")
         e.pathText = "behind you on your path"
       else
         e.score = e.score * (onPath.kind == "next" and 1.5 or 1.1)
@@ -544,6 +572,7 @@ function QR.PlanZoneOptions(result)
     if e.total then
       local all = e.total + (e.totalGreen or 0)
       why[#why + 1] = "~" .. all .. " in the zone for you" .. ((e.totalGreen or 0) > 0 and (" (" .. e.totalGreen .. " easy)") or "")
+      if (e.soon or 0) > 0 then why[#why + 1] = "~" .. e.soon .. " more as you level" end
     end
     if e.log > 0 then why[#why + 1] = e.log .. " of yours in your log" end
     if e.pick > 0 then why[#why + 1] = e.pick .. " to pick up on the way" end

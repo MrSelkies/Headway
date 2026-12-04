@@ -1,6 +1,7 @@
-Ashenvale: Best pick (score 20.2) - next on your path (Splintertree Post), 2 open now, ~13 in the zone for you (1 easy), 2 of yours in your log
-Stonetalon Mountains: Good pick (score 17.8) - behind you on your path, 1 open now, ~28 in the zone for you (11 easy), 5 of yours in your log, 1 to pick up on the way
-The Barrens: Good pick (score 16.0) - 4 open now, ~21 in the zone for you (8 easy), 6 of yours in your log, near the top of its range
-Hillsbrad Foothills: Good pick (score 12.3) - an alternative on your path, none open now, ~14 in the zone for you (1 easy), 1 of yours in your log, on another continent
-Thousand Needles: Not now (score 2.0) - none open now, ~5 in the zone for you, a bit high for you
-Silverpine Forest: Not now (score 1.7) - none open now, ~8 in the zone for you (4 easy), 2 of yours in your log, you've outleveled it, on another continent
+Ashenvale: Best pick (score 24.5) - next on your path (Splintertree Post), 2 open now, ~13 in the zone for you (1 easy), ~3 more as you level, 2 of yours in your log
+(best is 1.63x your zone)
+Stonetalon Mountains: Fair (score 15.0) - behind you on your path, 1 open now, ~28 in the zone for you (11 easy), ~2 more as you level, 5 of yours in your log, 1 to pick up on the way
+The Barrens: Good pick (score 17.2) - 4 open now, ~21 in the zone for you (8 easy), 6 of yours in your log, near the top of its range
+Hillsbrad Foothills: Good pick (score 17.2) - an alternative on your path, none open now, ~14 in the zone for you (1 easy), ~4 more as you level, 1 of yours in your log, on another continent
+Thousand Needles: Not now (score 4.4) - none open now, ~5 in the zone for you, ~5 more as you level, a bit high for you
+Silverpine Forest: Not now (score 1.2) - none open now, ~8 in the zone for you (4 easy), 2 of yours in your log, you've outleveled it, on another continent

@@ -22,11 +22,13 @@ rt.execute("""
     { 907, 19, 17 },                               -- green: counted apart
     { 908, 23, 20 },                               -- the other faction's: doesn't
     { 909, 30, 28 },                               -- red / too high: doesn't
-    { 910, 25, 25 },                               -- required level 25, you're 23: doesn't yet
+    { 910, 25, 25 },                               -- required level 25, you're 23: not yet, but soon
     { 911, 24, 22, { g = { 902 } } },              -- a chain of two in the zone: counts
   } })
   local good, green = QR.ZoneQuestsForYou(1440, { level = 23, quests = {} })
   tl('Ashenvale at 23: ' .. tostring(good) .. ' at your level, ' .. tostring(green) .. ' green (expect 4 and 1)')
+  local _, _, soon, worth = QR.ZoneQuestsForYou(1440, { level = 23, quests = {} })
+  tl(string.format('opening as you level: %s (expect 1: 910, not 909); weighed %.2f', tostring(soon), worth))
   -- with 904's prerequisite in your log, it counts too
   good, green = QR.ZoneQuestsForYou(1440, { level = 23, quests = { { id = 990 } } })
   tl('with 990 in your log: ' .. tostring(good) .. ' at your level')
