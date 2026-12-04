@@ -4,7 +4,7 @@ rt.execute("""
   local function tl(s) TL[#TL+1] = s end
   local ok, e = pcall(function()
   local QR = QuestRouteCore
-  local AREA = { [14] = 1411, [17] = 1413, [85] = 1420, [215] = 1412, [130] = 1421, [406] = 1442, [331] = 1440, [400] = 1441 }
+  local AREA = { [154] = 1420, [14] = 1411, [17] = 1413, [85] = 1420, [215] = 1412, [130] = 1421, [406] = 1442, [331] = 1440, [400] = 1441 }
   local NAME = { [1411] = 'Durotar', [1413] = 'The Barrens', [1420] = 'Tirisfal Glades', [1412] = 'Mulgore', [1421] = 'Silverpine Forest',
     [1442] = 'Stonetalon Mountains', [1440] = 'Ashenvale', [1441] = 'Thousand Needles' }
   local CONT = { [1411] = 1, [1413] = 1, [1412] = 1, [1442] = 1, [1440] = 1, [1441] = 1, [1420] = 0, [1421] = 0 }
@@ -54,6 +54,9 @@ rt.execute("""
   run(22, 1413, function() add(17, 15, 22); add(406, 12, 22); add(331, 14, 23) end)
   -- level 24 in the Barrens nearly dry
   run(24, 1413, function() add(17, 2, 22); add(406, 12, 24); add(331, 14, 25); add(400, 6, 26) end)
+  -- Sam's undead at 7 in Tirisfal: one quest filed under Tirisfal, twelve under Deathknell (a
+  -- subzone, same map). Counted by area, Headway said Tirisfal was done and to move on to Tirisfal.
+  run(7, 1420, function() add(85, 12, 6); add(154, 1, 7); add(17, 4, 12) end)
   QR.dbGet = og
   end)
   if not ok then TL[#TL+1] = 'ERROR: ' .. tostring(e) end
