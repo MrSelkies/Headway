@@ -604,7 +604,8 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     elseif z.upcoming then zs = zs .. " - next at " .. z.upcomingAt .. ": " .. z.upcoming.name end
     CardOpen(rows, "zones", "Zones", C(GOLD, "ZONES") .. "  " .. C(GREY, "when to change zones, and where"), zs,
       z.moveOn and "warn" or nil)
-    add(string.format("   %s%s (you're here): %d at your level%s", c.name, range, c.good,
+    local whereTag = (st.plan and st.plan.away) and "your zone" or "you're here"
+    add(string.format("   %s%s (%s): %d at your level%s", c.name, range, whereTag, c.good,
       c.green > 0 and (", " .. c.green .. " turning green") or ""))
     if z.advice and not z.moveOn then add("   " .. C(GREY, z.advice)) end -- (when it's time to move, the top of the window says so)
     if #z.next > 0 then

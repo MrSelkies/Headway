@@ -98,7 +98,7 @@ end
 local cached, cachedAt, cachedKey
 function QR.ZoneAdvice(st)
   local now = GetTime and GetTime() or 0
-  local key = st.level .. ":" .. #st.quests .. ":" .. ((st.player and st.player.mapID) or 0)
+  local key = st.level .. ":" .. #st.quests .. ":" .. ((st.plan and st.plan.uiMap) or (st.player and st.player.mapID) or 0)
   if cached and cachedKey == key and now - cachedAt < QR.zoneRules.cacheSeconds then return cached end
 
   local rules = QR.zoneRules
@@ -140,9 +140,9 @@ function QR.ZoneAdvice(st)
     end
   end
 
-  -- Which zone are you in?
+  -- Which zone are you in? With a plan (4.0), the zone you're leveling in, wherever you're standing.
   local current
-  local here = st.player and st.player.mapID
+  local here = (st.plan and st.plan.uiMap) or (st.player and st.player.mapID)
   for _, e in pairs(zones) do
     e.score = e.good + rules.greenWeight * e.green
     if here and e.uiMap == here then current = e end

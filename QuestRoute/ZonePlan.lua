@@ -25,7 +25,8 @@ function QR.PlanEnabled()
   return QuestRouteDB and QuestRouteDB.planEnabled == true or false
 end
 
--- The zone a map belongs to: sub-zone and building maps climb to their zone.
+-- The zone a map belongs to: sub-zone and building maps climb to their zone. Dungeons aren't
+-- places to level (a dungeon quest is about its dungeon, not a zone), so they give nil.
 local zoneOf = {}
 function QR.ZoneMapOf(uiMap)
   if not uiMap then return nil end
@@ -36,6 +37,7 @@ function QR.ZoneMapOf(uiMap)
       guard = guard + 1
       local ok, info = pcall(C_Map.GetMapInfo, id)
       if not (ok and info) then break end
+      if info.mapType == 4 then id = nil break end -- a dungeon
       if (info.mapType or 3) <= 3 or not info.parentMapID or info.parentMapID == 0 then break end
       id = info.parentMapID
     end
@@ -58,8 +60,11 @@ local function QuestZones(group)
   end
   local id = group[1] and group[1].q and (group[1].q.id or (group[1].q.parentQ and group[1].q.parentQ.id))
   local area = id and QR.dbGet and QR.dbGet("Quest", id, "zoneOrSort")
+  -- a dungeon's quests are filed under the dungeon: that's no zone to level in
+  if type(area) == "number" and QR.DungeonForArea and QR.DungeonForArea(area) then area = nil end
   local ui = type(area) == "number" and area > 0 and QR.UiMapForArea and QR.UiMapForArea(area)
-  if ui then zones[QR.ZoneMapOf(ui)] = true end
+  local z = ui and QR.ZoneMapOf(ui)
+  if z then zones[z] = true end
   return zones
 end
 
@@ -205,7 +210,7 @@ function QR.PlanZoneOptions(result)
     if not ui or IsCity(ui) then return nil end
     local e = byMap[ui]
     if not e then
-      e = { uiMap = ui, name = QR.MapName and QR.MapName(ui) or tostring(ui), log = 0, pick = 0, waiting = 0, green = 0 }
+      e = { uiMap = ui, name = QR.MapName and QR.MapName(ui) or nil, log = 0, pick = 0, waiting = 0, green = 0 }
       byMap[ui] = e
       list[#list + 1] = e
     end
@@ -243,7 +248,11 @@ function QR.PlanZoneOptions(result)
     return a.score > b.score
   end)
   local out = {}
-  for i = 1, math.min(6, #list) do if list[i].score > 0 or list[i].current then out[#out + 1] = list[i] end end
+  for _, e in ipairs(list) do
+    if #out >= 6 then break end
+    local named = e.name and not tostring(e.name):match("^%d+$")
+    if named and (e.score > 0 or e.current) then out[#out + 1] = e end
+  end
   return out, best
 end
 

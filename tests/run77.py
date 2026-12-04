@@ -12,7 +12,17 @@ rt.execute("""
   QR.Refresh = function() end
   local function spot(ui, x, y) local c, wx, wy = QR.ToWorld(ui, x / 100, y / 100); return { uiMap = ui, zx = x, zy = y, cont = c, x = wx, y = wy } end
   local function item(id, title, bucket, ui, x, y) return { q = { id = id, title = title, bucket = bucket }, spot = spot(ui, x, y), value = 10 } end
+  -- a dungeon quest (filed under Ragefire Chasm, turned in in Thunder Bluff) is no zone to level in
+  local gmi = C_Map.GetMapInfo
+  C_Map.GetMapInfo = function(id) if id == 213 then return { name = 'Ragefire Chasm', mapType = 4, parentMapID = 0 } end return gmi and gmi(id) end
+  local og = QR.dbGet
+  QR.dbGet = function(kind, id, field) if kind == 'Quest' and id == 401 and field == 'zoneOrSort' then return 2437 end return og(kind, id, field) end
+  local dfa = QR.DungeonForArea
+  QR.DungeonForArea = function(a) if a == 2437 then return 'Ragefire Chasm' end return dfa and dfa(a) end
+  local uma = QR.UiMapForArea
+  QR.UiMapForArea = function(a) if a == 2437 then return 213 end return uma(a) end
   local items = {
+    item(401, 'Returning the Lost Satchel', 'turnin', 213, 50, 50),
     item(101, 'Raptor Thieves', 'active', 1413, 55, 40), item(102, 'Kolkar Leaders', 'active', 1413, 45, 35),
     item(103, 'Fur Trade', 'active', 1413, 62, 30), item(201, 'Vile Familiars', 'active', 1411, 45, 55),
     item(301, 'Stonetalon pick-up', 'pickup', 1442, 50, 50),
@@ -47,6 +57,7 @@ rt.execute("""
   end
   tl('chooser cards: ' .. table.concat(titles, ' | '))
   QR.ZoneAdvice = za
+  QR.dbGet, QR.DungeonForArea, QR.UiMapForArea, C_Map.GetMapInfo = og, dfa, uma, gmi
   QR.Refresh = refresh
   QuestRouteDB.planEnabled = nil
   end)
