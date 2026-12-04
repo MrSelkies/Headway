@@ -1,17 +1,23 @@
 -- Headway: the leveling path (4.0, #36). A map of connected stations, like a subway map, written by
--- people and reviewed by the team: where players level, from each starting zone, with the
--- alternatives along the way. Live quest data keeps it honest (ZonePlan.lua weighs both).
+-- people and checked against the leveling guides: where players level, from each starting zone, with
+-- the alternatives along the way. Live quest data keeps it honest (ZonePlan.lua weighs both).
 --
 -- Station: a zone, or part of one, with a level band and its hubs. Big zones are split by quest
--- level (the Barrens' north at 10-18, its south at 25-30), not by drawn borders.
--- Line: { from, to, rec = true } is the usual way on; without rec it's an alternative.
+-- level (the Barrens' north at 10-18, its south at 25-30), not by drawn borders. `faction` = only
+-- that faction's path uses it; `hubs` can differ per faction ({ H = ..., A = ... }).
+-- Line: { from, to, rec = true } is the usual way on; without rec it's an alternative. Lines are
+-- per faction (lines.H, lines.A), then lines.both for the shared road from the mid 30s on.
 --
--- First draft: Horde, from the leveling guides written for Sam in November 2026 (Tauren Druid's
--- "Route at a glance"), plus the Undead start through Silverpine and the Hillsbrad branch.
--- To do: Alliance; Zephras Isle (Skyborne). Please correct anything that's off from play.
+-- Sources, checked 4 Dec 2026 (see docs/DATA-REVIEW.md): Icy Veins "Every zone from 1 to 60"
+-- (Nov 2026), wow.gg "Where to level as Alliance / Horde" (updated 17 Nov 2026), Wowhead zone
+-- ranges (via a 22 Nov 2026 summary), and the Horde guide written for Sam in November 2026 (Tauren
+-- Druid's "Route at a glance", which picked Stonetalon then Ashenvale over the southern Barrens).
+-- Only zone names, bands and order come from guides; Headway's notes are its own words.
 
 local _, ns = ...
 local QR = ns.QR
+
+QR.pathDataAsOf = "2026-12-04"
 
 QR.pathData = {
   stations = {
@@ -19,57 +25,147 @@ QR.pathData = {
     durotar    = { zone = "Durotar", min = 1, max = 10, hubs = "Valley of Trials, Razor Hill", faction = "H", start = { Orc = true, Troll = true } },
     mulgore    = { zone = "Mulgore", min = 1, max = 10, hubs = "Camp Narache, Bloodhoof Village", faction = "H", start = { Tauren = true } },
     tirisfal   = { zone = "Tirisfal Glades", min = 1, max = 10, hubs = "Deathknell, Brill", faction = "H", start = { Scourge = true, Undead = true } },
+    elwynn     = { zone = "Elwynn Forest", min = 1, max = 10, hubs = "Northshire, Goldshire", faction = "A", start = { Human = true } },
+    dunmorogh  = { zone = "Dun Morogh", min = 1, max = 10, hubs = "Coldridge Valley, Kharanos", faction = "A", start = { Dwarf = true, Gnome = true } },
+    teldrassil = { zone = "Teldrassil", min = 1, max = 10, hubs = "Shadowglen, Dolanaar", faction = "A", start = { NightElf = true } },
+    -- Skyborne, either faction: airships to Mulgore (Horde) or Dalaran in Alterac (Alliance)
+    zephras    = { zone = "Zephras Isle", min = 1, max = 12, start = { Skyborne = true } },
+
     -- the Horde road
     barrensN   = { zone = "The Barrens", min = 10, max = 18, hubs = "Crossroads, Ratchet", faction = "H" },
     silverpine = { zone = "Silverpine Forest", min = 10, max = 20, hubs = "The Sepulcher", faction = "H" },
-    stonetalon = { zone = "Stonetalon Mountains", min = 18, max = 22, hubs = "Malaka'jin, Sun Rock Retreat" },
-    ashenvale  = { zone = "Ashenvale", min = 22, max = 25, hubs = "Splintertree Post" },
-    hillsbrad  = { zone = "Hillsbrad Foothills", min = 20, max = 30, hubs = "Tarren Mill" },
+    stonetalon = { zone = "Stonetalon Mountains", min = 18, max = 22, hubs = { H = "Malaka'jin, Sun Rock Retreat", A = "Stonetalon Peak" } },
+    ashenvale  = { zone = "Ashenvale", min = 22, max = 25, hubs = "Splintertree Post", faction = "H" },
     barrensS   = { zone = "The Barrens", min = 25, max = 30, hubs = "Camp Taurajo", faction = "H" },
-    needles    = { zone = "Thousand Needles", min = 25, max = 35, hubs = "Freewind Post, Mirage Raceway" },
-    arathi     = { zone = "Arathi Highlands", min = 30, max = 35, hubs = "Hammerfall" },
-    stv        = { zone = "Stranglethorn Vale", min = 30, max = 45, hubs = "Grom'gol, Booty Bay" },
-    desolace   = { zone = "Desolace", min = 30, max = 40, hubs = "Shadowprey Village" },
-    dustwallow = { zone = "Dustwallow Marsh", min = 35, max = 45, hubs = "Brackenwall Village" },
-    riverglades = { zone = "Riverglades", alt = "The Riverglades", min = 35, max = 45, hubs = "Powderfuse Port, Rog'mar" },
-    shendralas = { zone = "Shen'dralas", min = 38, max = 45 },
-    tanaris    = { zone = "Tanaris", min = 45, max = 48, hubs = "Gadgetzan" },
-    feralas    = { zone = "Feralas", min = 48, max = 51, hubs = "Camp Mojache" },
-    ungoro     = { zone = "Un'Goro Crater", min = 51, max = 54, hubs = "Marshal's Refuge" },
-    felwood    = { zone = "Felwood", min = 54, max = 57, hubs = "Emerald Sanctuary, Timbermaw Hold" },
-    winterspring = { zone = "Winterspring", min = 57, max = 60, hubs = "Everlook" },
+
+    -- the Alliance road
+    westfall   = { zone = "Westfall", min = 10, max = 18, hubs = "Sentinel Hill", faction = "A" },
+    lochmodan  = { zone = "Loch Modan", min = 10, max = 18, hubs = "Thelsamar", faction = "A" },
+    darkshore  = { zone = "Darkshore", min = 11, max = 19, hubs = "Auberdine", faction = "A" },
+    redridge   = { zone = "Redridge Mountains", min = 15, max = 25, hubs = "Lakeshire", faction = "A" },
+    duskwood   = { zone = "Duskwood", min = 20, max = 30, hubs = "Darkshire", faction = "A" },
+    wetlands   = { zone = "Wetlands", min = 20, max = 30, hubs = "Menethil Harbor", faction = "A" },
+    ashenvaleA = { zone = "Ashenvale", min = 20, max = 28, hubs = "Astranaar", faction = "A" },
+
+    -- shared (contested) zones
+    hillsbrad  = { zone = "Hillsbrad Foothills", min = 20, max = 30, hubs = { H = "Tarren Mill", A = "Southshore" } },
+    needles    = { zone = "Thousand Needles", min = 25, max = 35, hubs = { H = "Freewind Post, Mirage Raceway", A = "Mirage Raceway" } },
+    arathi     = { zone = "Arathi Highlands", min = 30, max = 35, hubs = { H = "Hammerfall", A = "Refuge Pointe" } },
+    stv        = { zone = "Stranglethorn Vale", min = 30, max = 45, hubs = { H = "Grom'gol, Booty Bay", A = "Rebel Camp, Booty Bay" } },
+    desolace   = { zone = "Desolace", min = 30, max = 40, hubs = { H = "Shadowprey Village", A = "Nijel's Point" } },
+    alterac    = { zone = "Alterac Mountains", min = 30, max = 40 },
+    dustwallow = { zone = "Dustwallow Marsh", min = 35, max = 45, hubs = { H = "Brackenwall Village", A = "Theramore" } },
+    badlands   = { zone = "Badlands", min = 35, max = 45, hubs = { H = "Kargath" } },
+    swamp      = { zone = "Swamp of Sorrows", min = 35, max = 45, hubs = { H = "Stonard" } },
+    riverglades = { zone = "Riverglades", alt = "The Riverglades", min = 35, max = 45, hubs = { H = "Rog'mar, Powderfuse Port", A = "Farholde Keep, Powderfuse Port" } },
+    shendralas = { zone = "Shen'dralas", min = 38, max = 45 }, -- (no published range yet: guides say 35-45)
+    tanaris    = { zone = "Tanaris", min = 43, max = 50, hubs = "Gadgetzan" },
+    feralas    = { zone = "Feralas", min = 45, max = 50, hubs = { H = "Camp Mojache", A = "Feathermoon Stronghold" } },
+    hinterlands = { zone = "The Hinterlands", min = 42, max = 50, hubs = { H = "Revantusk Village", A = "Aerie Peak" } },
+    searing    = { zone = "Searing Gorge", min = 45, max = 50, hubs = "Thorium Point" },
+    azshara    = { zone = "Azshara", min = 45, max = 55 },
+    blasted    = { zone = "Blasted Lands", min = 46, max = 55, hubs = { A = "Nethergarde Keep" } },
+    ungoro     = { zone = "Un'Goro Crater", min = 48, max = 55, hubs = "Marshal's Refuge" },
+    felwood    = { zone = "Felwood", min = 50, max = 55, hubs = "Emerald Sanctuary, Timbermaw Hold" },
+    steppes    = { zone = "Burning Steppes", min = 50, max = 58, hubs = { H = "Flame Crest", A = "Morgan's Vigil" } },
+    wpl        = { zone = "Western Plaguelands", min = 51, max = 58, hubs = "Chillwind Camp, the Bulwark" },
+    epl        = { zone = "Eastern Plaguelands", min = 53, max = 60, hubs = "Light's Hope Chapel" },
+    silithus   = { zone = "Silithus", min = 55, max = 60, hubs = "Cenarion Hold" },
+    winterspring = { zone = "Winterspring", min = 55, max = 60, hubs = "Everlook" },
+    hyjal      = { zone = "Mount Hyjal", min = 60, max = 60 },
   },
   lines = {
-    { "durotar", "barrensN", rec = true },
-    { "mulgore", "barrensN", rec = true },
-    { "tirisfal", "silverpine", rec = true },
-    { "silverpine", "barrensN" },
-    { "silverpine", "hillsbrad", rec = true },
-    { "barrensN", "stonetalon", rec = true },
-    { "stonetalon", "ashenvale", rec = true },
-    { "stonetalon", "hillsbrad" },
-    { "ashenvale", "barrensS", rec = true },
-    { "ashenvale", "needles", rec = true },
-    { "hillsbrad", "arathi", rec = true },
-    { "hillsbrad", "barrensS" },
-    { "barrensS", "needles", rec = true },
-    { "needles", "riverglades", rec = true }, -- through Tanaris, by boat from Steamwheedle Port
-    { "needles", "desolace" },
-    { "needles", "stv" },
-    { "arathi", "stv", rec = true },
-    { "arathi", "riverglades" },
-    { "stv", "riverglades" },
-    { "desolace", "riverglades" },
-    { "desolace", "shendralas" },
-    { "riverglades", "shendralas" },
-    { "riverglades", "dustwallow" },
-    { "riverglades", "tanaris", rec = true },
-    { "shendralas", "tanaris" },
-    { "dustwallow", "tanaris" },
-    { "tanaris", "feralas", rec = true },
-    { "feralas", "ungoro", rec = true },
-    { "ungoro", "felwood", rec = true },
-    { "felwood", "winterspring", rec = true },
+    H = {
+      { "durotar", "barrensN", rec = true },
+      { "mulgore", "barrensN", rec = true },
+      { "zephras", "barrensN", rec = true }, -- airship to Mulgore
+      { "zephras", "silverpine" },
+      { "tirisfal", "silverpine", rec = true },
+      { "silverpine", "barrensN" },
+      { "silverpine", "hillsbrad", rec = true },
+      { "barrensN", "stonetalon", rec = true },
+      { "stonetalon", "ashenvale", rec = true },
+      { "stonetalon", "hillsbrad" },
+      { "ashenvale", "barrensS", rec = true },
+      { "ashenvale", "needles", rec = true },
+      { "hillsbrad", "arathi", rec = true },
+      { "hillsbrad", "barrensS" },
+      { "hillsbrad", "alterac" },
+      { "barrensS", "needles", rec = true },
+      { "needles", "desolace", rec = true },
+      { "needles", "riverglades" }, -- through Tanaris, by boat from Powderfuse Port
+      { "needles", "stv" },
+      { "needles", "dustwallow" },
+      { "arathi", "stv", rec = true },
+      { "arathi", "riverglades" },
+      { "desolace", "riverglades", rec = true },
+      { "desolace", "stv" },
+      { "desolace", "badlands" },
+      { "stv", "swamp" },
+    },
+    A = {
+      { "elwynn", "westfall", rec = true },
+      { "dunmorogh", "lochmodan", rec = true },
+      { "teldrassil", "darkshore", rec = true },
+      { "zephras", "lochmodan", rec = true }, -- airship to Dalaran, then the Southshore boat to Menethil
+      { "zephras", "westfall" },
+      { "zephras", "darkshore" },
+      { "westfall", "redridge", rec = true },
+      { "westfall", "duskwood" },
+      { "lochmodan", "wetlands", rec = true },
+      { "lochmodan", "redridge" },
+      { "darkshore", "ashenvaleA", rec = true },
+      { "darkshore", "wetlands" }, -- the Auberdine boat to Menethil
+      { "redridge", "duskwood", rec = true },
+      { "duskwood", "stv", rec = true },
+      { "duskwood", "wetlands" },
+      { "wetlands", "arathi", rec = true },
+      { "wetlands", "hillsbrad" },
+      { "wetlands", "duskwood" },
+      { "ashenvaleA", "desolace", rec = true },
+      { "ashenvaleA", "stonetalon" },
+      { "ashenvaleA", "wetlands" },
+      { "ashenvaleA", "needles" },
+      { "hillsbrad", "arathi", rec = true },
+      { "hillsbrad", "alterac" },
+      { "arathi", "stv", rec = true },
+      { "arathi", "riverglades" },
+      { "desolace", "riverglades", rec = true },
+      { "desolace", "stv" },
+      { "desolace", "dustwallow" },
+      { "stv", "riverglades", rec = true },
+      { "stv", "badlands" },
+      { "stv", "swamp" },
+    },
+    both = {
+      { "desolace", "shendralas" },
+      { "riverglades", "tanaris", rec = true },
+      { "riverglades", "shendralas" },
+      { "riverglades", "dustwallow" },
+      { "riverglades", "feralas" },
+      { "riverglades", "hinterlands" },
+      { "shendralas", "tanaris" },
+      { "dustwallow", "tanaris" },
+      { "badlands", "searing" },
+      { "swamp", "blasted" },
+      { "tanaris", "feralas", rec = true },
+      { "tanaris", "ungoro", rec = true },
+      { "tanaris", "azshara" },
+      { "feralas", "ungoro", rec = true },
+      { "hinterlands", "searing" },
+      { "hinterlands", "wpl" },
+      { "searing", "steppes" },
+      { "blasted", "steppes" },
+      { "azshara", "felwood" },
+      { "ungoro", "felwood", rec = true },
+      { "ungoro", "silithus" },
+      { "felwood", "winterspring", rec = true },
+      { "felwood", "wpl" },
+      { "steppes", "wpl" },
+      { "wpl", "epl" },
+      { "winterspring", "epl" },
+      { "winterspring", "hyjal", rec = true }, -- through Darkwhisper Gorge, at 60
+    },
   },
 }
 
@@ -83,18 +179,22 @@ function QR.PathStations(level, race, faction)
   if cache[key] then return cache[key] end
   local d = QR.pathData
   local mine = faction == "Alliance" and "A" or "H"
+  -- (Skyborne's race token isn't confirmed; any token naming them counts)
+  if type(race) == "string" and race:lower():find("sky") then race = "Skyborne" end
   local out = {}
   local starts = {}
   for id, s in pairs(d.stations) do
     if s.start and (s.faction == nil or s.faction == mine) and (race == nil or s.start[race]) then starts[#starts + 1] = id end
   end
   if #starts == 0 then -- an unknown race: any of your faction's starts
-    for id, s in pairs(d.stations) do if s.start and (s.faction == nil or s.faction == mine) then starts[#starts + 1] = id end end
+    for id, s in pairs(d.stations) do if s.start and s.faction == mine then starts[#starts + 1] = id end end
   end
   local links = {}
-  for _, l in ipairs(d.lines) do
-    links[l[1]] = links[l[1]] or {}
-    table.insert(links[l[1]], { to = l[2], rec = l.rec and true or false })
+  for _, list in ipairs({ d.lines[mine] or {}, d.lines.both or {} }) do
+    for _, l in ipairs(list) do
+      links[l[1]] = links[l[1]] or {}
+      table.insert(links[l[1]], { to = l[2], rec = l.rec and true or false })
+    end
   end
   -- best way to reach each station: all usual lines beats any alternative
   local best, queue = {}, {}
@@ -112,6 +212,10 @@ function QR.PathStations(level, race, faction)
         end
       end
     end
+  end
+  local function hubsOf(s)
+    if type(s.hubs) == "table" then return s.hubs[mine] end
+    return s.hubs
   end
   -- zones you've passed on your path: every station of theirs on your path is below your level
   local behind, ahead = {}, {}
@@ -132,7 +236,7 @@ function QR.PathStations(level, race, faction)
           local cur = out[name]
           local kind = rec and "next" or "alt"
           if not cur or (kind == "next" and cur.kind == "alt") then
-            out[name] = { kind = kind, hubs = s.hubs, min = s.min, max = s.max }
+            out[name] = { kind = kind, hubs = hubsOf(s), min = s.min, max = s.max }
           end
         end
       end

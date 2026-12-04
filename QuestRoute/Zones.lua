@@ -29,9 +29,11 @@ end
 
 local function Enemy(z) return QR.IsEnemyZone and QR.IsEnemyZone(z) end
 
--- Where players actually level: each questing zone's level range (WoW Forever guides), and whose
+-- Where players actually level: each questing zone's level range (WoW Forever guides: Icy Veins'
+-- "Every zone from 1 to 60", Nov 2026; checked 4 Dec 2026, see docs/DATA-REVIEW.md), and whose
 -- it is. A starting zone ("start") is only for its own races, never a place to travel to; a
 -- faction's own zones ("H"/"A") are never suggested to the other side. Keyed by the map's name.
+QR.levelZonesAsOf = "2026-12-04"
 QR.levelZones = {
   -- starting zones
   ["Durotar"] = { 1, 10, "H", start = true }, ["Mulgore"] = { 1, 10, "H", start = true },
@@ -51,7 +53,8 @@ QR.levelZones = {
   ["The Hinterlands"] = { 40, 50 }, ["Searing Gorge"] = { 45, 50 }, ["Blasted Lands"] = { 45, 55 },
   ["Azshara"] = { 45, 55 }, ["Felwood"] = { 48, 55 }, ["Un'Goro Crater"] = { 48, 55 },
   ["Burning Steppes"] = { 50, 58 }, ["Western Plaguelands"] = { 51, 58 }, ["Eastern Plaguelands"] = { 53, 60 },
-  ["Silithus"] = { 55, 60 }, ["Winterspring"] = { 55, 60 },
+  ["Silithus"] = { 55, 60 }, ["Winterspring"] = { 55, 60 }, ["Deadwind Pass"] = { 50, 60 },
+  ["Mount Hyjal"] = { 60, 60 },
 }
 
 local function ZoneInfo(name) return name and QR.levelZones[name] or nil end
