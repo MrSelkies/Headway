@@ -25,9 +25,10 @@ list, the best way to do them:
   - **Dungeon runs:** pick up the dungeon's available quests, then go to the dungeon you chose.
     - Shows when the dungeon's quests are locked behind an available quest chain.
     - The player can add those chains to the route (opt-in), before the dungeon.
-- **Your route, your call.** The player can skip or hide any single quest, not just a whole stop, and the
-  route drops everything that depends on it. Every change is visible and easy to undo, with a clear way
-  back to the default route.
+- **Your route, your call.** Headway plans around where you're leveling, so detours don't lose your
+  route. The player can choose the zone, and skip or hide any single quest (the route drops everything
+  that depends on it). Every change is visible and easy to undo, with a clear way back to the
+  recommended route.
 - **Trustworthy.** Consistent, reliable, accurate information and routes. Avoids sending you on
   inefficient routes or giving bad advice. When quest data looks wrong, it's ranked lower or flagged,
   not followed blindly.
@@ -36,15 +37,24 @@ list, the best way to do them:
 - **Quiet by default.** Shows what matters now, never more than one popup at a time, and anything can be
   turned off. Detail is available but never forced on you.
 
-## Next milestone: Your route, your call
+## Next milestone: 4.0, "Take the Helm"
 
-Agreed with Sam on 3 Dec 2026. Pick one up by saying so on its issue.
+Agreed with Sam on 3 Dec 2026. Sam builds it with Claude; Remedy and Travis review and test.
 
+- **#35 The plan:** Headway plans around the zone you're leveling in, not only where you're standing.
+  Detours don't move it, and it asks (one line on the route card, no popup) before switching zones.
+- **#36 The path map:** a leveling path from each starting zone, with alternatives, written by people
+  in `PathData.lua` and checked against live quest data. Pick any zone and Headway carries on from there.
+- **#37 Zone chooser:** ranked like the dungeon list, with "Show my best route" on top.
 - **#31 Step control:** skip or hide single quests (with whatever depends on them), and a visible
   "Your changes" line with undo and reset. Hidden quests last until you unhide them; skips until logout.
 - **#32 Patrolling NPCs:** say "Patrols" and aim at the nearest point of the patrol path. Questie draws
   the path itself; Headway doesn't.
 - **#33 Training on a budget:** what to train now when you can't afford it all.
+
+Build order: the plan first, on today's zone ranking (so detours are fixed soonest), then step
+control, then the path map and chooser, then patrols and training. Pieces merge as they're done;
+the plan stays off until the 4.0 release.
 
 ## Nice to have
 
