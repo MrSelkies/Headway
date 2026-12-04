@@ -12,31 +12,33 @@ local GOLD = "|cfff0c45a"
 QR.helpText = {
   { "The window", {
     "Your plan is a list of stops. The gold one is next; numbers show the order.",
+    "\"Questing in ...\" is the zone you chose: your route stays there, and quests elsewhere wait under Other zones. Click it to see where to level, ranked for you.",
+    "When another zone becomes a better pick, a line on your route says so. Click it to switch, right-click to stay.",
     "Cards (Route, Dungeons, Gear...) fold open and shut with a click on their header.",
-    "The XP bar's gold shadow is what the route will earn.",
   } },
   { "Clicks", {
-    "Click a stop to open or close its details.",
-    "Right-click a stop: pin it, show it on the map, link its quests, or skip it.",
+    "Click a stop to open or close its details. Right-click it: pin it, show it on the map, link its quests, or skip it.",
     "Click a quest to open it in your quest log. Shift-click links it in chat.",
-    "Right-click a quest for more. Hover anything for details.",
+    "Right-click a quest to skip it for now (until you log out) or hide it from your route. The bar at the bottom shows your changes, with undo.",
+    "Click the hearth line to use your Hearthstone, and a \"Use:\" line to use a quest item. Left-click only, and not in combat.",
   } },
   { "Title bar", {
-    "Style: Standard, Chill (no long grinds), Group (elites) or Dungeon Run (leads you to a dungeon, then back to questing).",
-    "Time: how long you have. The route keeps the stops worth the most XP per minute.",
-    "Title bar: your session (click to change it, including a short timed session), refresh the route, compact tracker, your characters, options, this guide. Reload UI is at the bottom of the options.",
+    "Your session: Questing (Standard or Chill), a Dungeon Run, or Explore, with an optional time limit. Click it to change.",
+    "Standard, Chill and Legacy above your route switch quickly. Then refresh, compact tracker, your characters, options and this guide.",
   } },
   { "Around the game", {
     "Your route is drawn on the world map (and, if you turn it on, as a trail on the minimap). Turn them off in options or with /hw lines.",
+    "\"Patrols\": the NPC walks a path. The route aims at the nearest point of it; look along the way.",
     "NPC tooltips and a bar under the quest log say what the route plans for them.",
     "Inside dungeons the route pauses and picks up again when you're back outside.",
     "Open your talents for the next pick from a leveling build; choose the build at the panel's top right.",
-    "Open your class trainer once: from then on Headway says what's worth training and what you can skip.",
+    "Open your class trainer once: from then on Headway says what's worth training, and what to train first when you're short on money.",
     "Class quests that matter (forms, pets, stances, totems, poisons) move up the route; optional ones wait in the Class quests card.",
   } },
   { "Commands", {
     "/hw  open or close   -   /hw compact  small tracker   -   /hw session  choose today's session   -   /hw checkin  today's summary",
-    "/hw tour  this tour again   -   /hw mark  save a spot for the selected quest   -   /hw lines  map lines   -   /hw talents  your leveling build",
+    "/hw changes  your skips and hides   -   /hw plan reset  let Headway pick your zone again   -   /hw talents  your leveling build",
+    "/hw tour  this tour again   -   /hw mark  save a spot for the selected quest   -   /hw lines  map lines",
     "/hw options  settings (also in Esc > Options > AddOns)   -   /hw errors  anything that went wrong",
   } },
 }
@@ -170,7 +172,9 @@ function QR.StartTour()
   steps = {
     { title = "Your plan", text = "The gold stop is next. Click any stop to open it; hover for times and XP.",
       target = function() return _G.QuestRouteFrame end },
-    { title = "Right-click for more", text = "Right-click a stop or quest to pin it, show it on the map, link it or skip it. Shift-click a quest to link it in chat.",
+    { title = "Where you level", text = "Your route stays in the zone you chose. Click \"Questing in ...\" on your route to see where to level, ranked for you.",
+      target = function() return _G.QuestRouteFrame end },
+    { title = "Right-click for more", text = "Right-click a stop or quest to pin it, show it on the map, link it, skip it or hide it. The bar at the bottom shows your changes, with undo.",
       target = function() return _G.QuestRouteFrame end },
     { title = "Your session", text = "Click to change what you're doing today: questing, a short session, a dungeon or exploring. While questing, the buttons on the Quest route card switch between Standard, Chill and Legacy.",
       target = function() return QR.styleButton end, side = "below" },
@@ -178,7 +182,7 @@ function QR.StartTour()
       target = function() return main and main.helpBtn end, side = "below" },
     { title = "Out in the world", text = "The lines on your world map show your stops in order. Turn them off in options or with /hw lines.",
       target = function() return _G.QuestRouteFrame end },
-    { title = "Your class", text = "Open your talents or your class trainer: a small Headway panel says which talent comes next and what's worth training.",
+    { title = "Your class", text = "Open your talents or your class trainer: a small Headway panel says which talent comes next and what's worth training first.",
       target = function() return _G.QuestRouteFrame end },
   }
   QR.TourStep(1)
@@ -196,14 +200,13 @@ end
 ------------------------------------------------------------------------------------------
 
 QR.whatsNew = {
-  version = 6,
-  title = "What's new in Headway 3.4",
+  version = 7,
+  title = "What's new in Headway 4.0: Take the Helm",
   lines = {
-    { "Pins that follow you", "Your next stop is pinned automatically and the pin moves along as you go. Turn it off in Options, under Map." },
-    { "A cleaner window", "One session button in the title bar, and quick Standard, Chill and Legacy buttons on your route. Less text above the route." },
-    { "Map lines everywhere", "Your route draws properly on the default world map, not just with OpenMap." },
-    { "Training fixed", "The trainer panel lists what's worth training on WoW Forever's trainers." },
-    { "Smoother", "Headway works out your route a little at a time, so the game no longer hitches on refreshes or at login." },
+    { "Your zone, your route", "Pick where you level and the route stays there. Quests elsewhere wait under Other zones; turn-ins you pass still come along." },
+    { "Where to level", "Click \"Questing in ...\" for zones ranked for you: Best pick, Good pick, Fair, Not now. It follows your leveling path, checked against current guides, for every race." },
+    { "Your route, your way", "Right-click a quest to skip it or hide it. The bar at the bottom shows your changes, with undo." },
+    { "Small things that help", "Click the hearth line to hearth. \"Patrols\" for NPCs that walk a path. Training says what to buy first when you're short on money." },
   },
 }
 

@@ -5,6 +5,6 @@ quest 12: Headway: No location data yet: type /hw mark where you work on it
 quest log closed: bar shown false
 map stop 2 hover: 2. Orgrimmar 48, 46 | Zevrost | You get there in: ~2 min | Getting there: walk, <1 min | Time here: <1 min
 guide window: true
-tour: Your plan (1 / 6) -> Right-click for more (2 / 6) -> Out in the world (5 / 6) -> Your class (6 / 6)
+tour: Your plan (1 / 7) -> Where you level (2 / 7) -> Right-click for more (3 / 7) -> Out in the world (6 / 7) -> Your class (7 / 7)
 tour done saved: true
 opening the window again starts it: false

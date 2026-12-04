@@ -1,5 +1,22 @@
 # Changelog
 
+## 4.0: Take the Helm
+- **Your zone, your route.** Headway plans around the zone you're leveling in, not just where you're standing. The route stays there, wherever you wander; quests in other zones wait under **Other zones**.
+  - Turn-ins you'll pass, and errands in a city you're in or heading to, still come along, so you never run past a reward.
+  - Another zone's quest only joins the route when the route also turns it in.
+- **Where to level.** Click "Questing in ..." on your route for zones ranked for you: **Best pick**, **Good pick**, **Fair** and **Not now**, with each zone's level range colored for you.
+  - The ranking weighs what a zone holds for you now and over the next few levels, by XP rather than by count. Quests you already have count, but no longer dominate.
+  - It follows a **leveling path** from your starting zone, with alternatives, for every race: Horde, Alliance and Skyborne, all the way to Mount Hyjal. A zone you've already passed on your path counts for less.
+  - When another zone becomes the better pick, a line on your route says so. Click it to switch, right-click to stay.
+  - This replaces the Zones card.
+- **Your route, your way.** Right-click a quest to **skip it for now** (until you log out) or **hide it** from your route, along with what depends on it. The bar at the bottom of the window shows your changes, with undo and a reset (`/hw changes`).
+- **Patrols.** When the NPC you need walks a path, the quest says "Patrols" and the route aims at the nearest point of its path.
+- **Training on a budget.** Short of money at the trainer? Headway says what to train now (new spells first, then the spells you cast most) and how much more the rest needs.
+- **Click to hearth.** Click the route's hearth line to use your Hearthstone. Like every Headway button that uses something, it's a game button you click yourself (left-click only, not in combat).
+- **Checked against current guides.** Zone ranges, the leveling path, talent builds, class quests and dungeon levels were checked against Icy Veins, Method, wow.gg, Wowhead and Blizzard's notes, and will be again before each major update. Excavation Site: Wetlands is now 24-29.
+- **Shorter toasts and check-in.** Toasts stay up 3 seconds (hover to keep one). The login check-in is four short lines at most.
+- **Help, tour and What's new** cover all of the above.
+
 ## 3.4.6
 - **Fixed:** the Zones card could tell you a zone was nearly done and suggest moving on to the same zone (seen in Tirisfal Glades). Quests filed under a zone's subzones now count toward the zone, and the zone you're in is never suggested as the next one.
 
