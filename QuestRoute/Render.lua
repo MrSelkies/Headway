@@ -614,22 +614,53 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
       and ("You've been inside. " .. (QR.styleNames[run.prev] or "Standard") .. " questing comes back when you leave.")
       or (run.pickups > 0 and "Pick up its quests on the way, then meet your group at the entrance."
         or "Nothing to pick up first: head to the entrance and meet your group.")) }
-    -- Quests here that a chain unlocks (DungeonJournal): click to work the chain into the run.
-    local locked = run.d and run.d.locked or {}
-    if #locked > 0 and not run.entered then
-      rows[#rows + 1] = { kind = "note", icon = "chain", text = "   " .. C(GOLD, #locked .. (#locked == 1 and " quest here unlocks" or " quests here unlock") .. " through a chain") .. C(GREY, " (from DungeonJournal)") }
-      for _, l in ipairs(locked) do
-        local on = run.chains and run.chains[l.id]
-        local stepTxt = l.step.inLog and ("next: finish " .. l.step.name)
-          or (l.step.doable and l.step.starter and l.step.starter.x) and ("starts with " .. l.step.name .. (l.step.starter.name and (" from " .. l.step.starter.name) or ""))
-          or ("next: " .. l.step.name .. ", not available to you yet")
-        local id = l.id
-        rows[#rows + 1] = { kind = "note", icon = on and "check" or "dot",
-          onClick = function() QR.SetDungeonChain(id, not on) end,
-          tip = { l.title, (on and "Click: take the chain off the run" or "Click: add the chain to the run") ..
-            " (" .. l.left .. (l.left == 1 and " step" or " steps") .. " before this quest unlocks)" },
-          text = "     " .. QuestLabel(l) .. C(GREY, "  " .. l.left .. (l.left == 1 and " step" or " steps") .. ", " .. stepTxt) ..
-            (on and C(GREY, "  - on the run; click to remove") or C(GOLD, "  - click to add the chain")) }
+    if not run.entered then
+      if (run.prep or 0) > 0 then
+        rows[#rows + 1] = { kind = "note", icon = "dot", text = "   " .. C(GREY, "Includes the outside part of " .. run.prep ..
+          (run.prep == 1 and " quest" or " quests") .. " for it, done on the way.") }
+      end
+      local inside = run.inside or {}
+      if #inside > 0 then
+        local tip = { #inside .. (#inside == 1 and " quest is" or " quests are") .. " picked up inside" }
+        for _, a in ipairs(inside) do tip[#tip + 1] = { a.title .. ((a.starter and a.starter.name) and (" (from " .. a.starter.name .. ")") or "") } end
+        rows[#rows + 1] = { kind = "note", icon = "dungeon", tip = tip,
+          text = "   " .. C(GREY, #inside .. " more " .. (#inside == 1 and "quest is" or "quests are") .. " picked up inside.") }
+      end
+      -- Quests here that a chain of quests unlocks (from Questie): short ones near you are on the
+      -- run already; click any to add it or take it off.
+      local locked = run.d and run.d.locked or {}
+      if #locked > 0 then
+        rows[#rows + 1] = { kind = "note", icon = "chain", text = "   " .. C(GOLD, #locked .. (#locked == 1 and " quest here opens" or " quests here open") .. " after a chain") }
+        for _, l in ipairs(locked) do
+          local on = l.on
+          local s0 = l.step.starter
+          local stepTxt = l.step.inLog and ("next: finish " .. l.step.name)
+            or (s0 and s0.x) and ("starts with " .. l.step.name .. (s0.name and (" from " .. s0.name) or ""))
+            or ("starts with " .. l.step.name .. ", no location yet")
+          local steps = l.left .. (l.left == 1 and " step" or " steps")
+          local time = l.seconds and QR.FormatTime and (", about " .. QR.FormatTime(l.seconds)) or ""
+          local id = l.id
+          rows[#rows + 1] = { kind = "note", icon = on and "check" or "dot",
+            onClick = function() QR.SetDungeonChain(id, not on) end,
+            tip = { l.title, steps .. " before it opens" .. time .. " (a rough guess).",
+              "", { on and "Click: take the chain off the run" or "Click: add the chain to the run" } },
+            text = "     " .. QuestLabel(l) .. C(GREY, "  " .. steps .. time .. ", " .. stepTxt) ..
+              (on and C(GREY, "  - on the run; click to remove") or C(GOLD, "  - click to add")) }
+        end
+      end
+      -- Everything else for this dungeon, each with why it's not on the run.
+      local left = run.leftOut or {}
+      if #left > 0 then
+        local open = QR.showDungeonLeftOut
+        rows[#rows + 1] = { kind = "note", icon = open and "chevron_up" or "chevron_down",
+          onClick = function() QR.showDungeonLeftOut = not open; if QR.Refresh then QR.Refresh() end end,
+          text = "   " .. C(GREY, #left .. " more " .. (#left == 1 and "quest" or "quests") .. " for it not on the run" ..
+            (open and "" or "  - click to see why")) }
+        if open then
+          for _, o in ipairs(left) do
+            rows[#rows + 1] = { kind = "note", icon = "dot", text = "     " .. QuestLabel(o) .. C(GREY, "  " .. o.why) }
+          end
+        end
       end
     end
   else

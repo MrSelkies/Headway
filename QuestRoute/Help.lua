@@ -209,6 +209,7 @@ QR.whatsNew = {
     { "Where to level", "Click \"Questing in ...\" for zones ranked for you: Best pick, Good pick, Fair, Not now. It follows your leveling path, checked against current guides, for every race." },
     { "One thing at a time", "The top of your route is Now: who to talk to or what to do next, pinned on the spot. Do things in any order; it keeps up." },
     { "Your route, your way", "Right-click a quest to skip it or hide it. The bar at the bottom shows your changes, with undo." },
+    { "Dungeon Run, complete", "A run now brings the quest chains that open a dungeon's quests, work you can do outside, and wanted posters, all from Questie. Its card lists what's left out and why." },
     { "Small things that help", "Click the hearth line to hearth. \"Patrols\" for NPCs that walk a path. Training says what to buy first when you're short on money." },
   },
 }

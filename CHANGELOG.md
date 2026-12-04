@@ -15,6 +15,12 @@
   - Stops right next to each other (a trainer beside your turn-ins) are one place, named after its subzone.
   - A quest with no known location says "No location yet" instead of a guessed pin. When you talk to an NPC Questie has in the wrong spot, Headway remembers where they really are.
 - **Your route, your way.** Right-click a quest to **skip it for now** (until you log out) or **hide it** from your route, along with what depends on it. The bar at the bottom of the window shows your changes, with undo and a reset (`/hw changes`).
+- **Dungeon Run, complete with Questie alone.** No other addon needed.
+  - **Quest chains:** quests that open only after a chain show their steps and a rough time. Short chains near you or the entrance join the run by themselves; click any chain to add it or take it off.
+  - **Work outside first:** dungeon quests in your log with objectives outside are done on the way.
+  - **Every kind of quest giver:** wanted posters and other objects, and items that drop outside, are on the route too, at the spot nearest you.
+  - **Nothing hidden:** the run says how many quests are picked up inside, and lists the dungeon's other quests with why each isn't on the run (too low, a later level, no location yet, needs reputation).
+  - Dungeon Journal is no longer read: everything comes from Questie.
 - **Patrols.** When the NPC you need walks a path, the quest says "Patrols" and the route aims at the nearest point of its path.
 - **Training on a budget.** Short of money at the trainer? Headway says what to train now (new spells first, then the spells you cast most) and how much more the rest needs.
 - **Click to hearth.** Click the route's hearth line to use your Hearthstone. Like every Headway button that uses something, it's a game button you click yourself (left-click only, not in combat).

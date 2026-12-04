@@ -90,7 +90,7 @@ once to save its expected result, and check that result by eye.
 | Pickup.lua | Which quests to pick up (on the way, hub first) |
 | Learn.lua | Learning quest locations Questie lacks |
 | Chains.lua, ClassQuests.lua | Quest chains; class quests (core vs optional) |
-| Dungeon.lua | Dungeon analysis, Dungeon Run, DungeonJournal chains, route styles (`QR.SetRouteStyle`) |
+| Dungeon.lua | Dungeon analysis, Dungeon Run (givers, chains and outside work, all from Questie), route styles (`QR.SetRouteStyle`) |
 | Abandon.lua, Zones.lua | What to abandon; when to change zones (zone level table `QR.levelZones`) |
 | LegacyData.lua | **Generated** from Wayfaring: community subzone positions (fallback) |
 | Legacy.lua | Legacy challenges: Explorer / Spelunker / class points, Explore route, explore-while-questing, Legacy leveling |
@@ -111,7 +111,6 @@ once to save its expected result, and check that result by eye.
 
 Questie / QuestieDB (quests, NPCs, objects, townsfolk); OpenMap (MIT: flight network, explore spots;
 keep its notice in MapData.lua); Wayfaring by Remedyxz (subzone positions, being merged into Headway);
-DungeonJournal (read at runtime: dungeon quest chains; don't copy its data without permission);
 GearScout (read-only API).
 
 **No live pathing, no arrow.** Headway is a companion and planner, not a guide that finds the way: map

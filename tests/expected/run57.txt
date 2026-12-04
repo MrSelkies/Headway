@@ -1,9 +1,25 @@
-dbg locked 1 avail 2 dj true chain true forme true
-run, chain not added: pick up Leaders of the Fang > pick up Deviate Hides > dungeon
-   row:    1 quest here unlocks through a chain (from DungeonJournal)
-   row:      [18] Serpentbloom  2 steps, starts with Fetch the Herb from Mebok Mizzyrix  - click to add the chain [click]
-chain added: pick up Fetch the Herb > pick up Leaders of the Fang > pick up Deviate Hides > dungeon
-   row:    1 quest here unlocks through a chain (from DungeonJournal)
-step 1 done: pick up Report to Ebru > pick up Leaders of the Fang > pick up Deviate Hides > dungeon
-   row:    1 quest here unlocks through a chain (from DungeonJournal)
-chain done: pick up Leaders of the Fang > pick up Deviate Hides+pick up Serpentbloom > dungeon
+chain for Serpentbloom: 80 > 81
+chain for Fang Lore: 90 > 91 > 92
+run starts: pick up Fetch the Herb > pick up Leaders of the Fang > pick up Deviate Hides > dungeon
+   row:    2 quests here open after a chain
+   row:      [18] Serpentbloom  2 steps, about 16 min, starts with Fetch the Herb from Mebok Mizzyrix  - on the run; click to remove [click]
+   row:      [19] Fang Lore  3 steps, about 31 min, starts with Far Away One from Dalar Dawnweaver  - click to add [click]
+Serpentbloom taken off: pick up Leaders of the Fang > pick up Deviate Hides > dungeon
+   row:    2 quests here open after a chain
+   row:      [18] Serpentbloom  2 steps, about 16 min, starts with Fetch the Herb from Mebok Mizzyrix  - click to add [click]
+   row:      [19] Fang Lore  3 steps, about 31 min, starts with Far Away One from Dalar Dawnweaver  - click to add [click]
+put back: pick up Fetch the Herb > pick up Leaders of the Fang > pick up Deviate Hides > dungeon
+   row:    2 quests here open after a chain
+   row:      [18] Serpentbloom  2 steps, about 16 min, starts with Fetch the Herb from Mebok Mizzyrix  - on the run; click to remove [click]
+   row:      [19] Fang Lore  3 steps, about 31 min, starts with Far Away One from Dalar Dawnweaver  - click to add [click]
+Fang Lore added: pick up Far Away One > pick up Leaders of the Fang > pick up Fetch the Herb > pick up Deviate Hides > dungeon
+   row:    2 quests here open after a chain
+   row:      [18] Serpentbloom  2 steps, about 16 min, starts with Fetch the Herb from Mebok Mizzyrix  - on the run; click to remove [click]
+   row:      [19] Fang Lore  3 steps, about 31 min, starts with Far Away One from Dalar Dawnweaver  - on the run; click to remove [click]
+step 1 done: pick up Far Away One > pick up Leaders of the Fang > pick up Report to Ebru+pick up Deviate Hides > dungeon
+   row:    2 quests here open after a chain
+   row:      [18] Serpentbloom  1 step, about 14 min, starts with Report to Ebru from Ebru  - on the run; click to remove [click]
+   row:      [19] Fang Lore  3 steps, about 31 min, starts with Far Away One from Dalar Dawnweaver  - on the run; click to remove [click]
+chain done: pick up Far Away One > pick up Leaders of the Fang > pick up Deviate Hides+pick up Serpentbloom > dungeon
+   row:    1 quest here opens after a chain
+   row:      [19] Fang Lore  3 steps, about 31 min, starts with Far Away One from Dalar Dawnweaver  - on the run; click to remove [click]

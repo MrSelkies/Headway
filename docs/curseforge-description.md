@@ -41,15 +41,15 @@ The top of your route is always **Now**: the one person to talk to or the one ob
 - **Skip** a quest until you log out, or **hide** it from your route, along with whatever depends on it. Right-click a quest to do it.
 - **The bar at the bottom** shows everything you've changed, with undo and a reset.
 - **Play your way today:** Standard (the most XP for your time), Chill (no long grinds or hard quests), Group (elite quests and dungeons rank higher), a time limit of 30 to 120 minutes, or Legacy leveling.
-- **Choose a session when you log in:** questing, a Dungeon Run (the quests to grab on the way, then the entrance) or exploring for Legacy, each with a preview of the time and XP.
+- **Choose a session when you log in:** questing, a Dungeon Run or exploring for Legacy, each with a preview of the time and XP.
 
 ## Getting there
 
 <!-- SCREENSHOT: the route drawn on the world map -->
 
 - **Walk, fly or hearth** for each leg, using the flight paths you actually know. Click the hearth line to use your Hearthstone.
-- **Your route on the world map** (with or without OpenMap), and an optional trail on the minimap.
-- **The next step pinned** for you on the game's own map.
+- **Your route on the world map,** and an optional trail on the minimap.
+- **The next step pinned** for you on the game's own map. With Shortest Path Forever, that pin is where it walks you.
 - **Advice along the way:** a new flight path nearby, where to set your hearth, and NPCs who walk a path ("Patrols").
 
 ## Sound advice for your class
@@ -66,8 +66,13 @@ Talent builds, zone ranges, the leveling path and dungeon levels come from curre
 ## Gear and dungeons
 
 <!-- SCREENSHOT: the Dungeons card -->
+<!-- SCREENSHOT: a Dungeon Run card with a chain and "not on the run" open -->
 
 - **Which dungeons are worth a group right now,** and why.
+- **Dungeon Run:** every quest for the dungeon you can grab on the way, from quest givers, wanted posters and items that drop outside, then the entrance.
+  - **Quest chains** that open a dungeon quest are shown with their steps and a rough time. Short ones near you join the run; add or drop any with a click.
+  - **Work you can do outside** for dungeon quests you already have is done on the way.
+  - **Nothing hidden:** it says how many quests are picked up inside, and why any others aren't on the run.
 - **Weak gear slots, and quest rewards that are real upgrades.**
 - **Works with GearScout:** upgrades scored for your spec, the bosses that drop them, and upgrades already in your bags.
 - **What to abandon** when your quest log fills up.
@@ -92,7 +97,14 @@ Headway only plans and suggests. It never moves your character, clicks, targets,
 
 ---
 
-**Works best with Questie.** OpenMap and GearScout are optional.
+## What you need
+
+**Requires Questie.** The CurseForge app installs QuestieDB, Questie's quest database, along with it. Nothing else is needed.
+
+**Even better with:**
+- **GearScout:** quest rewards, dungeon drops and bag upgrades scored for your spec.
+- **Shortest Path Forever:** walks you to the step Headway pins on your map.
+- **OpenMap:** your route drawn on its stitched world map.
 
 **Commands:** /hw · /hw session · /hw changes · /hw talents · /hw compact · /hw help · /hw options  (/headway works too)
 

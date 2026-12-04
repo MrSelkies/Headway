@@ -11,7 +11,8 @@ these names (replacing the old ones), then swap the placeholders for image links
 | your-changes.png | A quest's right-click menu (Skip for now / Hide from route) and the "Your changes" bar | cards.png |
 | map-route.png | The route on the world map, with the pin on the Now step | map-route.png |
 | talents.png | The talent suggestion beside the talent window | talents.png (refresh if the panel changed) |
-| dungeons.png | The Dungeons card (or the Dungeon Run picker) | dungeon-run.png |
+| dungeons.png | The Dungeons card (or the Dungeon Run picker) | (new) |
+| dungeon-run.png | A Dungeon Run card: a chain row, "picked up inside", and "not on the run" opened | dungeon-run.png |
 
 No longer used: arrow.png (the compass arrow is gone), session-picker.png and minimap-tooltip.png
 (optional to keep in the CurseForge gallery).
