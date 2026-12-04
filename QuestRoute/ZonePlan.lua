@@ -219,6 +219,22 @@ function QR.PlanPassBy(route, others, start, cont, here)
     local bestI, bestC
     local nearYou = false
     local sz = QR.ZoneMapOf(s.uiMap)
+    -- Another zone's quest work (kills, items) stays out of the plan: you chose where to level, and
+    -- being near it doesn't change that (Sam, 3 Dec: Avenge My Village, 5 levels below him, came
+    -- along because he stood beside it). Turn-ins come along; so does anything in a city the route
+    -- goes into or you're in (errands). The work waits under Other zones.
+    local inCity = sz and (citiesOnRoute[sz] or (sz == hereZone and IsCity(sz)))
+    if not inCity and not s.kind then
+      local work = {}
+      for k = #(s.items or {}), 1, -1 do
+        local it = s.items[k]
+        if it.q.bucket == "active" and not it.q.projected then table.insert(work, 1, table.remove(s.items, k)) end
+      end
+      if #work > 0 then
+        keep[#keep + 1] = { cont = s.cont, x = s.x, y = s.y, uiMap = s.uiMap, zx = s.zx, zy = s.zy,
+          items = work, value = 0, kinds = {} }
+      end
+    end
     if hereZone and here.x and s.cont == here.cont and sz == hereZone then
       local d = Dist(here, s)
       nearYou = IsCity(hereZone) or (d and d <= QR.planRules.nearYou) or false
@@ -238,7 +254,9 @@ function QR.PlanPassBy(route, others, start, cont, here)
       end
     end
     -- near you: always on the route, where it costs least (like any other stop on the way)
-    if (nearYou and bestI) or (bestC and bestC <= passBy) then
+    if not s.kind and #(s.items or {}) == 0 then
+      -- (only its work was here: it went to Other zones above)
+    elseif (nearYou and bestI) or (bestC and bestC <= passBy) then
       s.passBy = true
       table.insert(route, bestI + 1, s)
     else

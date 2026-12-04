@@ -34,7 +34,8 @@ rt.execute("""
   for _, s in ipairs(others) do for _, it in ipairs(s.items) do o[#o + 1] = it.q.title end end
   tl('other zones: ' .. table.concat(o, ', '))
   tl('out of the way: ' .. #outOfWay .. ' (Serena\\'s turn-in went with her)')
-  -- a quest giver taking two turn-ins, only one quest's work on the route: that one is placed
+  -- standing beside another zone's quest (Avenge My Village, 3 Dec, later): its work stays off the
+  -- plan's route, under Other zones, turn-in and all
   -- (the mock knows the Barrens and Durotar: they stand in for Stonetalon and Ashenvale)
   local sunRock = stop('Sun Rock (other zone)', 1413, 40, 30, { turnin(avenge), turnin(other) })
   local plan = { stop('Ashenvale', 1411, 50, 50, { { q = { title = 'Satyr Horns', bucket = 'active' } } }) }
@@ -46,7 +47,7 @@ rt.execute("""
     for _, it in ipairs(s.items) do n[#n + 1] = (it.q.projected and 'turn in ' or '') .. it.q.title end
     t2[#t2 + 1] = i .. '. ' .. table.concat(n, ', ')
   end
-  tl('with Sun Rock taking two: ' .. table.concat(t2, ' | '))
+  tl('standing beside Avenge My Village: ' .. table.concat(t2, ' | '))
   end)
   if not ok then TL[#TL+1] = 'ERROR: ' .. tostring(e) end
 """)

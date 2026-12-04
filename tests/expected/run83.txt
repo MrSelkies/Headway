@@ -1,4 +1,4 @@
 route: 1. Wait, turn-in nearby | 2. Lightning glands | 3. Chen's turn-in | 4. Satyr Horns
 other zones: Goblin Invaders, Serena Bloodfeather, Avenge My Village
 out of the way: 0 (Serena's turn-in went with her)
-with Sun Rock taking two: 1. Avenge My Village | 2. turn in Avenge My Village | 3. Satyr Horns
+standing beside Avenge My Village: 1. Satyr Horns
