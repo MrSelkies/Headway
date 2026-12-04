@@ -800,6 +800,12 @@ QR.AddSpawnPoints = AddSpawnPoints
 -- path, and the quest is marked "Patrols" (4.0, #32). Questie draws the path on the map; Headway
 -- doesn't. `ctx.patrol` gets the NPC's name.
 local function AddNpcPoints(list, npc, label, ctx)
+  -- where you found them yourself, when Questie had them 30+ yards off or nowhere (Learn.lua)
+  local learned = QR.LearnedNpcSpot and QR.LearnedNpcSpot(npc)
+  if learned then
+    list[#list + 1] = { uiMap = learned.uiMap, zx = learned.zx, zy = learned.zy, label = label, learnedNpc = true }
+    return
+  end
   local spawns = dbGet("Npc", npc, "spawns")
   AddSpawnPoints(list, spawns, label)
   local wp = dbGet("Npc", npc, "waypoints")
@@ -924,7 +930,7 @@ local function Finalize(raw)
   local i = 1
   while i <= count do
     local r = raw[floor(i)]
-    local ui = UiMapForArea(r.area)
+    local ui = r.uiMap or UiMapForArea(r.area) -- (a learned spot comes by map, not area)
     local cont, wx, wy = ToWorld(ui, r.zx / 100, r.zy / 100)
     out[#out + 1] = { area = r.area, uiMap = ui, zx = r.zx, zy = r.zy, cont = cont, x = wx, y = wy, label = r.label }
     i = i + step
@@ -1184,7 +1190,11 @@ function QR.BuildRoute(st)
       local pts, npc, learned = QR.QuestPoints(q)
       q.npc = npc
       q.learned = learned or nil
-      local spot = QR.PickSpot(pts, st.player)
+      -- (a turn-in is a person in one spot: the nearest of their spawns, never an average, so
+      -- the pin lands on them; work keeps the densest spot near you)
+      local spot
+      if (b == "turnin" or q.complete) and QR.PickNearest then spot = QR.PickNearest(pts, st.player) or QR.PickSpot(pts, st.player)
+      else spot = QR.PickSpot(pts, st.player) end
       if QR.RewardUpgrade then q.reward = QR.RewardUpgrade(q.id, st) end
       if spot and spot.x then
         -- For quest work (kill, collect), keep where its mobs and objects actually are, so the route
@@ -1265,7 +1275,7 @@ function QR.BuildRoute(st)
       local q = it.q
       if q.bucket == "active" and q.id and it.spot and it.spot.x and not (QR.IsSkippedQuest and QR.IsSkippedQuest(q)) then
         local fpts, fnpc = QR.FinisherSpots(q)
-        local fs = fpts and #fpts > 0 and QR.PickSpot(fpts, it.spot) or nil
+        local fs = fpts and #fpts > 0 and ((QR.PickNearest and QR.PickNearest(fpts, it.spot)) or QR.PickSpot(fpts, it.spot)) or nil
         if fs and fs.x and fs.cont == it.spot.cont then
           q.turninPlanned = true
           planned[#planned + 1] = {

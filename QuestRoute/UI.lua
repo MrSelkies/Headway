@@ -179,6 +179,29 @@ function QR.CheckAutoPin(result)
     local ok, has = pcall(C_Map.HasUserWaypoint)
     if ok and has then return true end -- a map waypoint of your own
   end
+  -- The step that's Now (Steps.lua): its own spot, so the pin is on the person or the mobs, and it
+  -- moves on by itself as you finish each step. A step with no known spot gets no pin.
+  local now = result.route and result.route.now
+  if now and QR.StepSpot then
+    local sp = QR.StepSpot(now, result.st and result.st.player)
+    if not (sp and sp.uiMap and sp.zx) then
+      if a then QR.ClearWaypoint(true) end
+      QR.autoPinKey = "none:" .. tostring(now.key)
+      return true
+    end
+    local key = "step:" .. tostring(now.key)
+    if key == QR.autoPinKey then return true end -- pinned already, or you unpinned it (or TomTom cleared it on arrival)
+    QR.autoPinKey = key
+    local ids = {}
+    for _, it in ipairs(now.items or {}) do if it.q and it.q.id then ids[it.q.id] = true end end
+    QR.SetWaypoint({ uiMap = sp.uiMap, zx = sp.zx, zy = sp.zy, label = now.name, ids = ids, step = now.key }, true, true)
+    QuestRouteDB = QuestRouteDB or {}
+    if QR.activePin and not QuestRouteDB.autoPinNoted and QR.ShowToast then
+      QuestRouteDB.autoPinNoted = true
+      pcall(QR.ShowToast, "Your next step is pinned", "Headway pins each step as you go. Turn this off in Options, under Map.", "pin", QR.Theme.gold)
+    end
+    return true
+  end
   local s
   for _, st in ipairs(result.route and result.route.stops or {}) do
     if st.uiMap and st.zx then s = st break end

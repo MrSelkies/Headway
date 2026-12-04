@@ -39,9 +39,8 @@ GEAR  priority: MEDIUM
 
 
 --- compact ---
-1. Orgrimmar 75, 25  - ~400 yd  (on the way) [PIN]
-   walk ~1 min
-   TURN IN  [18] Rilli Greasygob  +1,450 xp  > Rilli Greasygob [CLICK]
+Now: Rilli Greasygob  (on the way) [PIN]
+   turn in Rilli Greasygob
 Then: Orgrimmar 48, 70
 Gear: MEDIUM
 Option: Wailing Caverns with a group [PIN]

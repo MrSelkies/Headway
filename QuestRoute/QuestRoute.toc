@@ -30,6 +30,7 @@ LegacyData.lua
 Legacy.lua
 Budget.lua
 Plan.lua
+Steps.lua
 Moments.lua
 Comfort.lua
 Integration.lua

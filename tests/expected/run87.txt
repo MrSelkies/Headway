@@ -1,0 +1,45 @@
+merged: true, stops left: 2, place: The Crossroads
+place summary: 6 turn-ins, 3 pick-ups, train
+arrived by Johaan: Now = Apothecary Johaan (turn in Fields of Grief  -  pick up A New Plague)
+   steps: 1 Apothecary Johaan | 2 Junior Apothecary Holland | 3 Deathguard Dillinger | 4 Eleanor Shackleton | 5 Innkeeper Renee | 6 Executor Zygand | 7 Shari Stilwell
+Eleanor done out of order: Now = Apothecary Johaan (turn in Fields of Grief  -  pick up A New Plague)
+   steps: 1 Apothecary Johaan | 2 Junior Apothecary Holland | 3 Deathguard Dillinger | 4 Innkeeper Renee | 5 Executor Zygand | 6 Shari Stilwell
+a few yards away: Now = Apothecary Johaan (turn in Fields of Grief  -  pick up A New Plague)
+   steps: 1 Apothecary Johaan | 2 Junior Apothecary Holland | 3 Deathguard Dillinger | 4 Innkeeper Renee | 5 Executor Zygand | 6 Shari Stilwell
+next to Zygand: Now = Executor Zygand (turn in Vital Intelligence  -  pick up At War With The Scarlet Crusade)
+   steps: 1 Executor Zygand | 2 Junior Apothecary Holland | 3 Apothecary Johaan | 4 Deathguard Dillinger | 5 Innkeeper Renee | 6 Shari Stilwell
+clicked Dillinger: Now = Deathguard Dillinger (pick up A Putrid Task)
+   steps: 1 Executor Zygand | 2 Junior Apothecary Holland | 3 Apothecary Johaan | 4 Deathguard Dillinger | 5 Innkeeper Renee | 6 Shari Stilwell
+with a quest of unknown spot: Now = Apothecary Johaan (turn in Fields of Grief  -  pick up A New Plague)
+   steps: 1 Apothecary Johaan | 2 Junior Apothecary Holland | 3 Deathguard Dillinger | 4 Innkeeper Renee | 5 Executor Zygand | 6 Shari Stilwell | 7 Missing Data
+   last step kind: unknown
+card, arriving:
+   | Go to The Crossroads
+   | 6 steps: 5 turn-ins, 3 pick-ups, train  -  ~3 min
+   | First: Deathguard Dillinger
+   | Level 7 there
+   | walk ~1 min
+   | The Barrens 45, 24
+   | [6] Plainstrider Menace
+card, there:
+   | Apothecary Johaan
+   | TURN IN  [6] Fields of Grief  > Apothecary Johaan
+   | PICK UP  [6] A New Plague  > Apothecary Johaan
+   | Then: Junior Apothecary Holland   The Crossroads 1 of 6
+   | The rest of The Crossroads (5 more, ~2 min)
+   | The Barrens 45, 24
+   | [6] Plainstrider Menace
+card, there, the rest open:
+   | Apothecary Johaan
+   | TURN IN  [6] Fields of Grief  > Apothecary Johaan
+   | PICK UP  [6] A New Plague  > Apothecary Johaan
+   | Then: Junior Apothecary Holland   The Crossroads 1 of 6
+   | Hide The Crossroads (5 more, ~2 min)
+   | 2  Junior Apothecary Holland:  turn in Gordo's Task
+   | 3  Deathguard Dillinger:  pick up A Putrid Task
+   | 4  Innkeeper Renee:  turn in A Rogue's Deal
+   | 5  Executor Zygand:  turn in Vital Intelligence  -  pick up At War With The Scarlet Crusade
+   | 6  Shari Stilwell:  turn in Continue Your Training  -  train (new spells at level 7)
+   | The Barrens 45, 24
+   | [6] Plainstrider Menace
+two spawns: nearest 52.0, 30.0 (the average would be 53.0)
