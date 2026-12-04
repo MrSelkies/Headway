@@ -226,7 +226,18 @@ function QR.ZoneAdvice(st)
     end
   end
 
-  cached = { current = current, next = nextZones, advice = advice, moveOn = (moveOn and nextZones[1]) and true or false,
+  -- Every zone you could sensibly quest in at your level (the zone chooser lists them).
+  local all = {}
+  for _, e in pairs(zones) do
+    local zi = ZoneInfo(e.name)
+    if zi and e.uiMap and ZoneForMe(e.name, st, current and current.name) and zi[1] <= L + 2 and zi[2] >= L
+      and not (QR.cities and QR.cities[e.uiMap]) and not Enemy(e.area) then
+      e.min, e.max = zi[1], zi[2]
+      all[#all + 1] = e
+    end
+  end
+
+  cached = { current = current, next = nextZones, advice = advice, moveOn = (moveOn and nextZones[1]) and true or false, all = all,
     upcoming = upcoming, upcomingAt = upcomingAt, nearTop = nearTop and not moveOn }
   cachedAt, cachedKey = now, key
   return cached

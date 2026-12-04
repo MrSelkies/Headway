@@ -1,0 +1,55 @@
+exec(open("run20.py").read().split('if sc == "route":')[0])
+# 4.0 zone chooser (#37): zones with your quests and zones for your level, the best first with why;
+# "Show my best route" picks it; choosing one makes it the plan.
+rt.execute("""
+  TL = {}
+  local function tl(s) TL[#TL+1] = s end
+  local ok, e = pcall(function()
+  local QR = QuestRouteCore
+  QuestRouteDB.planEnabled = true
+  QuestRouteCharDB.plan = nil
+  local refresh = QR.Refresh
+  QR.Refresh = function() end
+  local function spot(ui, x, y) local c, wx, wy = QR.ToWorld(ui, x / 100, y / 100); return { uiMap = ui, zx = x, zy = y, cont = c, x = wx, y = wy } end
+  local function item(id, title, bucket, ui, x, y) return { q = { id = id, title = title, bucket = bucket }, spot = spot(ui, x, y), value = 10 } end
+  local items = {
+    item(101, 'Raptor Thieves', 'active', 1413, 55, 40), item(102, 'Kolkar Leaders', 'active', 1413, 45, 35),
+    item(103, 'Fur Trade', 'active', 1413, 62, 30), item(201, 'Vile Familiars', 'active', 1411, 45, 55),
+    item(301, 'Stonetalon pick-up', 'pickup', 1442, 50, 50),
+  }
+  local here = { mapID = 1413 }; here.cont, here.x, here.y = QR.ToWorld(1413, 0.5, 0.4)
+  local st = { player = here, level = 15, faction = 'Horde', quests = {} }
+  QR.PlanSplit(items, st)
+  -- zone advice: Stonetalon has quests waiting at your level, and you're not done with the Barrens
+  local za = QR.ZoneAdvice
+  QR.ZoneAdvice = function() return { all = { { uiMap = 1442, good = 6, green = 0, min = 15, max = 25 }, { uiMap = 1413, good = 8, green = 2, min = 10, max = 25 } }, moveOn = false, next = {} } end
+  local function show(label)
+    local list = QR.PlanZoneOptions({ st = st })
+    tl(label)
+    for _, e in ipairs(list) do
+      tl('  ' .. e.name .. (e.best and ' [best]' or '') .. (e.current and ' [your zone]' or '') .. ': ' .. e.why)
+    end
+  end
+  show('in the Barrens with most quests there:')
+  -- time to move on: the advice's next zone is the best
+  QR.ZoneAdvice = function() return { all = { { uiMap = 1442, good = 6, green = 0, min = 15, max = 25 }, { uiMap = 1413, good = 1, green = 9, min = 10, max = 25 } }, moveOn = true, next = { { uiMap = 1442 } } } end
+  show('when the Barrens is nearly done:')
+  QR.BestPlan({ st = st })
+  tl('Show my best route: plan ' .. QuestRouteCharDB.plan.name .. ', chosen ' .. tostring(QuestRouteCharDB.plan.chosen))
+  -- picking a zone from the list makes it the plan, as your choice
+  QR.SetPlanZone(1411)
+  tl('picked Durotar: plan ' .. QuestRouteCharDB.plan.name .. ', chosen ' .. tostring(QuestRouteCharDB.plan.chosen))
+  -- the window opens with the best route first
+  QR.ShowZoneChooser({ st = st })
+  local titles = {}
+  for _, c in ipairs(QR.zoneChooserCards) do
+    if c.shown then titles[#titles + 1] = QR.StripColors(rawget(c.title, 'text') or '?') end
+  end
+  tl('chooser cards: ' .. table.concat(titles, ' | '))
+  QR.ZoneAdvice = za
+  QR.Refresh = refresh
+  QuestRouteDB.planEnabled = nil
+  end)
+  if not ok then TL[#TL+1] = 'ERROR: ' .. tostring(e) end
+""")
+for l in rt.eval("TL").values(): print(l)

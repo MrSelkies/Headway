@@ -489,9 +489,10 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
       rows[#rows + 1] = { kind = "meta", icon = "zone",
         text = "Questing in " .. plan.name .. ": " .. plan.quests .. (plan.quests == 1 and " quest" or " quests") ..
           (plan.away and C(GREY, "  - your route continues there") or ""),
+        onClick = function() if QR.ShowZoneChooser then QR.ShowZoneChooser() end end,
         tip = { "Where you're leveling",
           "The route is about " .. plan.name .. ", wherever you're standing. A trip to town doesn't change it.",
-          "Headway asks before switching zones." } }
+          "Headway asks before switching zones.", "Click to choose another zone, or to see your best route." } }
       if plan.suggest then
         local sg, keepName = plan.suggest, plan.name
         rows[#rows + 1] = { kind = "meta", icon = "dot",

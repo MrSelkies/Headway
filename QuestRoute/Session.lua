@@ -603,6 +603,98 @@ function QR.ShowDungeonPicker(result, fromSession)
 end
 
 ------------------------------------------------------------------------------------------
+-- Choosing where to level (4.0's plan): "Show my best route", then the zones that fit, best first,
+-- each with why. Picking one makes it the plan.
+------------------------------------------------------------------------------------------
+
+local zdlg
+local zcards = {}
+QR.zoneChooserCards = zcards -- for the tests
+
+function QR.ShowZoneChooser(result)
+  result = result or QR.last or {}
+  local list = {}
+  if QR.PlanZoneOptions then list = QR.PlanZoneOptions(result) or {} end
+  local T = QR.Theme
+  if not zdlg then
+    zdlg = CreateFrame("Frame", "QuestRouteZoneChooser", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    zdlg:SetWidth(516)
+    zdlg:SetPoint("TOP", UIParent, "TOP", 0, -120)
+    zdlg:SetFrameStrata("DIALOG")
+    zdlg:SetMovable(true); zdlg:EnableMouse(true); zdlg:RegisterForDrag("LeftButton")
+    zdlg:SetScript("OnDragStart", zdlg.StartMoving)
+    zdlg:SetScript("OnDragStop", zdlg.StopMovingOrSizing)
+    zdlg.icon = zdlg:CreateTexture(nil, "ARTWORK")
+    zdlg.icon:SetSize(30, 30); zdlg.icon:SetPoint("TOPLEFT", 14, -14)
+    zdlg.title = zdlg:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    zdlg.title:SetPoint("TOPLEFT", zdlg.icon, "TOPRIGHT", 10, -1); zdlg.title:SetJustifyH("LEFT")
+    zdlg.title:SetText("Where to level")
+    zdlg.sub = zdlg:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    zdlg.sub:SetPoint("TOPLEFT", zdlg.title, "BOTTOMLEFT", 0, -4); zdlg.sub:SetJustifyH("LEFT")
+    zdlg.sub:SetWidth(440)
+    if zdlg.sub.SetWordWrap then zdlg.sub:SetWordWrap(true) end
+    zdlg.close = QR.IconButton(zdlg, "close", "Close", function() zdlg:Hide() end, 14)
+    zdlg.close:SetPoint("TOPRIGHT", -8, -8)
+    zdlg.later = CreateFrame("Button", nil, zdlg, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    zdlg.later:SetSize(90, 20)
+    QR.SkinFlat(zdlg.later, T.bar, T.cardBorder)
+    zdlg.later.text = zdlg.later:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    zdlg.later.text:SetPoint("CENTER"); zdlg.later.text:SetText("Close")
+    zdlg.later:SetScript("OnClick", function() QR.UISound("click"); zdlg:Hide() end)
+    tinsert(UISpecialFrames, "QuestRouteZoneChooser")
+  end
+  QR.SkinFlat(zdlg, T.winBg, T.gold, 0.97)
+  QR.SetIcon(zdlg.icon, "zone")
+  local st = result.st or {}
+  zdlg.sub:SetText("Level " .. (st.level or "?") .. ". Your route stays in the zone you pick, wherever you are; " ..
+    "quests elsewhere wait under Other zones.")
+
+  local y = -14 - 30 - 8 - math.max(12, zdlg.sub:GetStringHeight() or 24) - 10
+  local function place(i, iconKey, title, desc, right, border, onClick)
+    local c = Card(zdlg, i, zcards)
+    c:ClearAllPoints()
+    c:SetPoint("TOPLEFT", 16, y)
+    QR.SetIcon(c.icon, iconKey)
+    c.title:SetText(title)
+    c.desc:SetText(desc)
+    c.stats:SetText(right or "")
+    c:SetBackdropBorderColor(border[1], border[2], border[3], 1)
+    for _, chip in ipairs(c.chips) do chip:Hide() end
+    c:SetScript("OnClick", function() QR.UISound("click"); zdlg:Hide(); onClick() end)
+    local rightW = c.stats:GetStringWidth() or 0
+    c.desc:SetWidth(math.max(160, 484 - 50 - 12 - rightW - 16))
+    c.title:SetWidth(math.max(160, 484 - 50 - 12 - rightW - 16))
+    local h = math.max(46, (c.title:GetStringHeight() or 14) + 3 + (c.desc:GetStringHeight() or 12) + 18)
+    c:SetHeight(h)
+    c:Show()
+    y = y - h - 6
+  end
+  -- The best route first: what Headway would pick for you now.
+  place(1, "star", "Show my best route",
+    "Headway picks the best place and quests for you now, from your level, quest log, gear and where you've been.",
+    nil, T.gold, function() QR.BestPlan(result) end)
+  local n = 1
+  for _, e in ipairs(list) do
+    n = n + 1
+    local tags = (e.best and "  |cff7fd97fRecommended|r" or "") .. (e.current and "  |cffffd100Your zone now|r" or "")
+    local range = e.min and ("|cff9a9484  " .. e.min .. "-" .. e.max .. "|r") or ""
+    local target = e.uiMap
+    place(n, "zone", e.name .. range .. tags, (e.why ~= "" and (e.why:gsub("^%l", string.upper) .. ".") or ""),
+      nil, e.best and T.gold or T.cardBorder, function() QR.SetPlanZone(target) end)
+  end
+  for i = n + 1, #zcards do zcards[i]:Hide() end
+  y = y - 6
+  zdlg.later:ClearAllPoints(); zdlg.later:SetPoint("TOPRIGHT", -16, y)
+  zdlg:SetHeight(-y + 34)
+  local base = (QR.UIScale and QR.UIScale()) or 1
+  zdlg:SetScale(base * (QR.checkInScale or 1.3) * 0.85)
+  zdlg:SetAlpha(0)
+  zdlg:Show()
+  if QR.FadeTo then QR.FadeTo(zdlg, 1, 0.25) else zdlg:SetAlpha(1) end
+  QR.UISound("open")
+end
+
+------------------------------------------------------------------------------------------
 -- Choosing the zone to explore (Legacy: Explorer): every zone with subzones left, the ones in
 -- your level range first, then the most left to discover.
 ------------------------------------------------------------------------------------------

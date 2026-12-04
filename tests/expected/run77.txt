@@ -1,0 +1,11 @@
+in the Barrens with most quests there:
+  The Barrens [best] [your zone]: 3 of your quests, 8 at your level
+  Stonetalon Mountains: 1 to pick up on the way, 6 at your level
+  Durotar: 1 of your quests
+when the Barrens is nearly done:
+  Stonetalon Mountains [best]: 1 to pick up on the way, 6 at your level, time to move on to it
+  The Barrens [your zone]: 3 of your quests, 1 at your level, mostly green now
+  Durotar: 1 of your quests
+Show my best route: plan Stonetalon Mountains, chosen nil
+picked Durotar: plan Durotar, chosen true
+chooser cards: Show my best route | Stonetalon Mountains  15-25  Recommended | The Barrens  10-25  Your zone now | Durotar

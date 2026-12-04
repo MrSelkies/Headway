@@ -179,7 +179,7 @@ function QR.PlanSplit(items, st)
   end
 
   st.plan = { uiMap = zone, name = plan.name, quests = n, away = away, chosen = plan.chosen,
-    suggest = suggest, lastPos = plan.lastPos, hereZone = hereZone }
+    suggest = suggest, lastPos = plan.lastPos, hereZone = hereZone, counts = count, pickups = pickups }
   return mine, other
 end
 
@@ -190,6 +190,73 @@ function QR.PlanStart(st)
   local cont = QR.ToWorld and QR.ToWorld(p.uiMap, 0.5, 0.5)
   if st.player and st.player.x and st.player.cont == cont then return cont, st.player end
   return cont, p.lastPos and p.lastPos.cont == cont and p.lastPos or nil
+end
+
+-- The zone chooser's list: zones with your quests, and zones for your level with quests waiting.
+-- Each has why it fits; the best one (what "Show my best route" picks) comes first.
+function QR.PlanZoneOptions(result)
+  result = result or QR.last or {}
+  local st = result.st or {}
+  local p = st.plan
+  if not p then return {}, nil end
+  local z = QR.ZoneAdvice and QR.ZoneAdvice(st) or {}
+  local byMap, list = {}, {}
+  local function get(ui)
+    if not ui or IsCity(ui) then return nil end
+    local e = byMap[ui]
+    if not e then
+      e = { uiMap = ui, name = QR.MapName and QR.MapName(ui) or tostring(ui), log = 0, pick = 0, waiting = 0, green = 0 }
+      byMap[ui] = e
+      list[#list + 1] = e
+    end
+    return e
+  end
+  for ui, n in pairs(p.counts or {}) do local e = get(ui); if e then e.log = n end end
+  for ui, n in pairs(p.pickups or {}) do local e = get(ui); if e then e.pick = n end end
+  for _, a in ipairs(z.all or {}) do
+    local e = get(a.uiMap)
+    if e then e.waiting, e.green, e.min, e.max = a.good or 0, a.green or 0, a.min, a.max end
+  end
+  for _, e in ipairs(list) do
+    e.current = e.uiMap == p.uiMap
+    e.score = 2 * e.log + e.pick + e.waiting + 0.5 * e.green
+  end
+  -- Best: where the zone advice says to move on to, when it's time; otherwise the zone with the most.
+  local best
+  if z.moveOn and z.next and z.next[1] then best = byMap[z.next[1].uiMap] end
+  if not best then
+    for _, e in ipairs(list) do if not best or e.score > best.score then best = e end end
+  end
+  for _, e in ipairs(list) do
+    local why = {}
+    if e.log > 0 then why[#why + 1] = e.log .. " of your quests" end
+    if e.pick > 0 then why[#why + 1] = e.pick .. " to pick up on the way" end
+    if e.waiting > 0 then why[#why + 1] = e.waiting .. " at your level" end
+    if e.green > e.waiting and e.green > 0 then why[#why + 1] = "mostly green now" end
+    if e == best and z.moveOn then why[#why + 1] = "time to move on to it" end
+    e.why = table.concat(why, ", ")
+    e.best = e == best
+  end
+  table.sort(list, function(a, b)
+    if a.best ~= b.best then return a.best end
+    if a.current ~= b.current then return a.current end
+    return a.score > b.score
+  end)
+  local out = {}
+  for i = 1, math.min(6, #list) do if list[i].score > 0 or list[i].current then out[#out + 1] = list[i] end end
+  return out, best
+end
+
+-- "Show my best route": plan from everything Headway knows, as if starting fresh.
+function QR.BestPlan(result)
+  local _, best = QR.PlanZoneOptions(result)
+  if best then
+    SetPlan(best.uiMap, false)
+  else
+    DB().plan = nil
+  end
+  if QR.ClearRouteCache then QR.ClearRouteCache() end
+  if QR.Refresh then QR.Refresh() end
 end
 
 -- The player's choices.
