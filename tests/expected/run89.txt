@@ -1,0 +1,4 @@
+a stand-in TomTom (Shortest Path Forever), no TomTom addon: real TomTom? false
+   the stand-in was called 0 times; pin via: map
+the TomTom addon loaded: real TomTom? true
+   TomTom was called 1 time(s); pin via: tomtom
