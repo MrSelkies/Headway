@@ -525,7 +525,7 @@ QR.talentBuilds = {
     },
     {
       key = "balance", name = "Balance", tree = 1,
-      summary = "Spells from range; Moonkin Form at 40.",
+      summary = "Spells from range; Moonkin Form at 48.",
       sources = { "Icy Veins", "Method" },
       others = "Improved Entangling Roots, Overgrowth",
       steps = {

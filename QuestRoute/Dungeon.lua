@@ -7,15 +7,17 @@ local _, ns = ...
 local QR = ns.QR
 local floor = math.floor
 
--- Level bands. WoW Forever dungeons from RankedBoost's leveling guide; classic dungeons
+-- Level bands. The nine new WoW Forever dungeons from Blizzard's own list (forum post on
+-- Krol'dok Stronghold, which corrected the BlizzCon ranges; checked 4 Dec 2026); classic dungeons
 -- follow the usual community bands. Dungeons missing here fall back to their quest levels.
+QR.dungeonLevelsAsOf = "2026-12-04"
 QR.dungeonLevels = {
   ["Ragefire Chasm"] = { 13, 18 }, ["The Hall of Thanes"] = { 13, 18 },
   ["Ruins of Lordaeron"] = { 15, 20 }, ["Wailing Caverns"] = { 17, 24 },
   ["The Deadmines"] = { 17, 24 }, ["Shadowfang Keep"] = { 18, 25 },
   ["Blackfathom Deeps"] = { 22, 30 }, ["The Stockade"] = { 22, 30 },
   ["Razorfen Kraul"] = { 24, 32 }, ["Gnomeregan"] = { 25, 33 },
-  ["Excavation Site: Wetlands"] = { 26, 31 }, ["City of Dalaran"] = { 28, 33 },
+  ["Excavation Site: Wetlands"] = { 24, 29 }, ["City of Dalaran"] = { 28, 33 },
   ["Scarlet Monastery"] = { 30, 44 }, ["Razorfen Downs"] = { 34, 42 },
   ["Uldaman"] = { 35, 45 }, ["The Drowned City"] = { 35, 40 },
   ["Krol'dok Stronghold"] = { 40, 45 }, ["Zul'Farrak"] = { 42, 48 },

@@ -45,16 +45,21 @@ Agreed with Sam on 3 Dec 2026. Sam builds it with Claude; Remedy and Travis revi
   Detours don't move it, and it asks (one line on the route card, no popup) before switching zones.
 - **#36 The path map:** a leveling path from each starting zone, with alternatives, written by people
   in `PathData.lua` and checked against live quest data. Pick any zone and Headway carries on from there.
-- **#37 Zone chooser:** ranked like the dungeon list, with "Show my best route" on top.
+- **#37 Zone chooser:** zones ranked Best pick, Good pick, Fair, Not now, by what each holds for you
+  as you level and by your leveling path; the route card asks when the best pick isn't your zone.
 - **#31 Step control:** skip or hide single quests (with whatever depends on them), and a visible
   "Your changes" line with undo and reset. Hidden quests last until you unhide them; skips until logout.
 - **#32 Patrolling NPCs:** say "Patrols" and aim at the nearest point of the patrol path. Questie draws
   the path itself; Headway doesn't.
 - **#33 Training on a budget:** what to train now when you can't afford it all.
+- **Current guide data:** every piece of guide data Headway writes itself (zone ranges, the path, talent
+  builds, class quests, dungeon levels) checked against current leveling guides, and checked again
+  before each major release (`docs/DATA-REVIEW.md`). Headway can't call its advice the best if it
+  follows an outdated guide. (Sam, 4 Dec 2026.) Quest sharing (#7) waits for 4.1, after a group test.
 
 Build order: the plan first, on today's zone ranking (so detours are fixed soonest), then step
 control, then the path map and chooser, then patrols and training. Pieces merge as they're done;
-the plan stays off until the 4.0 release.
+the plan is always on (Sam, 3 Dec: no staged rollout).
 
 ## Nice to have
 

@@ -45,7 +45,9 @@ Related lessons:
 4. Open a pull request: what changed, why, how it was tested, and any test result that changed on purpose.
 5. Another contributor reviews; Sam merges. Agents can't talk to each other: write pull requests and
    issues so the next agent can pick them up cold.
-6. **Releases are Sam's call** ("ship it"): bump `## Version:` in `QuestRoute/QuestRoute.toc`, add a
+6. **Before a major release (x.0):** check Headway's own guide data against current leveling guides
+   (`docs/DATA-REVIEW.md`: what to check, sources, last dates) and log the review there.
+7. **Releases are Sam's call** ("ship it"): bump `## Version:` in `QuestRoute/QuestRoute.toc`, add a
    section at the top of `CHANGELOG.md`, update `QR.whatsNew` in `Help.lua` for big features, merge to
    `main`. The release workflow builds `QuestRoute-<version>.zip`, publishes the GitHub release and
    uploads to CurseForge (project "quest-route-forever"). Merging without a version change ships nothing.
