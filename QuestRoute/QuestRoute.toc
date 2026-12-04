@@ -24,6 +24,7 @@ ClassQuests.lua
 Dungeon.lua
 Abandon.lua
 Zones.lua
+PathData.lua
 ZonePlan.lua
 LegacyData.lua
 Legacy.lua

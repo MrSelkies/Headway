@@ -450,6 +450,14 @@ function QR.PlanZoneOptions(result)
       if ui then get(ui) end
     end
   end
+  -- the leveling path (PathData.lua): its zones for your level are always in the list
+  local race
+  if UnitRace then race = select(2, UnitRace("player")) end
+  local path = QR.PathStations and QR.PathStations(L, race, st.faction) or {}
+  for name in pairs(path) do
+    local ui = QR.UiMapByName and QR.UiMapByName(name)
+    if ui then get(ui) end
+  end
   -- what each zone still holds for you (counted from all of Questie's quests there)
   if not zoneQuests and QR.BuildZoneQuestIndex then
     QR.BuildZoneQuestIndex(function() if QR.zoneChooserShown and QR.zoneChooserShown() then QR.ShowZoneChooser() end end)
@@ -479,6 +487,14 @@ function QR.PlanZoneOptions(result)
     -- How recommended it is: the quests there for you (your own count double), weighed by how the
     -- zone fits your level and how far it is. (The leveling path, #36, joins this later.)
     e.score = (2 * e.log + e.pick + e.worth) * e.fitFactor * (e.farAway and 0.8 or 1)
+    -- the leveling path: next on your path counts for more, an alternative on it a little more
+    local onPath = e.name and path[e.name]
+    if onPath then
+      e.path = onPath.kind
+      e.score = e.score * (onPath.kind == "next" and 1.3 or 1.1)
+      e.pathText = onPath.kind == "next" and ("next on your path" .. (onPath.hubs and (" (" .. onPath.hubs .. ")") or ""))
+        or "an alternative on your path"
+    end
   end
   -- Best: the best weighed. Not the zone advice's "move on to": that works from your current zone,
   -- so picking the best made a different zone the best (Sam's Stonetalon and Barrens flip). The
@@ -496,6 +512,7 @@ function QR.PlanZoneOptions(result)
   end
   for _, e in ipairs(list) do
     local why = {}
+    if e.pathText then why[#why + 1] = e.pathText end
     why[#why + 1] = (e.waiting == 0 and "None" or tostring(e.waiting)) .. " open now"
     if e.total then
       local all = e.total + (e.totalGreen or 0)

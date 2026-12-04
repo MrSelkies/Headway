@@ -23,7 +23,7 @@ def setup(with_lib):
           function LibStub(name, silent) return libs[name] end
         """)
     ns = rt.table()
-    for f in ["Core.lua", "Options.lua", "XP.lua", "Travel.lua", "Gear.lua", "Services.lua", "GearScout.lua", "Pickup.lua", "Learn.lua", "Chains.lua", "ClassQuests.lua", "Dungeon.lua", "Abandon.lua", "Zones.lua", "ZonePlan.lua", "Budget.lua", "Plan.lua", "Moments.lua", "Comfort.lua", "Integration.lua", "Help.lua", "TalentBuilds.lua", "Talents.lua", "Supplies.lua", "Training.lua", "Session.lua", "Party.lua", "Alts.lua", "Skin.lua", "Render.lua", "MapRoute.lua", "UI.lua", "Minimap.lua"]:
+    for f in ["Core.lua", "Options.lua", "XP.lua", "Travel.lua", "Gear.lua", "Services.lua", "GearScout.lua", "Pickup.lua", "Learn.lua", "Chains.lua", "ClassQuests.lua", "Dungeon.lua", "Abandon.lua", "Zones.lua", "PathData.lua", "ZonePlan.lua", "Budget.lua", "Plan.lua", "Moments.lua", "Comfort.lua", "Integration.lua", "Help.lua", "TalentBuilds.lua", "Talents.lua", "Supplies.lua", "Training.lua", "Session.lua", "Party.lua", "Alts.lua", "Skin.lua", "Render.lua", "MapRoute.lua", "UI.lua", "Minimap.lua"]:
         load(ADDON + f, "QuestRoute", ns)
     rt.execute("""
       for _, f in ipairs(ALL_FRAMES) do
