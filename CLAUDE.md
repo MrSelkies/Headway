@@ -40,7 +40,8 @@ Related lessons:
    `remedyxz/explore-list`). Never push straight to `main`.
 2. Make the change. Keep it focused: two people editing `Render.lua` or `Core.lua` at once is where
    conflicts come from. Say in the issue what you're working on.
-3. Run the checks (below). Install into the game and try it.
+3. Run the checks (below). Install into the game and try it. On WoW Forever, `/reload` picks up every
+   change, including new files added to the TOC: no game restart needed (checked 3 Dec 2026).
 4. Open a pull request: what changed, why, how it was tested, and any test result that changed on purpose.
 5. Another contributor reviews; Sam merges. Agents can't talk to each other: write pull requests and
    issues so the next agent can pick them up cold.
