@@ -374,6 +374,12 @@ local SECURE = {
   bags = { attrs = { type = "click", clickbutton = "MainMenuBarBackpackButton" },
     tip = function() return "Bags", "Click: open your backpack" end },
 }
+-- the route's hearth line ("HEARTH to Splintertree Post, then..."): the same button, a second copy
+SECURE.hearthLeg = { attrs = SECURE.hearth.attrs, tip = function(info)
+  info = info or {}
+  return "Hearthstone" .. (info.bind and (": " .. info.bind) or ""),
+    info.ready and "Click to hearth" or ("On cooldown" .. (info.remaining and (": " .. QR.FormatTime(info.remaining)) or ""))
+end }
 local secureBtns = {}
 
 -- A quest item to use ("use:<itemID>"): a secure item button, like the Hearth line. Your click

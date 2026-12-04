@@ -109,6 +109,8 @@ local function TravelLine(s, bind)
   return C(GREY, "walk " .. walk)
 end
 
+local hearthNow -- your Hearthstone right now (QR.Render sets it): the route's hearth line uses it
+
 local function StopRows(rows, s, prefix, withTravel, verdict, bind)
   local zone = QR.MapName(s.uiMap)
   local head = prefix .. Where(zone, s.zx, s.zy)
@@ -158,7 +160,17 @@ local function StopRows(rows, s, prefix, withTravel, verdict, bind)
     local tl = TravelLine(s, bind)
     local mode = s.travel and s.travel.mode or "walk"
     local icon = (mode == "fly") and "fly" or (mode == "hearth" or mode == "hearth+fly") and "hearth" or "walk"
-    if tl then rows[#rows + 1] = { text = "   " .. tl, kind = "note", icon = icon } end
+    if tl then
+      local row = { text = "   " .. tl, kind = "note", icon = icon }
+      -- The route's first hearth: a secure game button over the line (UI.lua, "hearthLeg"), so your
+      -- click uses your Hearthstone, like an action bar button. Headway itself never uses it.
+      if icon == "hearth" and hearthNow and hearthNow.have and not rows.hearthLeg then
+        rows.hearthLeg = true
+        row.secure = "hearthLeg"
+        row.secureInfo = { bind = bind, ready = hearthNow.ready, remaining = hearthNow.remaining }
+      end
+      rows[#rows + 1] = row
+    end
   end
   if withTravel and s.fpTip then
     local f = s.fpTip
@@ -275,6 +287,7 @@ local function HereRows(rows, here, s, place)
 end
 
 function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
+  hearthNow = tinfo and tinfo.hearthStatus
   UsePalette()
   local rows = {}
   local function add(text, pin, quest) rows[#rows + 1] = { text = text or "", pin = pin, quest = quest } end
