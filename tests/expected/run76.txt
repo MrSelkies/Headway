@@ -1,6 +1,6 @@
 plan: The Barrens, 4 quests, away true, chosen nil
 route: Raptor Thieves, Kolkar Leaders, Fur Trade, Fur Trade (turn-in), Lost in Battle
-other zones: Vile Familiars
+other zones: Vile Familiars, A Peon Pick-up
 suggest: nil
 route on the plan continent from: where you are
 in the Barrens: away false, last position saved 1413

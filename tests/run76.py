@@ -1,7 +1,8 @@
 exec(open("run20.py").read().split('if sc == "route":')[0])
 # 4.0's plan (#35): the route is about the zone you're leveling in. Barrens quests while standing in
 # Orgrimmar (Remedy's case): the plan is the Barrens, the route stays there, Durotar's quest goes to
-# "Other zones", a pick-up in Durotar is dropped, and a turn-in over the border stays with its quest.
+# "Other zones" (with a pick-up there, kept only if it turns out to be on the way), and a turn-in
+# over the border stays with its quest.
 rt.execute("""
   TL = {}
   local function tl(s) TL[#TL+1] = s end

@@ -13,6 +13,7 @@ QR.planRules = {
   mostlyElsewhere = 2,    -- another zone has this many times the plan's quests (and at least minQuests)
   activityTurnins = 2,    -- turn-ins in another zone within activityWindow: you're questing there now
   activityWindow = 1800,  -- seconds
+  passBy = 300,           -- yards: another zone's stop this close to the route goes on it
   keepFor = 1800,         -- after "keep", the same suggestion waits this long
 }
 
@@ -127,8 +128,8 @@ local function RecentIn(zone)
 end
 
 -- Split the route's items into the plan's and everyone else's. Returns planItems, otherItems
--- (other zones' quests; pick-ups outside the plan are dropped: they were only suggestions near
--- you). Sets st.plan for the route card. Does nothing (returns items) while the plan is off.
+-- (other zones' quests and pick-ups: the ones near the route still go on it, see QR.BuildRoute).
+-- Sets st.plan for the route card. Does nothing (returns items) while the plan is off.
 function QR.PlanSplit(items, st)
   if not QR.PlanEnabled() then return items, {} end
   local rules = QR.planRules
@@ -154,7 +155,7 @@ function QR.PlanSplit(items, st)
     -- A quest's own steps stay together even across the border (never cut a quest in half).
     if zones[zone] then
       for _, it in ipairs(g) do mine[#mine + 1] = it end
-    elseif q.bucket ~= "pickup" then
+    else
       for _, it in ipairs(g) do other[#other + 1] = it end
     end
   end
@@ -186,6 +187,43 @@ function QR.PlanSplit(items, st)
   st.plan = { uiMap = zone, name = plan.name, quests = n, away = away, chosen = plan.chosen,
     suggest = suggest, lastPos = plan.lastPos, hereZone = hereZone, counts = count, pickups = pickups }
   return mine, other
+end
+
+-- Another zone's stops that are close to the route go on it, where they cost least (inserted into
+-- route); returns the rest, minus pick-ups (those were only suggestions). Close: no more than passBy
+-- yards out of the way.
+function QR.PlanPassBy(route, others, start, cont)
+  local Dist = QR.Dist
+  local passBy = QR.planRules.passBy
+  local keep = {}
+  for _, s in ipairs(others) do
+    local bestI, bestC
+    if s.cont == cont then
+      for i = 0, #route do
+        local a = (i == 0) and start or route[i]
+        local b = route[i + 1]
+        local c
+        if a and b then
+          local d1, d2, d3 = Dist(a, s), Dist(s, b), Dist(a, b)
+          if d1 and d2 then c = d1 + d2 - (d3 or 0) end
+        elseif a then c = Dist(a, s)
+        elseif b then c = Dist(s, b) end
+        if c and (not bestC or c < bestC) then bestI, bestC = i, c end
+      end
+    end
+    if bestC and bestC <= passBy then
+      s.passBy = true
+      table.insert(route, bestI + 1, s)
+    else
+      local real = false
+      for _, it in ipairs(s.items or {}) do if it.q.bucket ~= "pickup" then real = true break end end
+      if real then
+        for i = #s.items, 1, -1 do if s.items[i].q.bucket == "pickup" then table.remove(s.items, i) end end
+        keep[#keep + 1] = s
+      end
+    end
+  end
+  return keep
 end
 
 -- The plan's continent (for the route), and where to order the route from when you're away.

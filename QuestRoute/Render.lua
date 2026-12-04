@@ -144,6 +144,8 @@ local function StopRows(rows, s, prefix, withTravel, verdict, bind)
   if #names == 2 then brief = brief .. ", " .. names[2]
   elseif #names > 2 then brief = brief .. string.format(" +%d more", #names - 1) end
   if s.ding then brief = brief .. "  " .. C(GREEN, "- level " .. s.ding) end
+  -- another zone's stop that's on the way (the plan never runs you past it)
+  if s.passBy then brief = brief .. "  " .. C(GREY, "- on the way") ; head = head .. "  (on the way)" end
   rows[#rows + 1] = { text = head, pin = pin, kind = "stop", num = num, title = Where(zone, s.zx, s.zy), right = right,
     highlight = num == 1, stop = s, brief = brief }
   if s.ding then
