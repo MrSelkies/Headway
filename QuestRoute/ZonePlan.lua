@@ -222,9 +222,20 @@ function QR.PlanZoneOptions(result)
     local e = get(a.uiMap)
     if e then e.waiting, e.green, e.min, e.max = a.good or 0, a.green or 0, a.min, a.max end
   end
+  local L = st.level or 1
   for _, e in ipairs(list) do
     e.current = e.uiMap == p.uiMap
     e.score = 2 * e.log + e.pick + e.waiting + 0.5 * e.green
+    -- the zone's level range comes from the zone table, whether or not quests were counted there
+    local zi = e.name and QR.levelZones and QR.levelZones[e.name]
+    if zi then e.min, e.max = e.min or zi[1], e.max or zi[2] end
+    -- how good it is for leveling now, by the quests at your level
+    local n = e.waiting
+    e.rating = n >= 10 and "Great" or n >= 5 and "Good" or n >= 1 and "Thin" or "Little left"
+    e.ratingLevel = n >= 10 and "high" or n >= 5 and "medium" or "low"
+    if e.max and L >= e.max then e.fit = "you've outleveled it"
+    elseif e.max and L >= e.max - 2 then e.fit = "near the top of its range"
+    elseif e.min and L < e.min - 1 then e.fit = "a bit high for you" end
   end
   -- Best: where the zone advice says to move on to, when it's time; otherwise the zone with the most.
   local best
@@ -234,10 +245,11 @@ function QR.PlanZoneOptions(result)
   end
   for _, e in ipairs(list) do
     local why = {}
-    if e.log > 0 then why[#why + 1] = e.log .. " of your quests" end
+    why[#why + 1] = (e.waiting == 0 and "No quests" or (e.waiting .. (e.waiting == 1 and " quest" or " quests"))) .. " at your level"
+    if e.log > 0 then why[#why + 1] = e.log .. " of yours in your log" end
     if e.pick > 0 then why[#why + 1] = e.pick .. " to pick up on the way" end
-    if e.waiting > 0 then why[#why + 1] = e.waiting .. " at your level" end
     if e.green > e.waiting and e.green > 0 then why[#why + 1] = "mostly green now" end
+    if e.fit then why[#why + 1] = e.fit end
     if e == best and z.moveOn then why[#why + 1] = "time to move on to it" end
     e.why = table.concat(why, ", ")
     e.best = e == best
@@ -251,7 +263,10 @@ function QR.PlanZoneOptions(result)
   for _, e in ipairs(list) do
     if #out >= 6 then break end
     local named = e.name and not tostring(e.name):match("^%d+$")
-    if named and (e.score > 0 or e.current) then out[#out + 1] = e end
+    -- worth listing: quests at your level, a real share of your log, or it's your zone now (a stray
+    -- turn-in somewhere doesn't make it a place to level)
+    local worth = e.current or e.best or e.waiting > 0 or e.log >= QR.planRules.minQuests
+    if named and worth then out[#out + 1] = e end
   end
   return out, best
 end

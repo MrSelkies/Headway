@@ -26,6 +26,7 @@ rt.execute("""
     item(101, 'Raptor Thieves', 'active', 1413, 55, 40), item(102, 'Kolkar Leaders', 'active', 1413, 45, 35),
     item(103, 'Fur Trade', 'active', 1413, 62, 30), item(201, 'Vile Familiars', 'active', 1411, 45, 55),
     item(301, 'Stonetalon pick-up', 'pickup', 1442, 50, 50),
+    item(501, 'Mura Runetotem', 'turnin', 1421, 43, 42), -- one stray turn-in: not a place to level
   }
   local here = { mapID = 1413 }; here.cont, here.x, here.y = QR.ToWorld(1413, 0.5, 0.4)
   local st = { player = here, level = 15, faction = 'Horde', quests = {} }
@@ -37,7 +38,7 @@ rt.execute("""
     local list = QR.PlanZoneOptions({ st = st })
     tl(label)
     for _, e in ipairs(list) do
-      tl('  ' .. e.name .. (e.best and ' [best]' or '') .. (e.current and ' [your zone]' or '') .. ': ' .. e.why)
+      tl('  ' .. e.name .. ' ' .. tostring(e.min) .. '-' .. tostring(e.max) .. ' ' .. e.rating .. (e.best and ' [best]' or '') .. (e.current and ' [your zone]' or '') .. ': ' .. e.why)
     end
   end
   show('in the Barrens with most quests there:')

@@ -680,7 +680,7 @@ function QR.ShowZoneChooser(result)
     local range = e.min and ("|cff9a9484  " .. e.min .. "-" .. e.max .. "|r") or ""
     local target = e.uiMap
     place(n, "zone", e.name .. range .. tags, (e.why ~= "" and (e.why:gsub("^%l", string.upper) .. ".") or ""),
-      nil, e.best and T.gold or T.cardBorder, function() QR.SetPlanZone(target) end)
+      RatingColor(e.ratingLevel) .. e.rating .. "|r", e.best and T.gold or T.cardBorder, function() QR.SetPlanZone(target) end)
   end
   for i = n + 1, #zcards do zcards[i]:Hide() end
   y = y - 6
