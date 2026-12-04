@@ -253,17 +253,21 @@ function QR.PlanPassBy(route, others, start, cont, here)
   -- Planned turn-ins whose work went on the route follow it: the cheapest place after that work.
   local at = {}
   for i, r in ipairs(route) do for _, it in ipairs(r.items or {}) do at[it] = i end end
+  -- (Each turn-in on its own: one quest giver often takes several, and only some of their quests'
+  -- work may be on the route. All or nothing left Sam's Avenge My Village without its turn-in.)
   for _, l in ipairs(later) do
     local after = 0
-    local all = true
+    local items = {}
     for _, it in ipairs(l.items) do
       local i = it.parent and at[it.parent]
-      if not i then all = false break end
-      if i > after then after = i end
+      if i then
+        items[#items + 1] = it
+        if i > after then after = i end
+      end
     end
-    if all then
+    if #items > 0 then
       local s = { cont = l.s.cont, x = l.s.x, y = l.s.y, uiMap = l.s.uiMap, zx = l.s.zx, zy = l.s.zy,
-        items = l.items, value = 0, kinds = { later = true }, passBy = true }
+        items = items, value = 0, kinds = { later = true }, passBy = true }
       local bestI, bestC
       for i = after, #route do
         local a, b = route[i], route[i + 1]
@@ -281,6 +285,49 @@ function QR.PlanPassBy(route, others, start, cont, here)
     end
   end
   return keep
+end
+
+-- A quest from another zone is on the route only if the route finishes it: its work and its turn-in
+-- both. Work picked up on the way whose turn-in isn't on the route (left out, or dropped as out of the
+-- way) waits under Other zones, with its turn-in. (Sam, 3 Dec: the route sent him to kill Grimtotems
+-- and Serena Bloodfeather, never turned either in, then hearthed to Ashenvale.)
+function QR.PlanKeepWhole(route, outOfWay, others)
+  local finished = {}
+  for _, s in ipairs(route) do
+    for _, it in ipairs(s.items or {}) do if it.q.projected and it.parent then finished[it.parent] = true end end
+  end
+  local moved = {}
+  for i = #route, 1, -1 do
+    local s = route[i]
+    if s.passBy and not s.kind then
+      local left = {}
+      for k = #(s.items or {}), 1, -1 do
+        local it = s.items[k]
+        -- (only quests whose turn-in could be planned: with no known turn-in, there's nothing to wait for)
+        if it.q.bucket == "active" and not it.q.projected and it.q.turninPlanned and not finished[it] then
+          moved[it] = true
+          table.insert(left, 1, table.remove(s.items, k))
+        end
+      end
+      if #left > 0 then
+        others[#others + 1] = { cont = s.cont, x = s.x, y = s.y, uiMap = s.uiMap, zx = s.zx, zy = s.zy,
+          items = left, value = 0, kinds = {} }
+      end
+      local real = false
+      for _, it in ipairs(s.items or {}) do if it.q.bucket ~= "pickup" then real = true break end end
+      if not real then table.remove(route, i) end
+    end
+  end
+  -- their turn-ins go with them, not under Out of the way
+  for i = #outOfWay, 1, -1 do
+    local s = outOfWay[i]
+    for k = #(s.items or {}), 1, -1 do
+      local it = s.items[k]
+      if it.q.projected and it.parent and moved[it.parent] then table.remove(s.items, k) end
+    end
+    if not s.kind and #(s.items or {}) == 0 then table.remove(outOfWay, i) end
+  end
+  return others
 end
 
 -- The plan's continent (for the route), and where to order the route from when you're away.

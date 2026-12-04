@@ -1391,6 +1391,7 @@ function QR.BuildRoute(st)
   end
 
   QR.PruneOrphanTurnins(ordered, outOfWay)
+  if QR.PlanKeepWhole and #ordered > 0 then otherZones = QR.PlanKeepWhole(ordered, outOfWay, otherZones) end
   for _, s in ipairs(elsewhere) do
     for i = #(s.items or {}), 1, -1 do if s.items[i].q.projected then tremove(s.items, i) end end
   end
