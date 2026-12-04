@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.4.6
+- **Fixed:** the Zones card could tell you a zone was nearly done and suggest moving on to the same zone (seen in Tirisfal Glades). Quests filed under a zone's subzones now count toward the zone, and the zone you're in is never suggested as the next one.
+
 ## 3.4.5
 - **Your next stop is pinned automatically.** Each new stop gets a pin (TomTom if you have it, otherwise the game's map pin) that moves along as you go. A pin you set yourself is left alone, and a stop you unpin stays unpinned. Turn it off in Options, under Map.
 - **Training on WoW Forever:** the trainer panel no longer says "Nothing new to train" when there are spells to learn. It now reads Forever's trainer list, which arrives a moment after the window opens, and new ranks of spells you know show up too. Visiting a trainer no longer changes its filters.
