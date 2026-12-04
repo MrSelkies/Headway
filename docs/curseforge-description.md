@@ -8,12 +8,19 @@ Read-only and suggestion-only: it never moves, clicks, accepts, turns in, abando
 
 ![The Headway window](https://raw.githubusercontent.com/MrSelkies/Headway/main/docs/screenshots/main-window.png)
 
+## New in 4.0: Take the Helm
+
+- **Your zone, your route.** Pick where you level and Headway plans around it, wherever you wander. Quests in other zones wait their turn; turn-ins you'll pass still come along.
+- **Where to level, ranked for you.** Best pick, Good pick, Fair, Not now: by what each zone holds for you over the next few levels and by your leveling path, for every race, Horde, Alliance and Skyborne, checked against current leveling guides.
+- **Your route, your way.** Skip a quest for now or hide it, with a clear undo.
+- **Patrols**, **training on a budget** and **click the hearth line to hearth**.
+
 ## Knows your class
 
 ![Talent suggestions beside the talent window](https://raw.githubusercontent.com/MrSelkies/Headway/main/docs/screenshots/talents.png)
 
 - **Talent suggestions for every class:** the next pick, shown right beside your talent window, from leveling builds made from several Forever guides (Icy Veins, Method, Mobalytics creators)
-- **Training advice:** what's worth training and what you can skip, based on the spells you actually use
+- **Training advice:** what's worth training and what you can skip, based on the spells you actually use, and what to train first when you're short on money
 - **Class quests that matter move up your route** (Cat Form, your demons, stances, totems, poisons); optional ones wait until you add them
 - **Supplies:** reminders when you're out of reagents or running low on ammo
 - Big talents coming up, like Mortal Strike at 40, in your login check-in
@@ -30,20 +37,17 @@ Log in and pick how you want to play today: **standard leveling**, **chill quest
 
 - Quests ordered by distance and value, with each **turn-in** planned after its objectives
 - **Walk, fly or hearth** for every leg, plus advice on where to set your hearth
-- Real routes between zones: passes, lifts and bridges, not straight over mountains
 - Nearby pick-ups, trainer, repair and vendor stops, and new flight paths on the way
 - **Route styles:** Standard, Chill, Group and **Dungeon Run**, plus a **time budget** (30–120 minutes)
-- Where you'll level, when new spells are due, quest chains, and when to change zones
+- Where you'll level, when new spells are due, quest chains, and when another zone is the better pick
 
-## It shows you the way
+## Your plan on the map
 
 ![Minimap button tooltip](https://raw.githubusercontent.com/MrSelkies/Headway/main/docs/screenshots/minimap-tooltip.png)
 
-- A **compass arrow** that leads to the flight master first when the plan flies
-- Your **route on the world map** (works with OpenMap) and a **trail on the minimap**
+- Your **route on the world map** (with or without OpenMap) and an optional **trail on the minimap**
+- Your next stop **pinned** automatically (TomTom or the game's own pin)
 - A **"You're here"** checklist when you reach a stop
-
-![The compass arrow](https://raw.githubusercontent.com/MrSelkies/Headway/main/docs/screenshots/arrow.png)
 - Notes on **NPC tooltips** and under the **quest log** about what the route plans
 
 ## Gear and dungeons
@@ -66,8 +70,8 @@ Log in and pick how you want to play today: **standard leveling**, **chill quest
 - A first-run tour and a built-in guide (the **?** in the title bar)
 
 ## Also
-Compact tracker, minimap button, alts window, party sync, keybindings, quest log cleanup, and **Copy for Claude** to ask an AI about your situation.
+Compact tracker, minimap button, alts window, party sync, keybindings and quest log cleanup.
 
 **Works best with Questie.** GearScout and TomTom are optional.
 
-**Commands:** /hw · /hw session · /hw talents · /hw compact · /hw help · /hw options  (/headway works too)
+**Commands:** /hw · /hw session · /hw changes · /hw talents · /hw compact · /hw help · /hw options  (/headway works too)
