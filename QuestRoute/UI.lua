@@ -181,10 +181,13 @@ function QR.CheckAutoPin(result)
     end
     local key = "step:" .. tostring(now.key)
     if key == QR.autoPinKey then return true end -- pinned already, or you unpinned it
-    QR.autoPinKey = key
     local ids = {}
     for _, it in ipairs(now.items or {}) do if it.q and it.q.id then ids[it.q.id] = true end end
     QR.SetWaypoint({ uiMap = sp.uiMap, zx = sp.zx, zy = sp.zy, label = now.name, ids = ids, step = now.key }, true, true)
+    -- Remembered only once the pin is really there: the game can refuse a map pin for a moment
+    -- (a new character's first seconds, a loading screen), and then the next refresh tries again.
+    -- (A fresh Human's first step wasn't pinned until clicked; Sam, 4 Dec.)
+    if QR.activePin then QR.autoPinKey = key end
     QuestRouteDB = QuestRouteDB or {}
     if QR.activePin and not QuestRouteDB.autoPinNoted and QR.ShowToast then
       QuestRouteDB.autoPinNoted = true
@@ -203,8 +206,8 @@ function QR.CheckAutoPin(result)
   end
   local key = StopKey(s)
   if key == QR.autoPinKey then return true end -- pinned already, or you unpinned it
-  QR.autoPinKey = key
   QR.SetWaypoint(StopPin(s), true, true)
+  if QR.activePin then QR.autoPinKey = key end -- (as above: try again next time if it didn't take)
   -- Once per account, the first time it happens: say what's going on and how to turn it off.
   QuestRouteDB = QuestRouteDB or {}
   if QR.activePin and not QuestRouteDB.autoPinNoted and QR.ShowToast then
