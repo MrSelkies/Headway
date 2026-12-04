@@ -690,7 +690,8 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     local plan = st.plan
     if plan then
       rows[#rows + 1] = { kind = "meta", icon = "zone",
-        text = "Questing in " .. plan.name .. ": " .. plan.quests .. (plan.quests == 1 and " quest" or " quests") ..
+        text = "Questing in " .. plan.name .. (plan.quests > 0 and (": " .. plan.quests .. (plan.quests == 1 and " quest" or " quests"))
+          or ((plan.pickups and (plan.pickups[plan.uiMap] or 0) > 0) and (": " .. plan.pickups[plan.uiMap] .. " to pick up")) or "") ..
           (plan.away and C(GREY, "  - your route continues there") or ""),
         onClick = function() if QR.ShowZoneChooser then QR.ShowZoneChooser() end end,
         tip = { "Where you're leveling",

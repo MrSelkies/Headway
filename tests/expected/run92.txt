@@ -1,0 +1,5 @@
+empty log, one pick-up: Questing in Durotar, 0 quests, 1 to pick up, chosen false
+empty log, pick-up in another zone: Questing in Durotar, 0 quests, 1 to pick up, chosen false
+nothing at all, in a zone: Questing in The Barrens, 0 quests, 0 to pick up, chosen false
+nothing at all, in a city: no plan
+refresh in the same empty zone keeps the plan: true

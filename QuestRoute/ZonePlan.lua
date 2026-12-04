@@ -104,14 +104,26 @@ local function SetPlan(uiMap, chosen)
 end
 
 -- Pick a zone: where you are, if enough of your quests are there; otherwise where most of them are.
-local function ChooseZone(count, st)
+-- With an empty quest log (a new character), where the quests to pick up are, else the zone you're
+-- standing in: the route always says which zone it's about, so the zone chooser is always one click
+-- away (a fresh Human had no "Questing in" line at all; Sam, 4 Dec).
+local function ChooseZone(count, st, pickups)
   local here = st.player and QR.ZoneMapOf(st.player.mapID)
   if here and not IsCity(here) and (count[here] or 0) >= QR.planRules.minQuests then return here end
-  local best, bestN
-  for z, n in pairs(count) do
-    if not bestN or n > bestN or (n == bestN and z == here) then best, bestN = z, n end
+  local function most(t)
+    local best, bestN
+    for z, n in pairs(t or {}) do
+      if not bestN or n > bestN or (n == bestN and z == here) then best, bestN = z, n end
+    end
+    return best
   end
-  return best
+  local best = most(count)
+  if best then return best end
+  if here and not IsCity(here) and (pickups and pickups[here] or 0) > 0 then return here end
+  best = most(pickups)
+  if best then return best end
+  if here and not IsCity(here) then return here end
+  return nil
 end
 
 -- Recent turn-ins by zone (for "you've been questing in X").
@@ -141,8 +153,9 @@ function QR.PlanSplit(items, st)
   -- No plan yet, or nothing left there for you (its quests done or abandoned, nothing to pick up):
   -- choose again, quietly. A zone you chose with only quests to pick up is still a plan.
   if not plan or not plan.uiMap or ((count[plan.uiMap] or 0) + (pickups[plan.uiMap] or 0)) == 0 then
-    local z = ChooseZone(count, st)
-    if z then SetPlan(z, false) end
+    local z = ChooseZone(count, st, pickups)
+    -- (the same zone again, say an empty one you're standing in: leave it, don't reset it every refresh)
+    if z and not (plan and plan.uiMap == z) then SetPlan(z, false) end
     plan = db.plan
   end
   if not plan then return items, {} end
