@@ -706,6 +706,128 @@ function QR.ShowZoneChooser(result)
 end
 
 ------------------------------------------------------------------------------------------
+-- Your changes (4.0): what you skipped, hid or chose, each with an undo; reset the route.
+------------------------------------------------------------------------------------------
+
+local cdlg
+local ccards = {}
+QR.changesCards = ccards -- for the tests
+
+local function FlatButton(parent, label, w)
+  local T = QR.Theme
+  local b = CreateFrame("Button", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  b:SetSize(w or 100, 20)
+  QR.SkinFlat(b, T.bar, T.cardBorder)
+  b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  b.text:SetPoint("CENTER"); b.text:SetText(label)
+  return b
+end
+
+function QR.ShowYourChanges()
+  local T = QR.Theme
+  if not cdlg then
+    cdlg = CreateFrame("Frame", "QuestRouteYourChanges", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    cdlg:SetWidth(516)
+    cdlg:SetPoint("TOP", UIParent, "TOP", 0, -120)
+    cdlg:SetFrameStrata("DIALOG")
+    cdlg:SetMovable(true); cdlg:EnableMouse(true); cdlg:RegisterForDrag("LeftButton")
+    cdlg:SetScript("OnDragStart", cdlg.StartMoving)
+    cdlg:SetScript("OnDragStop", cdlg.StopMovingOrSizing)
+    cdlg.icon = cdlg:CreateTexture(nil, "ARTWORK")
+    cdlg.icon:SetSize(30, 30); cdlg.icon:SetPoint("TOPLEFT", 14, -14)
+    cdlg.title = cdlg:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    cdlg.title:SetPoint("TOPLEFT", cdlg.icon, "TOPRIGHT", 10, -1); cdlg.title:SetJustifyH("LEFT")
+    cdlg.title:SetText("Your changes")
+    cdlg.sub = cdlg:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    cdlg.sub:SetPoint("TOPLEFT", cdlg.title, "BOTTOMLEFT", 0, -4); cdlg.sub:SetJustifyH("LEFT")
+    cdlg.sub:SetWidth(440)
+    if cdlg.sub.SetWordWrap then cdlg.sub:SetWordWrap(true) end
+    cdlg.close = QR.IconButton(cdlg, "close", "Close", function() cdlg:Hide() end, 14)
+    cdlg.close:SetPoint("TOPRIGHT", -8, -8)
+    cdlg.done = FlatButton(cdlg, "Close", 90)
+    cdlg.done:SetScript("OnClick", function() QR.UISound("click"); cdlg:Hide() end)
+    -- Reset asks once more before it clears anything (it can undo a lot at once).
+    cdlg.reset = FlatButton(cdlg, "Reset route", 120)
+    cdlg.reset:SetScript("OnClick", function(self)
+      QR.UISound("click")
+      if not self.armed then
+        self.armed = true
+        self.text:SetText("Click again to reset")
+        return
+      end
+      self.armed = nil
+      if QR.UnskipAll then QR.UnskipAll() end
+      local plan = QuestRouteCharDB and QuestRouteCharDB.plan
+      if plan and plan.chosen and QR.BestPlan then QR.BestPlan() end
+      QR.ShowYourChanges()
+    end)
+    cdlg.unhide = FlatButton(cdlg, "Unhide all", 100)
+    cdlg.unhide:SetScript("OnClick", function() QR.UISound("click"); if QR.UnhideAll then QR.UnhideAll() end; QR.ShowYourChanges() end)
+    tinsert(UISpecialFrames, "QuestRouteYourChanges")
+  end
+  QR.SkinFlat(cdlg, T.winBg, T.gold, 0.97)
+  QR.SetIcon(cdlg.icon, "next")
+  cdlg.reset.armed = nil
+  cdlg.reset.text:SetText("Reset route")
+
+  local list = QR.YourChanges and QR.YourChanges() or {}
+  local plan = QuestRouteCharDB and QuestRouteCharDB.plan
+  local entries = {}
+  if plan and plan.chosen then
+    entries[#entries + 1] = { title = "Your zone: " .. (plan.name or "?"), desc = "You chose it. Click to go back to Headway's best pick.",
+      undo = function() if QR.BestPlan then QR.BestPlan() end end }
+  end
+  local hidden = 0
+  for _, c in ipairs(list) do
+    if c.kind == "hide" then
+      hidden = hidden + 1
+      entries[#entries + 1] = { title = "Hidden: " .. c.title, desc = "Off the route until you unhide it. Click to unhide.", undo = c.undo }
+    else
+      entries[#entries + 1] = { title = "Skipped: " .. c.title, desc = "Off the route until you log out. Click to bring it back.", undo = c.undo }
+    end
+  end
+  cdlg.sub:SetText(#entries == 0 and "Nothing changed: this is Headway's recommended route." or
+    "Click any of these to undo it. Reset route brings back everything you skipped and Headway's own zone pick; hidden quests stay hidden.")
+
+  local y = -14 - 30 - 8 - math.max(12, cdlg.sub:GetStringHeight() or 24) - 10
+  for i, e in ipairs(entries) do
+    local c = Card(cdlg, i, ccards)
+    c:ClearAllPoints()
+    c:SetPoint("TOPLEFT", 16, y)
+    QR.SetIcon(c.icon, e.title:find("^Hidden") and "abandon" or e.title:find("^Your zone") and "zone" or "next")
+    c.title:SetText(e.title)
+    c.desc:SetText(e.desc)
+    c.stats:SetText("|cff9a9484Undo|r")
+    c:SetBackdropBorderColor(T.cardBorder[1], T.cardBorder[2], T.cardBorder[3], 1)
+    for _, chip in ipairs(c.chips) do chip:Hide() end
+    local undo = e.undo
+    c:SetScript("OnClick", function() QR.UISound("click"); undo(); QR.ShowYourChanges() end)
+    c.desc:SetWidth(400); c.title:SetWidth(400)
+    local h = math.max(42, (c.title:GetStringHeight() or 14) + 3 + (c.desc:GetStringHeight() or 12) + 16)
+    c:SetHeight(h)
+    c:Show()
+    y = y - h - 6
+  end
+  for i = #entries + 1, #ccards do ccards[i]:Hide() end
+  y = y - 6
+  cdlg.done:ClearAllPoints(); cdlg.done:SetPoint("TOPRIGHT", -16, y)
+  cdlg.reset:ClearAllPoints(); cdlg.reset:SetPoint("TOPLEFT", 16, y)
+  if #entries > hidden then cdlg.reset:Show() else cdlg.reset:Hide() end
+  cdlg.unhide:ClearAllPoints(); cdlg.unhide:SetPoint("LEFT", cdlg.reset, "RIGHT", 8, 0)
+  if hidden >= 2 then cdlg.unhide:Show() else cdlg.unhide:Hide() end
+  if not cdlg.reset:IsShown() then cdlg.unhide:ClearAllPoints(); cdlg.unhide:SetPoint("TOPLEFT", 16, y) end
+  cdlg:SetHeight(-y + 34)
+  local base = (QR.UIScale and QR.UIScale()) or 1
+  cdlg:SetScale(base * (QR.checkInScale or 1.3) * 0.85)
+  if not cdlg:IsShown() then
+    cdlg:SetAlpha(0)
+    cdlg:Show()
+    if QR.FadeTo then QR.FadeTo(cdlg, 1, 0.25) else cdlg:SetAlpha(1) end
+    QR.UISound("open")
+  end
+end
+
+------------------------------------------------------------------------------------------
 -- Choosing the zone to explore (Legacy: Explorer): every zone with subzones left, the ones in
 -- your level range first, then the most left to discover.
 ------------------------------------------------------------------------------------------

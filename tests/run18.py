@@ -24,9 +24,12 @@ rt.execute("""
   end
   tlog('right-click skipped "' .. desc .. '": stops ' .. n0 .. ' -> ' .. #r2.stops .. ', gone from route: ' .. tostring(not still) .. ', skipped count ' .. QR.skipped.count)
   local skipRow
-  for _, row in ipairs(QR.last.rows) do if row.onClick and row.text:find('skipped') then skipRow = row end end
+  for _, row in ipairs(QR.last.rows) do if row.onClick and row.text:find('Your changes') then skipRow = row end end
   tlog('skipped row: ' .. tostring(skipRow and QR.StripColors(skipRow.text)))
-  skipRow.onClick()
+  skipRow.onClick() -- opens Your changes; clicking a change undoes it
+  local card = QR.changesCards[1]
+  tlog('your changes: ' .. tostring(card and QR.StripColors(rawget(card.title, 'text') or '?')))
+  card.scripts.OnClick(card)
   tlog('after bring-back: stops ' .. #QR.last.route.stops .. ', skipped count ' .. QR.skipped.count)
 
   -- tooltip details for a turn-in stop

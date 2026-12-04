@@ -999,7 +999,7 @@ function QR.StopMenu(stop, pin)
       QR.LinkInChat(table.concat(links, " "))
     end }
   end
-  items[#items + 1] = { label = "Skip this stop", desc = "For this session. A row in the route brings it back.",
+  items[#items + 1] = { label = "Skip this stop", desc = "Until you log out. \"Your changes\" on the route undoes it.",
     fn = function() QR.SkipStop(stop) end }
   QR.ContextMenu(items, 210)
 end
@@ -1012,8 +1012,17 @@ function QR.QuestMenu(quest, ownerStop)
   end
   items[#items + 1] = { label = "Show on map", fn = function() QR.OpenQuest(quest, true) end }
   items[#items + 1] = { label = "Link in chat", fn = function() QR.LinkInChat(QR.QuestLink(quest)) end }
-  if ownerStop then
-    items[#items + 1] = { label = "Skip its stop", desc = "For this session.", fn = function() QR.SkipStop(ownerStop) end }
+  -- Your route, your call: this one quest, not its whole stop.
+  if quest.id then
+    local n = QR.DependentCount and QR.DependentCount(quest.id, quest.level) or 0
+    local also = n > 0 and (" Also drops " .. n .. (n == 1 and " follow-up." or " follow-ups.")) or ""
+    items[#items + 1] = { label = "Skip for now", desc = "Off the route until you log out." .. also,
+      fn = function() QR.SkipQuest(quest.id, quest.title) end }
+    items[#items + 1] = { label = "Hide from route", desc = "Until you unhide it. It stays in your quest log." .. also,
+      fn = function() QR.HideQuest(quest.id, quest.title) end }
   end
-  QR.ContextMenu(items, 190)
+  if ownerStop then
+    items[#items + 1] = { label = "Skip its whole stop", desc = "Until you log out.", fn = function() QR.SkipStop(ownerStop) end }
+  end
+  QR.ContextMenu(items, 230)
 end

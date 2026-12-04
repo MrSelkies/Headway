@@ -545,10 +545,19 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     rows[n0 + 1].stopIndex = i
     for j = n0 + 2, #rows do rows[j].detailOf = i; rows[j].detailSig = s.sig; rows[j].ownerStop = s end
   end
-  local nskip = QR.skipped and QR.skipped.count or 0
-  if nskip > 0 then
-    rows[#rows + 1] = { kind = "meta", icon = "next", onClick = function() QR.UnskipAll() end,
-      text = nskip .. " skipped this session  " .. C(GOLD, "- click to bring them back") }
+  -- Your changes: everything you changed about the route, with a way back (4.0).
+  if QR.RecountChanges then QR.RecountChanges() end
+  local nskip, nhide = QR.skipped and QR.skipped.count or 0, QR.hiddenCount or 0
+  local chose = st.plan and st.plan.chosen
+  if nskip > 0 or nhide > 0 or chose then
+    local parts = {}
+    if nskip > 0 then parts[#parts + 1] = nskip .. " skipped" end
+    if nhide > 0 then parts[#parts + 1] = nhide .. " hidden" end
+    if chose then parts[#parts + 1] = "your zone choice" end
+    rows[#rows + 1] = { kind = "meta", icon = "next", onClick = function() if QR.ShowYourChanges then QR.ShowYourChanges() end end,
+      text = "Your changes: " .. table.concat(parts, ", ") .. C(GREY, "  - click to see or undo"),
+      tip = { "Your changes", "Skipped: off the route until you log out.", "Hidden: off the route until you unhide it.",
+        "", { "Click to undo any of them, or reset the route." } } }
   end
 
   -- On a Dungeon Run (or exploring), your questing route waits in its own card, with a button to switch back.

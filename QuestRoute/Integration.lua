@@ -64,7 +64,8 @@ function QR.QuestStatus(qid)
   for _, e in ipairs(last.abandon and last.abandon.entries or {}) do
     if e.q.id == qid then return (e.tier == "abandon" and "Worth abandoning: " or "Consider abandoning: ") .. table.concat(e.reasons, "; ") end
   end
-  if QR.IsSkippedQuest and QR.IsSkippedQuest({ id = qid }) then return "You skipped its stop this session" end
+  if QR.IsHiddenQuest and QR.IsHiddenQuest({ id = qid }) then return "Hidden from your route" end
+  if QR.IsSkippedQuest and QR.IsSkippedQuest({ id = qid }) then return "Skipped until you log out" end
   return nil
 end
 

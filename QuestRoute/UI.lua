@@ -396,8 +396,12 @@ local function SecureButton(key)
   local ok, b = pcall(CreateFrame, "Button", "QuestRouteSecure_" .. key:gsub(":", "_"), UIParent, "SecureActionButtonTemplate")
   if not ok or not b then return nil end
   b:RegisterForClicks("AnyUp", "AnyDown")
+  -- Left-click only ("type1", not "type", which answers every mouse button): a right-click on the
+  -- row it covers must never use an item or the hearthstone.
   for k, v in pairs(a) do
-    if k == "clickbutton" then b:SetAttribute(k, rawget(_G, v)) else b:SetAttribute(k, v) end
+    if k == "clickbutton" then b:SetAttribute(k, rawget(_G, v))
+    elseif k == "type" then b:SetAttribute("type1", v)
+    else b:SetAttribute(k, v) end
   end
   b:Hide()
   b:SetScript("OnEnter", function(self)
@@ -1258,6 +1262,8 @@ SlashCmdList.QUESTROUTE = function(msg)
     if QR.TalentsCommand then QR.TalentsCommand(msg:match("^talents%s+(%S+)")) end
   elseif msg == "legacy" then
     if QR.LegacyDump then QR.ShowCopy(QR.LegacyDump()) end
+  elseif msg == "changes" then
+    if QR.ShowYourChanges then QR.ShowYourChanges() end
   elseif msg == "plan reset" then
     if QR.BestPlan then QR.BestPlan() elseif QR.ResetPlan then QR.ResetPlan() end
     Say("Plan reset: Headway picked the best zone for you again.")

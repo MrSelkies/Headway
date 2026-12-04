@@ -58,6 +58,8 @@ function QR.AbandonAnalysis(st, route, dungeons)
   local entries, byQuest = {}, {}
   local function suggest(q, tier, reason)
     if not q or q.complete then return end
+    -- a quest you hid from the route is one you're keeping on purpose
+    if QR.IsHiddenQuest and QR.IsHiddenQuest(q) then return end
     local e = byQuest[q]
     if not e then
       e = { q = q, tier = tier, reasons = {} }

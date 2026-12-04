@@ -1175,6 +1175,9 @@ function QR.BuildRoute(st)
       local cq = st.classQuests or { core = {}, optional = {} }
       st.classQuests = cq
       local core, rest = {}, {}
+      for i = #cands, 1, -1 do -- skipped and hidden quests aren't suggested (before the limit)
+        if QR.IsSkippedQuest and QR.IsSkippedQuest(cands[i].q) then tremove(cands, i) end
+      end
       for _, cnd in ipairs(cands) do
         cnd.q.bucket = "pickup"
         if QR.RewardUpgrade then cnd.q.reward = QR.RewardUpgrade(cnd.q.id, st) end

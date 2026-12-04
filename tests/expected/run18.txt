@@ -1,6 +1,7 @@
 stop rows carry their stop: true
 right-click skipped "Rilli Greasygob": stops 12 -> 11, gone from route: true, skipped count 1
-skipped row: 1 skipped this session  - click to bring them back
+skipped row: Your changes: 1 skipped  - click to see or undo
+your changes: Skipped: Rilli Greasygob
 after bring-back: stops 12, skipped count 0
 route: 1=turnin:1450  2=trainer  3=repair  4=turnin:1300  5=active:nil  6=active:nil,active:nil  7=active:nil  8=active:nil,active:nil  9=active:1550  10=active:1700  11=active:1350  12=turnin:900
 turn-in stop xp: 1450

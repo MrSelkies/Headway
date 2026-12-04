@@ -304,6 +304,10 @@ local function Build()
   local reload = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
   reload:SetSize(100, 22); reload:SetPoint("LEFT", reset, "RIGHT", 8, 0); reload:SetText("Reload UI")
   reload:SetScript("OnClick", function(self) if QR.ShowReloadConfirm then QR.ShowReloadConfirm(self) end end)
+  -- what you skipped, hid or chose (also on the route card when there's anything)
+  local changes = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+  changes:SetSize(130, 22); changes:SetPoint("LEFT", reload, "RIGHT", 8, 0); changes:SetText("Your changes...")
+  changes:SetScript("OnClick", function() if QR.ShowYourChanges then QR.ShowYourChanges() end end)
 
   -- The palette checkbox maps onto the palette setting.
   controls[#controls + 1] = function() end

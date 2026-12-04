@@ -1,45 +1,141 @@
 -- Headway: skipping stops, the level-up marker, and stop details for tooltips.
--- Skipping only hides a stop from the plan for this session; nothing in the game changes.
+-- Skipping and hiding only change Headway's plan; nothing in the game changes.
 
 local _, ns = ...
 local QR = ns.QR
 
 ------------------------------------------------------------------------------------------
--- Skip a stop (this session only: cleared on logout or /reload)
+-- Skipping and hiding (4.0: your route, your call)
+--   Skip: off the route until you log out (a /reload keeps it).
+--   Hide: off the route until you unhide it; the quest stays in your log and is never suggested.
+-- Either way, whatever needs that quest done drops out with it. Every change is listed under
+-- "Your changes" on the route card, with an undo for each (Session.lua: QR.ShowYourChanges).
 ------------------------------------------------------------------------------------------
 
+local function Store()
+  QuestRouteCharDB = QuestRouteCharDB or {}
+  local db = QuestRouteCharDB
+  db.skips = db.skips or { quests = {}, kinds = {} }
+  db.skips.quests = db.skips.quests or {}
+  db.skips.kinds = db.skips.kinds or {}
+  db.hidden = db.hidden or {}
+  return db
+end
+
+-- (QR.skipped stays the shape the rest of the addon reads: quests, kinds, count.)
 QR.skipped = { quests = {}, kinds = {}, count = 0 }
 
 local function Recount()
+  local db = Store()
+  QR.skipped.quests, QR.skipped.kinds = db.skips.quests, db.skips.kinds
   local n = 0
-  for _ in pairs(QR.skipped.quests) do n = n + 1 end
-  for _ in pairs(QR.skipped.kinds) do n = n + 1 end
+  for _ in pairs(db.skips.quests) do n = n + 1 end
+  for _ in pairs(db.skips.kinds) do n = n + 1 end
   QR.skipped.count = n
+  local h = 0
+  for _ in pairs(db.hidden) do h = h + 1 end
+  QR.hiddenCount = h
+end
+QR.RecountChanges = Recount
+
+local function Changed()
+  Recount()
+  if QR.ClearRouteCache then QR.ClearRouteCache() end
+  if QR.Refresh then QR.Refresh() end
 end
 
 function QR.SkipStop(s)
   if not s then return end
+  local db = Store()
   if s.kind then
-    QR.skipped.kinds[s.kind] = true
+    db.skips.kinds[s.kind] = true
   else
     for _, it in ipairs(s.items or {}) do
-      if it.q and it.q.id then QR.skipped.quests[it.q.id] = it.q.title or true end
+      local q = it.q
+      local id = q and (q.id or (q.parentQ and q.parentQ.id))
+      if id then db.skips.quests[id] = q.title or true end
     end
   end
-  Recount()
-  if QR.ClearRouteCache then QR.ClearRouteCache() end
-  if QR.Refresh then QR.Refresh() end
+  Changed()
 end
 
+function QR.SkipQuest(id, title)
+  if not id then return end
+  Store().skips.quests[id] = title or true
+  Changed()
+end
+
+function QR.HideQuest(id, title)
+  if not id then return end
+  local db = Store()
+  db.hidden[id] = title or true
+  db.skips.quests[id] = nil -- hidden covers it
+  Changed()
+end
+
+function QR.Unskip(id) Store().skips.quests[id] = nil; Changed() end
+function QR.UnskipKind(kind) Store().skips.kinds[kind] = nil; Changed() end
+function QR.Unhide(id) Store().hidden[id] = nil; Changed() end
+function QR.UnhideAll() Store().hidden = {}; Changed() end
+
+-- Everything skipped (not hidden: those are deliberate and stay).
 function QR.UnskipAll()
-  QR.skipped.quests, QR.skipped.kinds = {}, {}
-  Recount()
-  if QR.ClearRouteCache then QR.ClearRouteCache() end
-  if QR.Refresh then QR.Refresh() end
+  local db = Store()
+  db.skips.quests, db.skips.kinds = {}, {}
+  Changed()
 end
 
-function QR.IsSkippedQuest(q) return q and q.id and QR.skipped.quests[q.id] ~= nil end
-function QR.IsSkippedKind(kind) return kind and QR.skipped.kinds[kind] or false end
+function QR.IsHiddenQuest(q)
+  local id = q and (q.id or (q.parentQ and q.parentQ.id))
+  return id and Store().hidden[id] ~= nil or false
+end
+
+function QR.IsSkippedQuest(q)
+  local id = q and (q.id or (q.parentQ and q.parentQ.id))
+  if not id then return false end
+  local db = Store()
+  return db.skips.quests[id] ~= nil or db.hidden[id] ~= nil
+end
+function QR.IsSkippedKind(kind) return kind and Store().skips.kinds[kind] or false end
+
+-- What else drops out with a quest: its follow-ups (they need it done first).
+function QR.DependentCount(id, level)
+  local c = QR.QuestChain and QR.QuestChain(id, level)
+  return c and c.count or 0
+end
+
+-- The list for "Your changes": { kind = "skip" | "skipKind" | "hide", id, title, undo }.
+function QR.YourChanges()
+  local db = Store()
+  local out = {}
+  for id, title in pairs(db.skips.quests) do
+    out[#out + 1] = { kind = "skip", id = id, title = type(title) == "string" and title or ("Quest " .. id), undo = function() QR.Unskip(id) end }
+  end
+  local kindName = { trainer = "Class trainer", repair = "Repair", vendor = "Sell junk", ah = "Auction house", dungeon = "Dungeon entrance", explore = "Explore stops" }
+  for kind in pairs(db.skips.kinds) do
+    out[#out + 1] = { kind = "skipKind", id = kind, title = kindName[kind] or kind, undo = function() QR.UnskipKind(kind) end }
+  end
+  for id, title in pairs(db.hidden) do
+    out[#out + 1] = { kind = "hide", id = id, title = type(title) == "string" and title or ("Quest " .. id), undo = function() QR.Unhide(id) end }
+  end
+  local order = { skip = 1, skipKind = 2, hide = 3 }
+  table.sort(out, function(a, b)
+    if a.kind ~= b.kind then return order[a.kind] < order[b.kind] end
+    return tostring(a.title) < tostring(b.title)
+  end)
+  return out
+end
+
+-- Skips last until you log out: a fresh login clears them, a /reload keeps them.
+local sk = CreateFrame("Frame")
+sk:RegisterEvent("PLAYER_ENTERING_WORLD")
+sk:SetScript("OnEvent", function(_, _, isInitialLogin)
+  if isInitialLogin then
+    local db = Store()
+    db.skips = { quests = {}, kinds = {} }
+  end
+  Recount()
+end)
 
 ------------------------------------------------------------------------------------------
 -- Level-up marker
