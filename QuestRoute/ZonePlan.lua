@@ -424,12 +424,11 @@ function QR.PlanZoneOptions(result)
     -- zone fits your level and how far it is. (The leveling path, #36, joins this later.)
     e.score = (2 * e.log + e.pick + e.worth) * e.fitFactor * (e.farAway and 0.8 or 1)
   end
-  -- Best: where the zone advice says to move on to, when it's time; otherwise the best weighed.
+  -- Best: the best weighed. Not the zone advice's "move on to": that works from your current zone,
+  -- so picking the best made a different zone the best (Sam's Stonetalon and Barrens flip). The
+  -- weighing doesn't depend on which zone is yours, so the best stays put whichever you pick.
   local best
-  if z.moveOn and z.next and z.next[1] then best = byMap[z.next[1].uiMap] end
-  if not best then
-    for _, e in ipairs(list) do if not best or e.score > best.score then best = e end end
-  end
+  for _, e in ipairs(list) do if not best or e.score > best.score then best = e end end
   -- The verdict, beside each zone: how recommended it is for you, against the best.
   local top = best and best.score or 0
   for _, e in ipairs(list) do
@@ -450,7 +449,6 @@ function QR.PlanZoneOptions(result)
     if e.pick > 0 then why[#why + 1] = e.pick .. " to pick up on the way" end
     if e.green > e.waiting and e.green > 0 then why[#why + 1] = "mostly green now" end
     if e.fit then why[#why + 1] = e.fit end
-    if e == best and z.moveOn then why[#why + 1] = "time to move on to it" end
     e.why = table.concat(why, ", ")
     e.best = e == best
   end

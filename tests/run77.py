@@ -43,8 +43,16 @@ rt.execute("""
   end
   show('in the Barrens with most quests there:')
   -- time to move on: the advice's next zone is the best
-  QR.ZoneAdvice = function() return { all = { { uiMap = 1442, good = 6, green = 0, min = 15, max = 25 }, { uiMap = 1413, good = 1, green = 9, min = 10, max = 25 } }, moveOn = true, next = { { uiMap = 1442 } } } end
+  -- like the real advice, it works from your current zone: always "move on" to the other one
+  QR.ZoneAdvice = function(s2) local cur = s2.plan and s2.plan.uiMap; return { all = { { uiMap = 1442, good = 6, green = 0, min = 15, max = 25 }, { uiMap = 1413, good = 1, green = 9, min = 10, max = 25 } }, moveOn = true, next = { { uiMap = cur == 1413 and 1442 or 1413 } } } end
   show('when the Barrens is nearly done:')
+  -- picking the best never changes which zone is best (Sam: Stonetalon, then the Barrens, flip)
+  local function bestName() local _, b = QR.PlanZoneOptions({ st = st }); return b and b.name end
+  local before = bestName()
+  QR.SetPlanZone(1442); QR.PlanSplit(items, st)
+  local after = bestName()
+  QR.SetPlanZone(1413); QR.PlanSplit(items, st)
+  tl('best before picking: ' .. tostring(before) .. ', after picking Stonetalon: ' .. tostring(after) .. ', after the Barrens: ' .. tostring(bestName()))
   QR.BestPlan({ st = st })
   tl('Show my best route: plan ' .. QuestRouteCharDB.plan.name .. ', chosen ' .. tostring(QuestRouteCharDB.plan.chosen))
   -- picking a zone from the list makes it the plan, as your choice
