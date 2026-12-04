@@ -44,10 +44,6 @@ end
 
 function QR.ClearWaypoint(silent)
   local a = QR.activePin
-  if a and a.via == "tomtom" and QR.HasRealTomTom() and TomTom.RemoveWaypoint and QR.tomUid then
-    pcall(TomTom.RemoveWaypoint, TomTom, QR.tomUid)
-    QR.tomUid = nil
-  end
   if C_Map and C_Map.ClearUserWaypoint and (not a or a.via == "map") then
     pcall(C_Map.ClearUserWaypoint)
   end
@@ -81,33 +77,15 @@ function QR.TogglePin(pin, button)
   end
 end
 
--- The real TomTom addon, not a stand-in: Shortest Path Forever defines a global TomTom of its own
--- when TomTom isn't installed (so guides' pins start its journeys), and a Headway pin sent there
--- started a Shortest Path journey and said "TomTom arrow set" to players who never had TomTom
--- (Sam, 4 Dec). Without the real addon, Headway uses the game's own map pin.
-function QR.HasRealTomTom()
-  if not (TomTom and TomTom.AddWaypoint) then return false end
-  local loaded
-  if C_AddOns and C_AddOns.IsAddOnLoaded then loaded = C_AddOns.IsAddOnLoaded("TomTom")
-  elseif IsAddOnLoaded then loaded = IsAddOnLoaded("TomTom") end
-  return loaded and true or false
-end
-
+-- Pins are the game's own map pin, nothing else. (Headway used to send them to TomTom when a global
+-- TomTom existed; Shortest Path Forever defines one when TomTom isn't installed, so pins started its
+-- journeys and said "TomTom arrow set" to players without TomTom. TomTom was never part of Headway:
+-- removed, Sam 4 Dec. Shortest Path Forever still plans a journey to the game's map pin by itself,
+-- with its "Route to your map pin" setting.)
 SetWaypointRaw = function(pin, quiet)
   local Say = quiet and function() end or Say
   local x, y = pin.zx / 100, pin.zy / 100
   local where = string.format("%s %.0f, %.0f", QR.MapName(pin.uiMap) or "?", pin.zx, pin.zy)
-
-  if QR.HasRealTomTom() then
-    if QR.tomUid and TomTom.RemoveWaypoint then pcall(TomTom.RemoveWaypoint, TomTom, QR.tomUid) end
-    local ok, uid = pcall(TomTom.AddWaypoint, TomTom, pin.uiMap, x, y,
-      { title = pin.label or "Headway", crazy = true, from = "Headway" })
-    if ok then
-      QR.tomUid = uid
-      Say("TomTom arrow set: " .. where .. ". Click Unpin (or right-click Pin) to remove it.")
-      return "tomtom"
-    end
-  end
 
   if TryUserWaypoint(pin.uiMap, x, y) then
     Say("Map pin set: " .. where .. ". Click Unpin (or right-click Pin) to remove it.")
@@ -202,7 +180,7 @@ function QR.CheckAutoPin(result)
       return true
     end
     local key = "step:" .. tostring(now.key)
-    if key == QR.autoPinKey then return true end -- pinned already, or you unpinned it (or TomTom cleared it on arrival)
+    if key == QR.autoPinKey then return true end -- pinned already, or you unpinned it
     QR.autoPinKey = key
     local ids = {}
     for _, it in ipairs(now.items or {}) do if it.q and it.q.id then ids[it.q.id] = true end end

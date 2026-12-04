@@ -19,7 +19,7 @@ Headway is read-only and suggestion-only: it never moves, clicks, accepts, turns
 - **WowUp** (auto-updates): Get Addons → Install from URL → paste this repository's URL, then tick **Auto Update**.
 - **By hand:** download `QuestRoute-x.y.z.zip` from [Releases](../../releases/latest) and unzip it into `World of Warcraft\_forever_\Interface\AddOns`, so you have `AddOns\QuestRoute\QuestRoute.toc`. Restart the game.
 
-Works best with [Questie](https://github.com/Questie/Questie). [GearScout](https://github.com/Sixyn/GearScout) and TomTom are optional extras.
+Works best with [Questie](https://github.com/Questie/Questie). [GearScout](https://github.com/Sixyn/GearScout) is an optional extra.
 
 ## What it does
 

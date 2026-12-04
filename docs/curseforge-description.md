@@ -49,7 +49,7 @@ The top of your route is always **Now**: the one person to talk to or the one ob
 
 - **Walk, fly or hearth** for each leg, using the flight paths you actually know. Click the hearth line to use your Hearthstone.
 - **Your route on the world map** (with or without OpenMap), and an optional trail on the minimap.
-- **The next step pinned** for you on the game's own map (or in TomTom, if you use it).
+- **The next step pinned** for you on the game's own map.
 - **Advice along the way:** a new flight path nearby, where to set your hearth, and NPCs who walk a path ("Patrols").
 
 ## Sound advice for your class
@@ -92,7 +92,7 @@ Headway only plans and suggests. It never moves your character, clicks, targets,
 
 ---
 
-**Works best with Questie.** OpenMap and GearScout are optional, and TomTom is used if you have it.
+**Works best with Questie.** OpenMap and GearScout are optional.
 
 **Commands:** /hw · /hw session · /hw changes · /hw talents · /hw compact · /hw help · /hw options  (/headway works too)
 

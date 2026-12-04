@@ -258,7 +258,7 @@ local function Build()
   Check(frame, "showMinimapTrail", "Dotted trail on the minimap", L, y,
     "Breadcrumbs toward your next stops."); y = y - 26
   Check(frame, "autoPin", "Pin the next stop automatically", L, y,
-    "Your next step is pinned on the game's map (or in TomTom, if you have it installed) and moves along as you go. A pin you set yourself is left alone."); y = y - 26
+    "Your next step is pinned on the game's map and moves along as you go. A pin you set yourself is left alone."); y = y - 26
   Check(frame, "autoAdvance", "Move my pin to the next stop on arrival", L, y); y = y - 26
   local leftBottom = y
 
