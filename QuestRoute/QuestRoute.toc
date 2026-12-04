@@ -24,6 +24,7 @@ ClassQuests.lua
 Dungeon.lua
 Abandon.lua
 Zones.lua
+ZonePlan.lua
 LegacyData.lua
 Legacy.lua
 Budget.lua

@@ -1235,7 +1235,17 @@ function QR.BuildRoute(st)
     end
   end
 
+  -- The plan (4.0, off until then): the route is about the zone you're leveling in; other zones'
+  -- quests get their own list. ZonePlan.lua.
+  local otherItems = {}
+  if QR.PlanSplit then
+    local ok, mine, other = pcall(QR.PlanSplit, items, st)
+    if ok and mine then items, otherItems = mine, other or {}
+    elseif not ok and QR.LogError then QR.LogError("plan", mine) end
+  end
+
   tsort(items, function(a, b) return a.value > b.value end)
+  tsort(otherItems, function(a, b) return a.value > b.value end)
 
   -- Quests whose spots are close share a stop. Quest-giver visits (turn-ins, pick-ups) and quest
   -- work out in the field (kill, collect) only share one when they're right next to each other:
@@ -1257,8 +1267,9 @@ function QR.BuildRoute(st)
     if kind == "later" or s.kinds.later then return nil end
     return mixR
   end
+  local function Cluster(list)
   local stops = {}
-  for _, it in ipairs(items) do
+  for _, it in ipairs(list) do
     local placed = false
     local kind = Kind(it)
     for _, s in ipairs(stops) do
@@ -1282,6 +1293,10 @@ function QR.BuildRoute(st)
       }
     end
   end
+  return stops
+  end
+  local stops = Cluster(items)
+  local otherZones = Cluster(otherItems)
 
   -- Trainer, repair and vendor stops are routed like any other stop.
   if QR.ServiceStops then
@@ -1296,6 +1311,12 @@ function QR.BuildRoute(st)
   -- Stops on another continent go to their own list instead of dragging the route across an ocean.
   local start = (st.player and st.player.x) and st.player or nil
   local homeCont = start and start.cont
+  -- With a plan, the route is on the plan's continent, ordered from where you are when you're on
+  -- it (or from where you left off when you're not).
+  if st.plan and QR.PlanStart then
+    local cont, from = QR.PlanStart(st)
+    if cont then homeCont, start = cont, from end
+  end
   if not homeCont then
     local count = {}
     for _, s in ipairs(stops) do count[s.cont] = (count[s.cont] or 0) + 1 end
@@ -1383,10 +1404,17 @@ function QR.BuildRoute(st)
   finish(ordered, start)
   finish(outOfWay, nil)
   finish(elsewhere, nil)
+  for i = #otherZones, 1, -1 do
+    local s = otherZones[i]
+    for j = #(s.items or {}), 1, -1 do if s.items[j].q.projected then tremove(s.items, j) end end
+    if #s.items == 0 then tremove(otherZones, i) end
+  end
+  finish(otherZones, nil)
   for _, s in ipairs(outOfWay) do s.leg = nil end -- not on the route, so no leg distance
   for _, s in ipairs(elsewhere) do s.leg = nil end
+  for _, s in ipairs(otherZones) do s.leg = nil end
 
-  return { stops = ordered, outOfWay = outOfWay, elsewhere = elsewhere, buckets = buckets }
+  return { stops = ordered, outOfWay = outOfWay, elsewhere = elsewhere, otherZones = otherZones, buckets = buckets }
 end
 
 -- A planned turn-in only makes sense if the stop where you finish that quest is still on the route

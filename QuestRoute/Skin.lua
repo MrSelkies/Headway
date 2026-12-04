@@ -216,7 +216,8 @@ local function NewRow(parent)
   row:SetScript("OnClick", function(self, button)
     if button == "RightButton" then
       GameTooltip:Hide()
-      if self.stop then QR.StopMenu(self.stop, self.pin and self.pin.data)
+      if self.onRightClick then self.onRightClick(self)
+      elseif self.stop then QR.StopMenu(self.stop, self.pin and self.pin.data)
       elseif self.quest then QR.QuestMenu(self.quest, self.ownerStop) end
       return
     end
@@ -304,6 +305,7 @@ local function ResetRow(row)
   if row.right.SetWordWrap then row.right:SetWordWrap(true) end
   row.icon:ClearAllPoints()
   row.quest, row.onClick, row.stop, row.stopTitle, row.focusSig, row.ownerStop = nil, nil, nil, nil, nil, nil
+  row.onRightClick = nil
   row.tip, row.item = nil, nil
 end
 
@@ -727,6 +729,7 @@ function QR.LayoutRows(view, rows, width, opts)
       row.text:SetWidth(math.max(40, cw - tx - pinW - 4))
       row.text:SetText(Strip(r.text))
       row.onClick, row.tip, row.item = r.onClick, r.tip, r.item
+      row.onRightClick = r.onRightClick
       if r.secure then view.secureRows[r.secure] = row; row.secureInfo = r.secureInfo end
       Place(row, cx, cw, TextHeight(row.text, 11) + 5)
 

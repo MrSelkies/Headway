@@ -1258,6 +1258,14 @@ SlashCmdList.QUESTROUTE = function(msg)
     if QR.TalentsCommand then QR.TalentsCommand(msg:match("^talents%s+(%S+)")) end
   elseif msg == "legacy" then
     if QR.LegacyDump then QR.ShowCopy(QR.LegacyDump()) end
+  elseif msg == "plan on" or msg == "plan off" then
+    -- 4.0's plan, off until the release: route around the zone you're leveling in.
+    QuestRouteDB.planEnabled = (msg == "plan on") or nil
+    Say("Plan " .. (QuestRouteDB.planEnabled and "on: the route is about the zone you're leveling in." or "off."))
+    QR.ClearRouteCache(); Refresh()
+  elseif msg == "plan reset" then
+    if QR.ResetPlan then QR.ResetPlan() end
+    Say("Plan reset: Headway picks your zone again.")
   elseif msg == "trainer" then
     if QR.TrainerDump then QR.ShowCopy(QR.TrainerDump()) end
   elseif msg == "profile startup" then

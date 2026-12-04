@@ -1,0 +1,13 @@
+plan: The Barrens, 4 quests, away true, chosen nil
+route: Raptor Thieves, Kolkar Leaders, Fur Trade, Fur Trade (turn-in), Lost in Battle
+other zones: Vile Familiars
+suggest: nil
+route on the plan continent from: where you are
+in the Barrens: away false, last position saved 1413
+after questing in Durotar: You've been questing in Durotar
+after keep: nil
+chose Durotar: Durotar, chosen true, route Vile Familiars, A Peon Pick-up
+  suggest: Most of your quests are in The Barrens now
+only a pick-up there: plan Durotar
+Durotar done: plan The Barrens, chosen nil
+compute ok: true

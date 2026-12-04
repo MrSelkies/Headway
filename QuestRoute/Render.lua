@@ -482,6 +482,26 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
       rows[#rows].chips = chips
     end
     if done > 0 and nStops > 0 then rows[#rows].progress = done / (done + nStops) end
+    -- The plan (4.0): which zone the route is about, and a quiet question when it may be time to
+    -- switch (left-click switches, right-click keeps the plan).
+    local plan = st.plan
+    if plan then
+      rows[#rows + 1] = { kind = "meta", icon = "zone",
+        text = "Questing in " .. plan.name .. ": " .. plan.quests .. (plan.quests == 1 and " quest" or " quests") ..
+          (plan.away and C(GREY, "  - your route continues there") or ""),
+        tip = { "Where you're leveling",
+          "The route is about " .. plan.name .. ", wherever you're standing. A trip to town doesn't change it.",
+          "Headway asks before switching zones." } }
+      if plan.suggest then
+        local sg, keepName = plan.suggest, plan.name
+        rows[#rows + 1] = { kind = "meta", icon = "dot",
+          text = C(GOLD, sg.text) .. C(GREY, "  - click to switch, right-click to stay in " .. keepName),
+          onClick = function() QR.SetPlanZone(sg.uiMap) end,
+          onRightClick = function() QR.KeepPlan(sg.uiMap) end,
+          tip = { "Switch to " .. sg.name .. "?", "Click: plan your route in " .. sg.name .. ".",
+            "Right-click: stay in " .. keepName .. " (asks again later if it still fits)." } }
+      end
+    end
     if QR.LegacyLeveling and QR.LegacyLeveling() then
       local quests, subs = 0, 0
       for _, s in ipairs(r.stops) do
@@ -570,6 +590,7 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     stopSection("cut", "Doesn't fit in " .. r.budget.minutes .. " min", "DOESN'T FIT IN " .. r.budget.minutes .. " MIN",
       "the least XP for the time they take; next session", r.cut)
   end
+  stopSection("otherzones", "Other zones", "OTHER ZONES", "not in this zone's plan", r.otherZones or {})
   stopSection("elsewhere", "Other continent", "OTHER CONTINENT", "when you next travel there", r.elsewhere or {})
 
   -- Zones: stay or move on, and where to (a zone for your level that you'd really go to)
