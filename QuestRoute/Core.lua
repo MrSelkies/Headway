@@ -795,7 +795,41 @@ end
 
 QR.AddSpawnPoints = AddSpawnPoints
 
+-- An NPC that walks a path (Questie's `waypoints`): a named NPC (three spawns or fewer) whose path is
+-- known. Its path's points count as places to find it, so the route aims at the nearest point of the
+-- path, and the quest is marked "Patrols" (4.0, #32). Questie draws the path on the map; Headway
+-- doesn't. `ctx.patrol` gets the NPC's name.
+local function AddNpcPoints(list, npc, label, ctx)
+  local spawns = dbGet("Npc", npc, "spawns")
+  AddSpawnPoints(list, spawns, label)
+  local wp = dbGet("Npc", npc, "waypoints")
+  if type(wp) ~= "table" or next(wp) == nil then return end
+  local n = 0
+  if type(spawns) == "table" then
+    for _, coords in pairs(spawns) do if type(coords) == "table" then for _ in pairs(coords) do n = n + 1 end end end
+  end
+  if n > 3 then return end
+  local before = #list
+  for areaId, paths in pairs(wp) do
+    if type(paths) == "table" then
+      for _, path in pairs(paths) do
+        if type(path) == "table" and type(path[1]) == "number" then path = { path } end -- (one point, not a path)
+        if type(path) == "table" then
+          for _, c in pairs(path) do
+            if type(c) == "table" and type(c[1]) == "number" and type(c[2]) == "number" and c[1] >= 0 and c[2] >= 0 then
+              list[#list + 1] = { area = areaId, zx = c[1], zy = c[2], label = label }
+            end
+          end
+        end
+      end
+    end
+  end
+  if #list > before and ctx then ctx.patrol = ctx.patrol or label or dbGet("Npc", npc, "name") end
+end
+QR.AddNpcPoints = AddNpcPoints
+
 local function NameOf(kind, id) return dbGet(kind, id, "name") end
+local finCache -- (QR.FinisherSpots' cache, below)
 
 local function ObjectiveSources(qid)
   local srcs = {}
@@ -823,10 +857,10 @@ local function ObjectiveSources(qid)
   return srcs
 end
 
-local function SourcePoints(src, list)
+local function SourcePoints(src, list, ctx)
   local cap = QR.config.maxDropSources
   if src.kind == "Npc" then
-    AddSpawnPoints(list, dbGet("Npc", src.id, "spawns"), src.name)
+    AddNpcPoints(list, src.id, src.name, ctx)
   elseif src.kind == "Object" then
     AddSpawnPoints(list, dbGet("Object", src.id, "spawns"), src.name)
   elseif src.kind == "Item" then
@@ -843,7 +877,7 @@ local function SourcePoints(src, list)
       AddSpawnPoints(list, dbGet("Object", ob, "spawns"), src.name)
     end
   elseif src.kind == "Credit" then
-    if src.root then AddSpawnPoints(list, dbGet("Npc", src.root, "spawns"), src.name) end
+    if src.root then AddNpcPoints(list, src.root, src.name, ctx) end
     local n = 0
     for _, id in pairs(src.ids or {}) do
       n = n + 1
@@ -865,14 +899,14 @@ local function ObjectiveDone(src, logObjs)
   return false
 end
 
-local function FinisherPoints(qid, list)
+local function FinisherPoints(qid, list, ctx)
   local fb = dbGet("Quest", qid, "finishedBy")
   if type(fb) ~= "table" then return nil end
   local first
   for _, npc in pairs(fb[1] or {}) do
     local nm = NameOf("Npc", npc)
     first = first or nm
-    AddSpawnPoints(list, dbGet("Npc", npc, "spawns"), nm)
+    AddNpcPoints(list, npc, nm, ctx)
   end
   for _, ob in pairs(fb[2] or {}) do
     local nm = NameOf("Object", ob)
@@ -909,11 +943,12 @@ function QR.QuestPoints(q)
   if c and c.sig == sig and c.ready then return c.points, c.npc, c.learnedOnly end
 
   local raw, npc = {}, nil
+  local ctx = {}
   if q.complete then
-    npc = FinisherPoints(q.id, raw)
+    npc = FinisherPoints(q.id, raw, ctx)
   else
     for _, s in ipairs(ObjectiveSources(q.id)) do
-      if not ObjectiveDone(s, q.objectives) then SourcePoints(s, raw) end
+      if not ObjectiveDone(s, q.objectives) then SourcePoints(s, raw, ctx) end
     end
   end
   local pts = Finalize(raw)
@@ -927,24 +962,37 @@ function QR.QuestPoints(q)
     end
   end
   local ready = LQ() ~= nil and (#pts == 0 or pts[1].x ~= nil)
-  QR.locCache[q.id] = { sig = sig, points = pts, npc = npc, ready = ready, learnedOnly = learnedOnly }
+  QR.locCache[q.id] = { sig = sig, points = pts, npc = npc, ready = ready, learnedOnly = learnedOnly, patrol = ctx.patrol }
   return pts, npc, learnedOnly
 end
 
+-- The NPC this quest needs right now walks a path: its name, or nil.
+function QR.QuestPatrol(q)
+  if not (q and q.id) then return nil end
+  if q.projected then
+    local f = finCache and finCache[q.id]
+    return f and f.patrol or nil
+  end
+  if q.pickup and QR.StarterPatrol then return QR.StarterPatrol(q.id) end
+  local c = QR.locCache[q.id]
+  return c and c.patrol or nil
+end
+
 -- Where an unfinished quest will be turned in (for planning the turn-in ahead).
-local finCache = {}
+finCache = {}
 function QR.FinisherSpots(q)
   if not q.id then return nil end
   local c = finCache[q.id]
   if c and c.ready then return c.points, c.npc end
   local raw = {}
-  local npc = FinisherPoints(q.id, raw)
+  local ctx = {}
+  local npc = FinisherPoints(q.id, raw, ctx)
   local pts = Finalize(raw)
   if #pts == 0 and QR.LearnedPoints then
     local lp = QR.LearnedPoints(q.id, true)
     if lp then pts = lp; npc = npc or "turn-in spot (learned)" end
   end
-  finCache[q.id] = { points = pts, npc = npc, ready = LQ() ~= nil and (#pts == 0 or pts[1].x ~= nil) }
+  finCache[q.id] = { points = pts, npc = npc, ready = LQ() ~= nil and (#pts == 0 or pts[1].x ~= nil), patrol = ctx.patrol }
   return pts, npc
 end
 function QR.ClearFinisherCache() finCache = {} end

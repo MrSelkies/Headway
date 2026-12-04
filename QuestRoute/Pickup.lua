@@ -28,16 +28,20 @@ local function AvailableSet()
 end
 
 local starterCache = {}
+local starterPatrol = {}
+-- The quest giver walks a path (see QR.AddNpcPoints): its name, or nil.
+function QR.StarterPatrol(qid) return starterPatrol[qid] end
 local function StarterPoints(qid)
   if starterCache[qid] ~= nil then return starterCache[qid] or nil end
   local sb = QR.dbGet("Quest", qid, "startedBy")
   local raw = {}
   local name
+  local ctx = {}
   if type(sb) == "table" then
     for _, npc in pairs(sb[1] or {}) do
       local nm = QR.dbGet("Npc", npc, "name")
       name = name or nm
-      QR.AddSpawnPoints(raw, QR.dbGet("Npc", npc, "spawns"), nm)
+      QR.AddNpcPoints(raw, npc, nm, ctx)
     end
     for _, ob in pairs(sb[2] or {}) do
       local nm = QR.dbGet("Object", ob, "name")
@@ -45,6 +49,7 @@ local function StarterPoints(qid)
       QR.AddSpawnPoints(raw, QR.dbGet("Object", ob, "spawns"), nm)
     end
   end
+  starterPatrol[qid] = ctx.patrol
   local pts = QR.Finalize(raw)
   local usable = {}
   for _, p in ipairs(pts) do if p.x then usable[#usable + 1] = p end end

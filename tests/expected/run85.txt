@@ -1,0 +1,4 @@
+turn in to a courier who walks: 5 place(s) [80,50 80,50 65,50 50,50 30,50]; patrols: Gruff the Courier
+kill an NPC who walks: 3 place(s) [70,20 70,20 45,22]; patrols: Mazzik the Wanderer
+boars (many spawns): 5 place(s) [40,40 42,44 44,40 46,46 48,41]; patrols: nil
+row: TURN IN  [18] Walking Courier  > Gruff the Courier  - Patrols | Turn in to Gruff the Courier. Gruff the Courier walks a path: look along it

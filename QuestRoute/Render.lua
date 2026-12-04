@@ -210,16 +210,20 @@ local function StopRows(rows, s, prefix, withTravel, verdict, bind)
   for _, it in ipairs(s.items or {}) do
     local q = it.q
     local click = { id = q.id, title = q.title, where = where, notInLog = q.pickup, level = q.level }
+    -- The NPC walks a path (#32): the stop is the nearest point of it; say so, so you look around.
+    local patrol = QR.QuestPatrol and QR.QuestPatrol(q)
+    local pTag = patrol and C(GREY, "  - Patrols") or ""
+    local pNote = patrol and (". " .. patrol .. " walks a path: look along it") or ""
     if q.bucket == "turnin" and q.projected then
-      rows[#rows + 1] = { text = "   " .. C(GREEN, "TURN IN") .. C(GREY, " (once it's done)") .. "  " .. QuestLabel(q, true) .. (q.npc and ("  > " .. q.npc) or ""),
+      rows[#rows + 1] = { text = "   " .. C(GREEN, "TURN IN") .. C(GREY, " (once it's done)") .. "  " .. QuestLabel(q, true) .. (q.npc and ("  > " .. q.npc) or "") .. pTag,
         quest = click, kind = "item", icon = "turnin", label = QuestLabel(q, true),
-        detail = (q.npc and ("Turn in to " .. q.npc) or "Turn in") .. " once it's done" }
+        detail = (q.npc and ("Turn in to " .. q.npc) or "Turn in") .. " once it's done" .. pNote }
     elseif q.bucket == "turnin" then
-      rows[#rows + 1] = { text = "   " .. C(GREEN, "TURN IN") .. "  " .. QuestLabel(q, true) .. (q.npc and ("  > " .. q.npc) or ""), quest = click,
-        kind = "item", icon = "turnin", label = QuestLabel(q, true), detail = q.npc and ("Turn in to " .. q.npc) or "Turn in" }
+      rows[#rows + 1] = { text = "   " .. C(GREEN, "TURN IN") .. "  " .. QuestLabel(q, true) .. (q.npc and ("  > " .. q.npc) or "") .. pTag, quest = click,
+        kind = "item", icon = "turnin", label = QuestLabel(q, true), detail = (q.npc and ("Turn in to " .. q.npc) or "Turn in") .. pNote }
     elseif q.bucket == "pickup" then
-      rows[#rows + 1] = { text = "   " .. C(GOLD, "PICK UP") .. "  " .. QuestLabel(q, true) .. (q.npc and ("  > " .. q.npc) or ""), quest = click,
-        kind = "item", icon = "pickup", label = QuestLabel(q, true), detail = q.npc and ("Pick up from " .. q.npc) or "Pick up" }
+      rows[#rows + 1] = { text = "   " .. C(GOLD, "PICK UP") .. "  " .. QuestLabel(q, true) .. (q.npc and ("  > " .. q.npc) or "") .. pTag, quest = click,
+        kind = "item", icon = "pickup", label = QuestLabel(q, true), detail = (q.npc and ("Pick up from " .. q.npc) or "Pick up") .. pNote }
     else
       local rem = Remaining(q)
       local have, need = 0, 0
@@ -232,8 +236,9 @@ local function StopRows(rows, s, prefix, withTravel, verdict, bind)
         if n and n > 0 then have, need = have + math.min(h or 0, n), need + n
         else need = need + 1; have = have + (o.finished and 1 or 0) end
       end
-      rows[#rows + 1] = { text = "   " .. QuestLabel(q, true) .. (rem ~= "" and ("  > " .. rem) or ""), quest = click,
-        kind = "item", icon = "objective", label = QuestLabel(q, true), detail = rem ~= "" and rem or nil,
+      rows[#rows + 1] = { text = "   " .. QuestLabel(q, true) .. (rem ~= "" and ("  > " .. rem) or "") .. pTag, quest = click,
+        kind = "item", icon = "objective", label = QuestLabel(q, true),
+        detail = (rem ~= "" or patrol) and ((rem ~= "" and rem or "") .. pNote:gsub("^%. ", rem ~= "" and ". " or "")) or nil,
         progress = need > 0 and (have / need) or nil }
       local use = QR.QuestUseItem and QR.QuestUseItem(q)
       if use then
