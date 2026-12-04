@@ -6,6 +6,6 @@ when the Barrens is nearly done:
   The Barrens 10-25 (yellow) Good pick [your zone]: 1 open now, 3 of yours in your log, mostly green now
 Show my best route: plan Stonetalon Mountains, chosen nil
 picked Durotar: plan Durotar, chosen true
-chooser cards: Show my best route | Stonetalon Mountains  15-25  Recommended | The Barrens  10-25  Your zone now
+chooser cards: Stonetalon Mountains  15-25  Recommended | The Barrens  10-25  Your zone now
 thin: Nothing great right now. Finish your 3 quests in The Barrens, then head to Stonetalon Mountains (15-25). Or run Wailing Caverns if you can get a group.
-chooser cards: Show my best route | The Barrens  10-25  Recommended  Your zone now | Stonetalon Mountains  15-25 | Run Wailing Caverns  17-24
+chooser cards: The Barrens  10-25  Recommended  Your zone now | Stonetalon Mountains  15-25 | Run Wailing Caverns  17-24

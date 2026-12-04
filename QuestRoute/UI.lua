@@ -1264,8 +1264,8 @@ SlashCmdList.QUESTROUTE = function(msg)
     Say("Plan " .. (QuestRouteDB.planEnabled and "on: the route is about the zone you're leveling in." or "off."))
     QR.ClearRouteCache(); Refresh()
   elseif msg == "plan reset" then
-    if QR.ResetPlan then QR.ResetPlan() end
-    Say("Plan reset: Headway picks your zone again.")
+    if QR.BestPlan then QR.BestPlan() elseif QR.ResetPlan then QR.ResetPlan() end
+    Say("Plan reset: Headway picked the best zone for you again.")
   elseif msg == "trainer" then
     if QR.TrainerDump then QR.ShowCopy(QR.TrainerDump()) end
   elseif msg == "profile startup" then

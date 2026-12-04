@@ -673,11 +673,8 @@ function QR.ShowZoneChooser(result)
     c:Show()
     y = y - h - 6
   end
-  -- The best route first: what Headway would pick for you now.
-  place(1, "star", "Show my best route",
-    "Headway picks the best place and quests for you now, from your level, quest log, gear and where you've been.",
-    nil, T.gold, function() QR.BestPlan(result) end)
-  local n = 1
+  -- (The best zone is first, marked Best pick: choosing it is "show my best route".)
+  local n = 0
   for _, e in ipairs(list) do
     n = n + 1
     local tags = (e.best and "  |cff7fd97fRecommended|r" or "") .. (e.current and "  |cffffd100Your zone now|r" or "")
