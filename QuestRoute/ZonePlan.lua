@@ -695,10 +695,16 @@ function QR.BestPlan(result)
   if QR.Refresh then QR.Refresh() end
 end
 
--- The player's choices.
+-- The player's choices. Picking Headway's own best pick isn't a change of yours: it's the
+-- recommended route, so it doesn't show under "Your changes" and there's nothing to undo (Sam, 4 Dec).
 function QR.SetPlanZone(uiMap)
   if not uiMap then return end
-  SetPlan(uiMap, true)
+  local best
+  if QR.PlanZoneOptions and QR.last and QR.last.st then
+    local ok, _, b = pcall(QR.PlanZoneOptions, QR.last)
+    if ok then best = b end
+  end
+  SetPlan(uiMap, not (best and best.uiMap == uiMap))
   if QR.ClearRouteCache then QR.ClearRouteCache() end
   if QR.Refresh then QR.Refresh() end
 end

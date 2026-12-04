@@ -1,0 +1,4 @@
+best pick: The Barrens, another: Stonetalon Mountains
+chose Stonetalon Mountains: plan Stonetalon Mountains, a change of yours true | footer: Your changes: your zone choice
+chose the best pick: plan The Barrens, a change of yours false | footer: (no footer)
+undo back to the best pick: plan The Barrens, a change of yours false | footer: (no footer)

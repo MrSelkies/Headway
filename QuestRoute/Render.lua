@@ -703,6 +703,12 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
       -- right-click stays.
       if not plan.suggest and QR.PlanZoneOptions then
         local okOpts, list, best = pcall(QR.PlanZoneOptions, { st = st })
+        -- A zone you chose that has since become the best pick isn't a change of yours any more.
+        if okOpts and best and best.current and plan.chosen then
+          plan.chosen = nil
+          local saved = QuestRouteCharDB and QuestRouteCharDB.plan
+          if saved and saved.uiMap == plan.uiMap then saved.chosen = nil end
+        end
         if okOpts and best and not best.current then
           local by = (QR.planRules and QR.planRules.betterBy) or 1.5
           local kept = QuestRouteCharDB and QuestRouteCharDB.plan and QuestRouteCharDB.plan.kept
