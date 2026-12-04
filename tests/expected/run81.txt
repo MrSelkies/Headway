@@ -1,8 +1,8 @@
-Tauren 23 (Sam's Druid): Ashenvale next (Splintertree Post) | Hillsbrad Foothills alt (Tarren Mill)
-Tauren 12: The Barrens next (Crossroads, Ratchet)
-Undead 12: Silverpine Forest next (The Sepulcher) | The Barrens alt (Crossroads, Ratchet)
-Undead 22: Ashenvale alt (Splintertree Post) | Hillsbrad Foothills next (Tarren Mill) | Stonetalon Mountains alt (Malaka'jin, Sun Rock Retreat)
-Orc 27: Hillsbrad Foothills alt (Tarren Mill) | The Barrens next (Camp Taurajo) | Thousand Needles next (Freewind Post, Mirage Raceway)
-Orc 40: Desolace alt (Shadowprey Village) | Dustwallow Marsh alt (Brackenwall Village) | Riverglades next (Powderfuse Port, Rog'mar) | Shen'dralas alt | Stranglethorn Vale alt (Grom'gol, Booty Bay) | The Riverglades next (Powderfuse Port, Rog'mar)
-unknown race 12 (Skyborne?): Silverpine Forest next (The Sepulcher) | The Barrens next (Crossroads, Ratchet)
+Tauren 23 (Sam's Druid): Ashenvale next (Splintertree Post) | Hillsbrad Foothills alt (Tarren Mill) | Mulgore behind | Stonetalon Mountains behind
+Tauren 12: Mulgore behind | The Barrens next (Crossroads, Ratchet)
+Undead 12: Silverpine Forest next (The Sepulcher) | The Barrens alt (Crossroads, Ratchet) | Tirisfal Glades behind
+Undead 22: Ashenvale alt (Splintertree Post) | Hillsbrad Foothills next (Tarren Mill) | Silverpine Forest behind | Stonetalon Mountains alt (Malaka'jin, Sun Rock Retreat) | Tirisfal Glades behind
+Orc 27: Ashenvale behind | Durotar behind | Hillsbrad Foothills alt (Tarren Mill) | Stonetalon Mountains behind | The Barrens next (Camp Taurajo) | Thousand Needles next (Freewind Post, Mirage Raceway)
+Orc 40: Arathi Highlands behind | Ashenvale behind | Desolace alt (Shadowprey Village) | Durotar behind | Dustwallow Marsh alt (Brackenwall Village) | Hillsbrad Foothills behind | Riverglades next (Powderfuse Port, Rog'mar) | Shen'dralas alt | Stonetalon Mountains behind | Stranglethorn Vale alt (Grom'gol, Booty Bay) | The Barrens behind | The Riverglades next (Powderfuse Port, Rog'mar) | Thousand Needles behind
+unknown race 12 (Skyborne?): Durotar behind | Mulgore behind | Silverpine Forest next (The Sepulcher) | The Barrens next (Crossroads, Ratchet) | Tirisfal Glades behind
 Alliance 12 (not written yet): 

@@ -303,7 +303,7 @@ function QR.BuildZoneQuestIndex(onDone)
   if zoneQuests or zqBuilding then return end
   local lib = rawget(_G, "LibQuestieDB")
   if not (lib and lib.Quest and lib.Quest.GetAllIds) then return end
-  local saved = QR.SavedIndex and QR.SavedIndex("zoneQuests")
+  local saved = QR.SavedIndex and QR.SavedIndex("zoneQuests2")
   if saved then zoneQuests = saved; if onDone then onDone() end return end
   local ok, ids = pcall(lib.Quest.GetAllIds)
   if not ok or type(ids) ~= "table" then return end
@@ -324,14 +324,20 @@ function QR.BuildZoneQuestIndex(onDone)
       if type(area) == "number" and area > 0 and not repeatable then
         local ql = QR.dbGetRaw("Quest", id, "questLevel")
         local rl = QR.dbGetRaw("Quest", id, "requiredLevel")
+        -- quests not for everyone: a profession, a reputation or a spell first
+        local function set(v) return v ~= nil and v ~= 0 and not (type(v) == "table" and next(v) == nil) end
+        local special = set(QR.dbGetRaw("Quest", id, "requiredSkill")) or set(QR.dbGetRaw("Quest", id, "requiredMinRep"))
+          or set(QR.dbGetRaw("Quest", id, "requiredSpell"))
+        local ex = QR.dbGetRaw("Quest", id, "exclusiveTo")
+        if type(ex) ~= "table" or next(ex) == nil then ex = nil end
         local ps, pg = QR.dbGetRaw("Quest", id, "preQuestSingle"), QR.dbGetRaw("Quest", id, "preQuestGroup")
         local pre
         if (type(ps) == "table" and next(ps)) or (type(pg) == "table" and next(pg)) then
           pre = { s = type(ps) == "table" and next(ps) and ps or nil, g = type(pg) == "table" and next(pg) and pg or nil }
         end
-        if type(ql) == "number" and ql > 0 then
+        if type(ql) == "number" and ql > 0 and not special then
           map[area] = map[area] or {}
-          table.insert(map[area], { id, ql, type(rl) == "number" and rl or 0, pre })
+          table.insert(map[area], { id, ql, type(rl) == "number" and rl or 0, pre, ex })
         end
       end
     end
@@ -340,7 +346,7 @@ function QR.BuildZoneQuestIndex(onDone)
       C_Timer.After(0, step)
     else
       zoneQuests, zqBuilding, areasOf = map, false, nil
-      if QR.SaveIndex then QR.SaveIndex("zoneQuests", map) end
+      if QR.SaveIndex then QR.SaveIndex("zoneQuests2", map) end
       if onDone then onDone() end
     end
   end
@@ -389,7 +395,7 @@ function QR.ZoneQuestsForYou(uiMap, st)
       if not done[id] and rl <= L + 1 then
         local color = QR.Difficulty(ql, L)
         if color ~= "gray" and color ~= "red" and (not QR.QuestForMe or QR.QuestForMe(id)) then
-          cand[id] = { color = color, pre = e[4] }
+          cand[id] = { color = color, pre = e[4], ex = e[5] }
         end
       end
     end
@@ -411,8 +417,20 @@ function QR.ZoneQuestsForYou(uiMap, st)
       if not keep then cand[id] = nil; changed = true end
     end
   end
+  -- "only one of these" sets (exclusiveTo) count once
   local good, green = 0, 0
-  for _, c in pairs(cand) do if c.color == "green" then green = green + 1 else good = good + 1 end end
+  local taken = {}
+  local ids = {}
+  for id in pairs(cand) do ids[#ids + 1] = id end
+  table.sort(ids)
+  for _, id in ipairs(ids) do
+    local c = cand[id]
+    local dup = taken[id]
+    if not dup then
+      for _, x in pairs(c.ex or {}) do taken[math.abs(x)] = true end
+      if c.color == "green" then green = green + 1 else good = good + 1 end
+    end
+  end
   zqCache[key] = { good = good, green = green }
   return good, green
 end
@@ -486,14 +504,23 @@ function QR.PlanZoneOptions(result)
     if e.farAway then e.fit = (e.fit and (e.fit .. ", ") or "") .. "on another continent" end
     -- How recommended it is: the quests there for you (your own count double), weighed by how the
     -- zone fits your level and how far it is. (The leveling path, #36, joins this later.)
-    e.score = (2 * e.log + e.pick + e.worth) * e.fitFactor * (e.farAway and 0.8 or 1)
+    -- (your log's quests are already in what the zone holds for you; already having them is worth a
+    -- little more, not double: Sam's Stonetalon was the best pick on 5 quests in the log)
+    e.score = (e.worth + 0.5 * e.log + 0.5 * e.pick) * e.fitFactor * (e.farAway and 0.8 or 1)
     -- the leveling path: next on your path counts for more, an alternative on it a little more
+    -- (next on your path x1.5, an alternative x1.1, a zone you've passed x0.7 in place of the
+    -- zone table's "near the top")
     local onPath = e.name and path[e.name]
     if onPath then
       e.path = onPath.kind
-      e.score = e.score * (onPath.kind == "next" and 1.3 or 1.1)
-      e.pathText = onPath.kind == "next" and ("next on your path" .. (onPath.hubs and (" (" .. onPath.hubs .. ")") or ""))
-        or "an alternative on your path"
+      if onPath.kind == "behind" then
+        e.score = e.score / e.fitFactor * math.min(e.fitFactor, 0.7) -- never kinder than outleveled
+        e.pathText = "behind you on your path"
+      else
+        e.score = e.score * (onPath.kind == "next" and 1.5 or 1.1)
+        e.pathText = onPath.kind == "next" and ("next on your path" .. (onPath.hubs and (" (" .. onPath.hubs .. ")") or ""))
+          or "an alternative on your path"
+      end
     end
   end
   -- Best: the best weighed. Not the zone advice's "move on to": that works from your current zone,
@@ -513,7 +540,7 @@ function QR.PlanZoneOptions(result)
   for _, e in ipairs(list) do
     local why = {}
     if e.pathText then why[#why + 1] = e.pathText end
-    why[#why + 1] = (e.waiting == 0 and "None" or tostring(e.waiting)) .. " open now"
+    why[#why + 1] = (e.waiting == 0 and "none" or tostring(e.waiting)) .. " open now"
     if e.total then
       local all = e.total + (e.totalGreen or 0)
       why[#why + 1] = "~" .. all .. " in the zone for you" .. ((e.totalGreen or 0) > 0 and (" (" .. e.totalGreen .. " easy)") or "")
@@ -521,7 +548,8 @@ function QR.PlanZoneOptions(result)
     if e.log > 0 then why[#why + 1] = e.log .. " of yours in your log" end
     if e.pick > 0 then why[#why + 1] = e.pick .. " to pick up on the way" end
     if e.green > e.waiting and e.green > 0 then why[#why + 1] = "mostly green now" end
-    if e.fit then why[#why + 1] = e.fit end
+    -- ("behind you on your path" already says what "near the top of its range" would)
+    if e.fit and not (e.path == "behind" and e.rangeColor == "green") then why[#why + 1] = e.fit end
     e.why = table.concat(why, ", ")
     e.whyList = why
     e.best = e == best

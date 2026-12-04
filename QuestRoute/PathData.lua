@@ -75,7 +75,8 @@ QR.pathData = {
 
 -- The stations at your level on your path: walking the lines from your starting zone, every station
 -- whose band fits your level, marked "next" when you get there by usual lines only, "alt" when an
--- alternative is on the way. Returns [zone name] = { kind = "next" | "alt", hubs = "..." }.
+-- alternative is on the way; "behind" for zones you've passed (all their stations on your path are
+-- below your level). Returns [zone name] = { kind = "next" | "alt" | "behind", hubs = "..." }.
 local cache = {}
 function QR.PathStations(level, race, faction)
   local key = (level or 0) .. ":" .. tostring(race) .. ":" .. tostring(faction)
@@ -112,6 +113,17 @@ function QR.PathStations(level, race, faction)
       end
     end
   end
+  -- zones you've passed on your path: every station of theirs on your path is below your level
+  local behind, ahead = {}, {}
+  for id in pairs(best) do
+    local s = d.stations[id]
+    for _, name in ipairs({ s.zone, s.alt }) do
+      if name then
+        if s.max < level then behind[name] = true else ahead[name] = true end
+      end
+    end
+  end
+  for name in pairs(behind) do if not ahead[name] then out[name] = { kind = "behind" } end end
   for id, rec in pairs(best) do
     local s = d.stations[id]
     if level >= s.min - 1 and level <= s.max then
