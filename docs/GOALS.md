@@ -25,6 +25,9 @@ list, the best way to do them:
   - **Dungeon runs:** pick up the dungeon's available quests, then go to the dungeon you chose.
     - Shows when the dungeon's quests are locked behind an available quest chain.
     - The player can add those chains to the route (opt-in), before the dungeon.
+- **Your route, your call.** The player can skip or hide any single quest, not just a whole stop, and the
+  route drops everything that depends on it. Every change is visible and easy to undo, with a clear way
+  back to the default route.
 - **Trustworthy.** Consistent, reliable, accurate information and routes. Avoids sending you on
   inefficient routes or giving bad advice. When quest data looks wrong, it's ranked lower or flagged,
   not followed blindly.
@@ -32,6 +35,16 @@ list, the best way to do them:
 - **Nothing that could get an account banned**, and nothing against WoW's terms of service (see `CLAUDE.md`).
 - **Quiet by default.** Shows what matters now, never more than one popup at a time, and anything can be
   turned off. Detail is available but never forced on you.
+
+## Next milestone: Your route, your call
+
+Agreed with Sam on 3 Dec 2026. Pick one up by saying so on its issue.
+
+- **#31 Step control:** skip or hide single quests (with whatever depends on them), and a visible
+  "Your changes" line with undo and reset. Hidden quests last until you unhide them; skips until logout.
+- **#32 Patrolling NPCs:** say "Patrols" and aim at the nearest point of the patrol path. Questie draws
+  the path itself; Headway doesn't.
+- **#33 Training on a budget:** what to train now when you can't afford it all.
 
 ## Nice to have
 
