@@ -110,10 +110,23 @@ local function TravelLine(s, bind)
 end
 
 local hearthNow -- your Hearthstone right now (QR.Render sets it): the route's hearth line uses it
+local planZone  -- the zone you're leveling in (QR.Render sets it): stops elsewhere add their zone
+
+-- A stop's name: the place it's in ("Brill"), with its zone when that isn't the zone you're
+-- leveling in ("Razor Hill, Durotar"); coordinates only when no named place is close (Sam, 4 Dec).
+local function StopPlace(s)
+  local zone = QR.MapName(s.uiMap)
+  local place = QR.PlaceName and QR.PlaceName(s)
+  if not place then return Where(zone, s.zx, s.zy) end
+  local z = QR.ZoneMapOf and QR.ZoneMapOf(s.uiMap)
+  if zone and planZone and z and z ~= planZone and place:lower() ~= zone:lower() then return place .. ", " .. zone end
+  return place
+end
 
 local function StopRows(rows, s, prefix, withTravel, verdict, bind)
   local zone = QR.MapName(s.uiMap)
-  local head = prefix .. Where(zone, s.zx, s.zy)
+  local where = StopPlace(s)
+  local head = prefix .. where
   local mode = withTravel and s.travel and s.travel.mode
   local how
   if mode == "fly" then how = "fly, " .. Approx(s.travel.time)
@@ -148,7 +161,7 @@ local function StopRows(rows, s, prefix, withTravel, verdict, bind)
   if s.ding then brief = brief .. "  " .. C(GREEN, "- level " .. s.ding) end
   -- another zone's stop that's on the way (the plan never runs you past it)
   if s.passBy then brief = brief .. "  " .. C(GREY, "- on the way") ; head = head .. "  (on the way)" end
-  rows[#rows + 1] = { text = head, pin = pin, kind = "stop", num = num, title = Where(zone, s.zx, s.zy), right = right,
+  rows[#rows + 1] = { text = head, pin = pin, kind = "stop", num = num, title = where, right = right,
     highlight = num == 1, stop = s, brief = brief }
   if s.ding then
     local lp = QR.LegacyLevelPoint and QR.LegacyLevelPoint(s.ding)
@@ -288,7 +301,8 @@ end
 local function NowRows(rows, s, r, st, verdict, bind, compact)
   local steps, now = r.steps or {}, r.now
   local p = st.player
-  local place = QR.PlaceName and QR.PlaceName(s) or Where(QR.MapName(s.uiMap), s.zx, s.zy)
+  local named = QR.PlaceName and QR.PlaceName(s)
+  local place = StopPlace(s)
   local idx = 1
   for k, step in ipairs(steps) do if step == now then idx = k end end
   -- there yet? (near any of the place's steps, or among its field work)
@@ -356,9 +370,17 @@ local function NowRows(rows, s, r, st, verdict, bind, compact)
     elseif mode == "hearth" then right = "hearth, " .. Approx(s.travel.time) end
   end
   if now.kind == "field" and (now.time or 0) >= 120 then right = (right and (right .. "  -  ") or "") .. "~" .. QR.FormatTime(now.time) end
+  -- The stop is named after its place ("Brill"), and the step you're on comes first under it
+  -- ("Now: Shari Stilwell"). Without a named place nearby, the step names the stop itself
+  -- (coordinates would say less). (Sam, 4 Dec)
+  local header = named and place or title
   rows[#rows + 1] = { kind = "stop", num = 1, highlight = true, stop = s, pin = pin, right = right,
-    title = title .. (s.passBy and C(GREY, "  (on the way)") or ""), text = "Now: " .. title .. (s.passBy and "  (on the way)" or ""),
+    title = header .. (s.passBy and C(GREY, "  (on the way)") or ""), text = "Now: " .. title .. (s.passBy and "  (on the way)" or ""),
     brief = QR.StepActions(now) }
+  if named then
+    rows[#rows + 1] = { kind = "note", icon = now.kind == "field" and "objective" or "pin", pin = pin,
+      text = "   " .. C(GREY, "Now: ") .. C(GOLD, title) }
+  end
   if not there and not compact then
     local tl = TravelLine(s, bind)
     if tl then
@@ -446,6 +468,7 @@ end
 
 function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   hearthNow = tinfo and tinfo.hearthStatus
+  planZone = st and st.plan and st.plan.uiMap
   UsePalette()
   local rows = {}
   local function add(text, pin, quest) rows[#rows + 1] = { text = text or "", pin = pin, quest = quest } end

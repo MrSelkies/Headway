@@ -19,18 +19,20 @@ card, arriving:
    | First: Deathguard Dillinger
    | Level 7 there
    | walk ~1 min
-   | The Barrens 45, 24
+   | The Forgotten Pools
    | [6] Plainstrider Menace
 card, there:
-   | Apothecary Johaan
+   | The Crossroads
+   | Now: Apothecary Johaan
    | TURN IN  [6] Fields of Grief  > Apothecary Johaan
    | PICK UP  [6] A New Plague  > Apothecary Johaan
    | Then: Junior Apothecary Holland   The Crossroads 1 of 6
    | The rest of The Crossroads (5 more, ~2 min)
-   | The Barrens 45, 24
+   | The Forgotten Pools
    | [6] Plainstrider Menace
 card, there, the rest open:
-   | Apothecary Johaan
+   | The Crossroads
+   | Now: Apothecary Johaan
    | TURN IN  [6] Fields of Grief  > Apothecary Johaan
    | PICK UP  [6] A New Plague  > Apothecary Johaan
    | Then: Junior Apothecary Holland   The Crossroads 1 of 6
@@ -40,6 +42,6 @@ card, there, the rest open:
    | 4  Innkeeper Renee:  turn in A Rogue's Deal
    | 5  Executor Zygand:  turn in Vital Intelligence  -  pick up At War With The Scarlet Crusade
    | 6  Shari Stilwell:  turn in Continue Your Training  -  train (new spells at level 7)
-   | The Barrens 45, 24
+   | The Forgotten Pools
    | [6] Plainstrider Menace
 two spawns: nearest 52.0, 30.0 (the average would be 53.0)
