@@ -80,6 +80,20 @@ rt.execute("""
   QuestRouteCharDB.plan = nil
   local r = QR.Compute()
   tl('compute ok: ' .. tostring(r and r.rows and #r.rows > 0))
+  -- in Stonetalon (a few quests) while the chooser's best pick is clearly elsewhere: the route card asks, from the
+  -- chooser's ranking (one answer everywhere)
+  QuestRouteCharDB.plan = { uiMap = 1442, name = 'Stonetalon Mountains', chosen = true }
+  r = QR.Compute()
+  for _, row in ipairs(r.rows) do
+    local t = QR.StripColors(row.text or '')
+    if t:find('Questing in') or t:find('best pick') or t:find('questing in') then tl('card: ' .. t) end
+  end
+  -- right-click: stay. It doesn't ask again for a while.
+  for _, row in ipairs(r.rows) do if row.onRightClick then row.onRightClick() end end
+  r = QR.Compute()
+  local asks = false
+  for _, row in ipairs(r.rows) do if QR.StripColors(row.text or ''):find('best pick') then asks = true end end
+  tl('after staying: still asks ' .. tostring(asks))
   QuestRouteDB.planEnabled = nil
   end)
   if not ok then TL[#TL+1] = 'ERROR: ' .. tostring(e) end

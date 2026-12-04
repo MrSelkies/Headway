@@ -10,7 +10,7 @@ local QR = ns.QR
 
 QR.planRules = {
   minQuests = 3,          -- a zone needs this many of your quests to become the plan on its own
-  mostlyElsewhere = 2,    -- another zone has this many times the plan's quests (and at least minQuests)
+  betterBy = 1.5,         -- the chooser's best pick beats your zone by this much: the route card asks
   activityTurnins = 2,    -- turn-ins in another zone within activityWindow: you're questing there now
   activityWindow = 1800,  -- seconds
   passBy = 300,           -- yards: another zone's stop this close to the route goes on it
@@ -177,10 +177,10 @@ function QR.PlanSplit(items, st)
   local kept = plan.kept and plan.kept.zone and plan.kept.at and Now() - plan.kept.at < rules.keepFor and plan.kept.zone
   if bestZ and bestZ ~= kept then
     local name = QR.MapName and QR.MapName(bestZ) or tostring(bestZ)
+    -- (Where your quests are is in the chooser's ranking, which the route card asks about; this
+    -- is the other signal: where you've actually been questing.)
     if RecentIn(bestZ) >= rules.activityTurnins and bestN >= 1 then
       suggest = { uiMap = bestZ, name = name, text = "You've been questing in " .. name }
-    elseif bestN >= rules.minQuests and bestN >= rules.mostlyElsewhere * math.max(n, 1) then
-      suggest = { uiMap = bestZ, name = name, text = "Most of your quests are in " .. name .. " now" }
     end
   end
 

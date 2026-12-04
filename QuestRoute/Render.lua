@@ -494,22 +494,22 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
         tip = { "Where you're leveling",
           "The route is about " .. plan.name .. ", wherever you're standing. A trip to town doesn't change it.",
           "Headway asks before switching zones.", "Click to choose another zone, or to see your best route." } }
-      -- When the chooser's best pick is clearly better than your zone, say so (one answer everywhere:
-      -- the same ranking as the chooser). The switch question below wins when there's one.
-      local better
+      -- The question about switching: where you've been questing (plan.suggest), or else the
+      -- zone chooser's best pick when it's clearly ahead of your zone (the same ranking as the
+      -- chooser: one answer everywhere). Click switches, right-click stays.
       if not plan.suggest and QR.PlanZoneOptions then
         local okOpts, list, best = pcall(QR.PlanZoneOptions, { st = st })
         if okOpts and best and not best.current then
           for _, e in ipairs(list or {}) do
-            if e.current and best.score >= 1.5 * math.max(e.score, 0.1) then better = best end
+            local by = (QR.planRules and QR.planRules.betterBy) or 1.5
+            local kept = QuestRouteCharDB and QuestRouteCharDB.plan and QuestRouteCharDB.plan.kept
+            local keptIt = kept and kept.zone == best.uiMap and kept.at and ((time and time()) or 0) - kept.at < QR.planRules.keepFor
+            if e.current and best.score >= by * math.max(e.score, 0.1) and not keptIt then
+              plan.suggest = { uiMap = best.uiMap, name = best.name, text = best.name .. " is your best pick now",
+                why = best.why }
+            end
           end
         end
-      end
-      if better then
-        rows[#rows + 1] = { kind = "meta", icon = "dot",
-          text = C(GOLD, better.name .. " is a better fit now") .. C(GREY, "  - click to choose where to level"),
-          onClick = function() if QR.ShowZoneChooser then QR.ShowZoneChooser() end end,
-          tip = { better.name .. " is a better fit now", better.why ~= "" and better.why or nil, "Click to see where to level." } }
       end
       if plan.suggest then
         local sg, keepName = plan.suggest, plan.name
@@ -517,8 +517,10 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
           text = C(GOLD, sg.text) .. C(GREY, "  - click to switch, right-click to stay in " .. keepName),
           onClick = function() QR.SetPlanZone(sg.uiMap) end,
           onRightClick = function() QR.KeepPlan(sg.uiMap) end,
-          tip = { "Switch to " .. sg.name .. "?", "Click: plan your route in " .. sg.name .. ".",
-            "Right-click: stay in " .. keepName .. " (asks again later if it still fits)." } }
+          tip = { "Switch to " .. sg.name .. "?", sg.why and sg.why ~= "" and (sg.why:gsub("^%l", string.upper) .. ".") or nil,
+            "Click: plan your route in " .. sg.name .. ".",
+            "Right-click: stay in " .. keepName .. " (asks again later if it still fits).",
+            "Click \"Questing in " .. keepName .. "\" above to see every zone." } }
       end
     end
     if QR.LegacyLeveling and QR.LegacyLeveling() then
