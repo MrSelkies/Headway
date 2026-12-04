@@ -103,12 +103,16 @@ function QR.ZoneAdvice(st)
 
   local rules = QR.zoneRules
   local zones = {}
+  -- Counted by map, not by Questie's area: a zone's quests can be filed under the zone or under one
+  -- of its subzones (Tirisfal Glades and Deathknell), which are the same map. Counted by area, one
+  -- zone showed up twice, and Headway suggested moving on to the zone you were already in.
   local function bump(z, color, inLog)
-    local e = zones[z]
+    local ui = QR.UiMapForArea(z)
+    local key = ui or ("area:" .. z)
+    local e = zones[key]
     if not e then
-      local ui = QR.UiMapForArea(z)
       e = { area = z, uiMap = ui, name = ui and QR.MapName(ui) or nil, good = 0, green = 0, log = 0, avail = 0 }
-      zones[z] = e
+      zones[key] = e
     end
     if color == "green" then e.green = e.green + 1 else e.good = e.good + 1 end
     if inLog then e.log = e.log + 1 else e.avail = e.avail + 1 end
@@ -158,7 +162,8 @@ function QR.ZoneAdvice(st)
     local list = {}
     for _, e in pairs(zones) do
       local zi = ZoneInfo(e.name)
-      if zi and e ~= current and ZoneForMe(e.name, st, current and current.name)
+      if zi and e ~= current and not (current and (e.uiMap == current.uiMap or e.name == current.name))
+        and ZoneForMe(e.name, st, current and current.name)
         and zi[1] <= level + 1 and zi[2] >= level + 2 and e.score >= rules.minNext
         and not (QR.cities and QR.cities[e.uiMap]) and not Enemy(e.area) then
         e.min, e.max = zi[1], zi[2]
