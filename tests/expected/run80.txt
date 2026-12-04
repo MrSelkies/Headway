@@ -9,8 +9,9 @@ skipped one: Stolen Booty on route false, Chen's Empty Keg on route true
 after /reload: skipped still true
 after a fresh login: skip cleared true, hidden kept true, on route false
 quest log note: Hidden from your route
-route card: Your changes: 1 skipped, 1 hidden  - click to see or undo
+footer: Your changes: 1 skipped, 1 hidden
 window: Skipped: Stolen Booty | Hidden: Chen's Empty Keg
 reset once: Click again to reset | still skipped true
 reset twice: skipped false, hidden kept true | window: Hidden: Chen's Empty Keg
 undo the hide: hidden false, on route true | window: 
+nothing changed: footer shown false

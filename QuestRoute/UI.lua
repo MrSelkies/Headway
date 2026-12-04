@@ -570,6 +570,31 @@ local function ProfileStop()
 end
 QR.ProfileStart, QR.ProfileStop = ProfileStart, ProfileStop
 
+-- The footer's text, and room for it under the route (see the window's construction).
+function QR.UpdateFooter(result)
+  local foot = main and main.footer
+  if not foot then return end
+  if QR.RecountChanges then QR.RecountChanges() end
+  local nskip, nhide = QR.skipped and QR.skipped.count or 0, QR.hiddenCount or 0
+  local st = result and result.st
+  local chose = st and st.plan and st.plan.chosen
+  local parts = {}
+  if nskip > 0 then parts[#parts + 1] = nskip .. " skipped" end
+  if nhide > 0 then parts[#parts + 1] = nhide .. " hidden" end
+  if chose then parts[#parts + 1] = "your zone choice" end
+  mainScroll:ClearAllPoints()
+  mainScroll:SetPoint("TOPLEFT", 10, -34)
+  if #parts > 0 then
+    foot.text:SetText("|cffffd100Your changes:|r " .. table.concat(parts, ", "))
+    foot.text:SetPoint("RIGHT", foot.btn, "LEFT", -8, 0)
+    foot:Show()
+    mainScroll:SetPoint("BOTTOMRIGHT", -28, 10 + 24)
+  else
+    foot:Hide()
+    mainScroll:SetPoint("BOTTOMRIGHT", -28, 10)
+  end
+end
+
 local function Apply(result)
   QR.last = result
   QR.updateFailed = nil
@@ -584,6 +609,7 @@ local function Apply(result)
   if main and main:IsShown() then
     mainStatus:SetText("") -- the title bar stays clean
   end
+  Timed("footer", QR.UpdateFooter, result)
   Timed("window layout", QR.Relayout)
   QR.perf.lastApplyMs = QR.perf.apply.total
 end
@@ -920,6 +946,55 @@ local function BuildMain()
   mainScroll = CreateFrame("ScrollFrame", "QuestRouteScroll", main, "UIPanelScrollFrameTemplate")
   mainScroll:SetPoint("TOPLEFT", 10, -34)
   mainScroll:SetPoint("BOTTOMRIGHT", -28, 10)
+
+  -- The footer: a bar along the bottom, like the title bar, that shows what you've changed about
+  -- the route (skipped, hidden, your zone choice) with a way back. Only there when there's anything.
+  do
+    local T = QR.Theme
+    local foot = CreateFrame("Button", "QuestRouteFooter", main)
+    foot:SetPoint("BOTTOMLEFT", 1, 1)
+    foot:SetPoint("BOTTOMRIGHT", -1, 1)
+    foot:SetHeight(24)
+    local bg = foot:CreateTexture(nil, "BACKGROUND", nil, 1)
+    bg:SetAllPoints()
+    bg:SetColorTexture(T.bar[1], T.bar[2], T.bar[3], 1)
+    local line = foot:CreateTexture(nil, "BORDER")
+    line:SetPoint("BOTTOMLEFT", foot, "TOPLEFT")
+    line:SetPoint("BOTTOMRIGHT", foot, "TOPRIGHT")
+    line:SetHeight(1)
+    line:SetColorTexture(0.24, 0.2, 0.12, 1)
+    foot.icon = foot:CreateTexture(nil, "ARTWORK")
+    foot.icon:SetSize(14, 14)
+    foot.icon:SetPoint("LEFT", 9, 0)
+    if QR.SetIcon then QR.SetIcon(foot.icon, "next") end
+    foot.text = foot:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    foot.text:SetPoint("LEFT", foot.icon, "RIGHT", 6, 0)
+    foot.text:SetJustifyH("LEFT")
+    if foot.text.SetWordWrap then foot.text:SetWordWrap(false) end
+    -- the button sits left of the resize grip
+    foot.btn = CreateFrame("Button", nil, foot, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    foot.btn:SetSize(96, 18)
+    foot.btn:SetPoint("RIGHT", -22, 0)
+    QR.SkinFlat(foot.btn, T.cardBg, T.gold)
+    foot.btn.text = foot.btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    foot.btn.text:SetPoint("CENTER")
+    foot.btn.text:SetText("See and undo")
+    local function open() QR.UISound("click"); if QR.ShowYourChanges then QR.ShowYourChanges() end end
+    foot.btn:SetScript("OnClick", open)
+    foot:SetScript("OnClick", open)
+    foot:SetScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_TOP")
+      GameTooltip:AddLine("Your changes")
+      GameTooltip:AddLine("Skipped: off the route until you log out.", 0.9, 0.9, 0.9)
+      GameTooltip:AddLine("Hidden: off the route until you unhide it.", 0.9, 0.9, 0.9)
+      GameTooltip:AddLine(" ")
+      GameTooltip:AddLine("Click to undo any of them, or reset the route.", 0.6, 0.6, 0.6)
+      GameTooltip:Show()
+    end)
+    foot:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    foot:Hide()
+    main.footer = foot
+  end
   mainChild = CreateFrame("Frame", nil, mainScroll)
   mainChild:SetSize(MainWidth() + 6, 10)
   mainScroll:SetScrollChild(mainChild)

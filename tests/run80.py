@@ -45,10 +45,12 @@ rt.execute("""
   -- Your changes: the line, the list, undo, reset
   QR.SkipQuest(a.id, a.title)
   QR.Refresh()
-  for _, row in ipairs(QR.last.rows) do
-    local t = QR.StripColors(row.text or '')
-    if t:find('^Your changes') then tl('route card: ' .. t); row.onClick() end
-  end
+  -- the footer (a bar along the bottom of the window), only there when something changed
+  SlashCmdList.QUESTROUTE("full")
+  QR.UpdateFooter(QR.last)
+  local foot = QuestRouteFooter
+  tl('footer: ' .. tostring(foot.shown and QR.StripColors(rawget(foot.text, 'text') or '?')))
+  foot.scripts.OnClick(foot)
   local function cards()
     local t = {}
     for _, c in ipairs(QR.changesCards) do if c.shown then t[#t + 1] = QR.StripColors(rawget(c.title, 'text') or '?') end end
@@ -63,6 +65,8 @@ rt.execute("""
   local card = QR.changesCards[1]
   card.scripts.OnClick(card)
   tl('undo the hide: hidden ' .. tostring(QR.IsHiddenQuest({ id = b.id })) .. ', on route ' .. tostring(onRoute(b.id)) .. ' | window: ' .. cards())
+  QR.UpdateFooter(QR.last)
+  tl('nothing changed: footer shown ' .. tostring(foot.shown))
   end)
   if not ok then TL[#TL+1] = 'ERROR: ' .. tostring(e) end
 """)
