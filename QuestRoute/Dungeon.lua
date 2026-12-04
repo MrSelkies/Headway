@@ -100,23 +100,29 @@ end
 -- or the step before names it as its nextQuestInChain. The second needs a reverse lookup, built
 -- in the same background pass as the dungeon index and then trimmed to the chains that lead to
 -- a dungeon quest, so what's saved stays small.
-local function TrimPrev(all, idx)
+-- (about 1,200 quests to follow on WoW Forever's data, so it runs a few milliseconds a frame too)
+local function TrimPrev(all, idx, onDone)
   local keep, seen, todo = {}, {}, {}
   for _, list in pairs(idx) do for _, q in ipairs(list) do todo[#todo + 1] = q end end
-  while #todo > 0 do
-    local q = table.remove(todo)
-    if not seen[q] then
-      seen[q] = true
-      local before = {}
-      for _, key in ipairs({ "preQuestSingle", "preQuestGroup" }) do
-        local pre = QR.dbGetRaw("Quest", q, key)
-        if type(pre) == "table" then for _, p in pairs(pre) do before[#before + 1] = math.abs(p) end end
+  local function step()
+    local clock = debugprofilestop or function() return 0 end
+    local t0 = clock()
+    while #todo > 0 and clock() - t0 < QR.indexBudgetMs do
+      local q = table.remove(todo)
+      if not seen[q] then
+        seen[q] = true
+        local before = {}
+        for _, key in ipairs({ "preQuestSingle", "preQuestGroup" }) do
+          local pre = QR.dbGetRaw("Quest", q, key)
+          if type(pre) == "table" then for _, p in pairs(pre) do before[#before + 1] = math.abs(p) end end
+        end
+        if all[q] then keep[q] = all[q]; for _, p in ipairs(all[q]) do before[#before + 1] = p end end
+        for _, p in ipairs(before) do if not seen[p] then todo[#todo + 1] = p end end
       end
-      if all[q] then keep[q] = all[q]; for _, p in ipairs(all[q]) do before[#before + 1] = p end end
-      for _, p in ipairs(before) do if not seen[p] then todo[#todo + 1] = p end end
     end
+    if #todo > 0 then C_Timer.After(0, step) else onDone(keep) end
   end
-  return keep
+  step()
 end
 
 function QR.BuildDungeonIndex(onDone)
@@ -157,11 +163,12 @@ function QR.BuildDungeonIndex(onDone)
     if i <= n then
       C_Timer.After(0, step)
     else
-      -- (the trim follows a few hundred chains, a few thousand lookups: next frame, on its own)
       C_Timer.After(0, function()
-        questIndex, prevOf, indexing = idx, TrimPrev(prev, idx), false
-        QR.SaveIndex("dungeonQuests2", { byArea = questIndex, prevOf = prevOf })
-        if onDone then onDone() end
+        TrimPrev(prev, idx, function(keep)
+          questIndex, prevOf, indexing = idx, keep, false
+          QR.SaveIndex("dungeonQuests2", { byArea = questIndex, prevOf = prevOf })
+          if onDone then onDone() end
+        end)
       end)
     end
   end
