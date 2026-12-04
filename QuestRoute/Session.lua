@@ -686,7 +686,7 @@ function QR.ShowZoneChooser(result)
     local range = e.min and ("|cff" .. hex .. "  " .. e.min .. "-" .. e.max .. "|r") or ""
     local target = e.uiMap
     place(n, "zone", e.name .. range .. tags, (e.why ~= "" and (e.why:gsub("^%l", string.upper) .. ".") or ""),
-      RatingColor(e.ratingLevel) .. e.rating .. "|r", e.best and T.gold or T.cardBorder, function() QR.SetPlanZone(target) end)
+      RatingColor(e.verdictLevel) .. e.verdict .. "|r", e.best and T.gold or T.cardBorder, function() QR.SetPlanZone(target) end)
   end
   -- a dungeon, when the zones are thin and one's worth it
   if dungeon then

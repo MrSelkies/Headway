@@ -407,26 +407,37 @@ function QR.PlanZoneOptions(result)
     e.current = e.uiMap == p.uiMap
     -- how much there is for you: everything the zone holds (green at half), or what's open now
     e.worth = math.max(e.waiting + 0.5 * e.green, (e.total or 0) + 0.5 * (e.totalGreen or 0))
-    e.score = 2 * e.log + e.pick + e.worth
     -- the zone's level range comes from the zone table, whether or not quests were counted there
     local zi = e.name and QR.levelZones and QR.levelZones[e.name]
     if zi then e.min, e.max = e.min or zi[1], e.max or zi[2] end
-    -- how good it is for leveling now
-    local n = e.worth
-    e.rating = n >= 10 and "Great" or n >= 5 and "Good" or n >= 1 and "Thin" or "Little left"
-    e.ratingLevel = n >= 10 and "high" or n >= 5 and "medium" or "low"
     -- the range's colour, like quest difficulty: gray outleveled, green near the top, red a bit
     -- high, yellow right for you (the words say the same, so it never depends on colour alone)
-    e.rangeColor = "yellow"
-    if e.max and L >= e.max then e.fit, e.rangeColor = "you've outleveled it", "gray"
-    elseif e.max and L >= e.max - 2 then e.fit, e.rangeColor = "near the top of its range", "green"
-    elseif e.min and L < e.min - 1 then e.fit, e.rangeColor = "a bit high for you", "red" end
+    e.rangeColor, e.fitFactor = "yellow", 1
+    if e.max and L >= e.max then e.fit, e.rangeColor, e.fitFactor = "you've outleveled it", "gray", 0.3
+    elseif e.max and L >= e.max - 2 then e.fit, e.rangeColor, e.fitFactor = "near the top of its range", "green", 0.8
+    elseif e.min and L < e.min - 1 then e.fit, e.rangeColor, e.fitFactor = "a bit high for you", "red", 0.4 end
+    -- across the ocean: a boat trip first
+    local cont = QR.ToWorld and QR.ToWorld(e.uiMap, 0.5, 0.5)
+    e.farAway = st.player and st.player.cont and cont and cont ~= st.player.cont and not e.current or nil
+    if e.farAway then e.fit = (e.fit and (e.fit .. ", ") or "") .. "on another continent" end
+    -- How recommended it is: the quests there for you (your own count double), weighed by how the
+    -- zone fits your level and how far it is. (The leveling path, #36, joins this later.)
+    e.score = (2 * e.log + e.pick + e.worth) * e.fitFactor * (e.farAway and 0.8 or 1)
   end
-  -- Best: where the zone advice says to move on to, when it's time; otherwise the zone with the most.
+  -- Best: where the zone advice says to move on to, when it's time; otherwise the best weighed.
   local best
   if z.moveOn and z.next and z.next[1] then best = byMap[z.next[1].uiMap] end
   if not best then
     for _, e in ipairs(list) do if not best or e.score > best.score then best = e end end
+  end
+  -- The verdict, beside each zone: how recommended it is for you, against the best.
+  local top = best and best.score or 0
+  for _, e in ipairs(list) do
+    local r = top > 0 and e.score / top or 0
+    if e == best then e.verdict, e.verdictLevel = "Best pick", "high"
+    elseif r >= 0.6 and e.fitFactor >= 0.8 then e.verdict, e.verdictLevel = "Good pick", "high"
+    elseif r >= 0.3 then e.verdict, e.verdictLevel = "Fair", "medium"
+    else e.verdict, e.verdictLevel = "Not now", "low" end
   end
   for _, e in ipairs(list) do
     local why = {}
@@ -459,7 +470,7 @@ function QR.PlanZoneOptions(result)
   end
   -- When even the best is thin, say what to do: finish here, move on, or a dungeon.
   local advice, dungeon
-  if best and (best.rating == "Thin" or best.rating == "Little left") then
+  if best and best.worth < 5 then
     local cur
     for _, e in ipairs(list) do if e.current then cur = e end end
     local nextZ

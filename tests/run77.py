@@ -38,7 +38,7 @@ rt.execute("""
     local list = QR.PlanZoneOptions({ st = st })
     tl(label)
     for _, e in ipairs(list) do
-      tl('  ' .. e.name .. ' ' .. tostring(e.min) .. '-' .. tostring(e.max) .. ' (' .. tostring(e.rangeColor) .. ') ' .. e.rating .. (e.best and ' [best]' or '') .. (e.current and ' [your zone]' or '') .. ': ' .. e.why)
+      tl('  ' .. e.name .. ' ' .. tostring(e.min) .. '-' .. tostring(e.max) .. ' (' .. tostring(e.rangeColor) .. ') ' .. e.verdict .. (e.best and ' [best]' or '') .. (e.current and ' [your zone]' or '') .. ': ' .. e.why)
     end
   end
   show('in the Barrens with most quests there:')

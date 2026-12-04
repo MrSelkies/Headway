@@ -1,9 +1,9 @@
 in the Barrens with most quests there:
-  The Barrens 10-25 (yellow) Good [best] [your zone]: 8 open now, 3 of yours in your log
-  Stonetalon Mountains 15-25 (yellow) Good: 6 open now, 1 to pick up on the way
+  The Barrens 10-25 (yellow) Best pick [best] [your zone]: 8 open now, 3 of yours in your log
+  Stonetalon Mountains 15-25 (yellow) Fair: 6 open now, 1 to pick up on the way
 when the Barrens is nearly done:
-  Stonetalon Mountains 15-25 (yellow) Good [best]: 6 open now, 1 to pick up on the way, time to move on to it
-  The Barrens 10-25 (yellow) Good [your zone]: 1 open now, 3 of yours in your log, mostly green now
+  Stonetalon Mountains 15-25 (yellow) Best pick [best]: 6 open now, 1 to pick up on the way, time to move on to it
+  The Barrens 10-25 (yellow) Good pick [your zone]: 1 open now, 3 of yours in your log, mostly green now
 Show my best route: plan Stonetalon Mountains, chosen nil
 picked Durotar: plan Durotar, chosen true
 chooser cards: Show my best route | Stonetalon Mountains  15-25  Recommended | The Barrens  10-25  Your zone now
