@@ -1,7 +1,7 @@
 -- Headway: the session picker. At login, a dialog asks what kind of session you want today:
 -- efficient leveling, chill questing, a dungeon, or a short session. Each choice shows a live
 -- preview, and picking one sets the route up for it. Read-only: it changes Headway's own
--- settings, a map pin and a chat line you can copy, never anything about your character.
+-- settings and a map pin, never anything about your character.
 
 local _, ns = ...
 local QR = ns.QR
@@ -143,90 +143,6 @@ end
 -- The best dungeon to suggest, if any is worth it.
 local function DungeonPick(result)
   return QR.DungeonRunPick and QR.DungeonRunPick(result.dungeons) or nil
-end
-
-------------------------------------------------------------------------------------------
--- A ready-to-copy line for the LookingForGroup channel (you paste and send it yourself)
-------------------------------------------------------------------------------------------
-
--- Classes that can only deal damage: saying "DPS" for them adds nothing.
-local DPS_ONLY = { WARLOCK = true, MAGE = true, HUNTER = true, ROGUE = true }
-
--- The talent tree with the most points, by class, to the role it plays. nil = can't tell.
-local TREE_ROLE = {
-  WARRIOR = { "DPS", "DPS", "tank" },        -- Arms, Fury, Protection
-  PALADIN = { "healer", "tank", "DPS" },     -- Holy, Protection, Retribution
-  PRIEST = { "healer", "healer", "DPS" },    -- Discipline, Holy, Shadow
-  SHAMAN = { "DPS", "DPS", "healer" },       -- Elemental, Enhancement, Restoration
-  DRUID = { "DPS", nil, "healer" },          -- Balance, Feral (tank or DPS), Restoration
-}
-
--- tank / healer / DPS for classes that have a choice; nil when it isn't worth saying or can't be told.
-function QR.GroupRole()
-  local classFile = UnitClass and select(2, UnitClass("player"))
-  if not classFile or DPS_ONLY[classFile] then return nil end
-  -- GearScout knows the spec you've set up for
-  local api = QR.GS and QR.GS()
-  if api then
-    local ok, r = pcall(api.GetRole)
-    if ok and r then
-      if r == "tank" then return "tank" elseif r == "healer" then return "healer" else return "DPS" end
-    end
-  end
-  -- otherwise, the talent tree with the most points
-  -- (Forever keeps talents in the Traits system; QR.TalentTreePoints reads either kind)
-  local okP, pts3 = pcall(function() return QR.TalentTreePoints and QR.TalentTreePoints() end)
-  if okP and type(pts3) == "table" then
-    local best, bestPts = nil, 0
-    for tab = 1, 3 do
-      local pts = pts3[tab]
-      if type(pts) == "number" and pts > bestPts then best, bestPts = tab, pts end
-    end
-    if best and bestPts >= 5 then
-      local roles = TREE_ROLE[classFile]
-      return roles and roles[best] or nil
-    end
-  end
-  return nil
-end
-
-function QR.LFGLine(d)
-  local st = QR.last and QR.last.st or {}
-  local names = {}
-  for _, q in ipairs(d.log or {}) do if #names < 3 then names[#names + 1] = q.title end end
-  local okR, role = pcall(QR.GroupRole)
-  role = okR and role or nil
-  return "LFG " .. d.name .. ", level " .. (st.level or "?") .. " " .. (st.class or "") .. (role and (" " .. role) or "") ..
-    (#names > 0 and (", have quests: " .. table.concat(names, ", ")) or "")
-end
-
-local copyBox
-function QR.ShowLFGLine(text)
-  if not copyBox then
-    copyBox = CreateFrame("Frame", "QuestRouteLFG", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-    copyBox:SetSize(520, 78)
-    copyBox:SetPoint("TOP", UIParent, "TOP", 0, -260)
-    copyBox:SetFrameStrata("DIALOG")
-    QR.SkinFlat(copyBox, QR.Theme.winBg, QR.Theme.winBorder, 0.97)
-    copyBox.title = copyBox:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    copyBox.title:SetPoint("TOPLEFT", 12, -9)
-    copyBox.title:SetText("Find a group: copy this line (Ctrl+C), then paste it in the LookingForGroup channel")
-    copyBox.edit = CreateFrame("EditBox", nil, copyBox, "InputBoxTemplate")
-    copyBox.edit:SetSize(490, 22)
-    copyBox.edit:SetPoint("TOPLEFT", 16, -32)
-    copyBox.edit:SetAutoFocus(true)
-    copyBox.edit:SetScript("OnEscapePressed", function() copyBox:Hide() end)
-    copyBox.edit:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
-    local close = QR.IconButton(copyBox, "close", "Close", function() copyBox:Hide() end, 12)
-    close:SetPoint("TOPRIGHT", -6, -6)
-    copyBox.hint = copyBox:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    copyBox.hint:SetPoint("BOTTOMLEFT", 14, 8)
-    copyBox.hint:SetText("Type /4 (or the channel's number) in chat, paste, and press Enter. Esc closes this.")
-  end
-  copyBox.edit:SetText(text or "")
-  copyBox:Show()
-  copyBox.edit:SetFocus()
-  copyBox.edit:HighlightText()
 end
 
 ------------------------------------------------------------------------------------------
@@ -472,7 +388,7 @@ end
 -- Choosing the dungeon for a Dungeon Run: every dungeon in your range, best first, with why.
 ------------------------------------------------------------------------------------------
 
--- Starts a run to `d`: the route, the entrance pinned, the LFG line to copy.
+-- Starts a run to `d`: the route, with the entrance pinned.
 function QR.BeginDungeonRun(d)
   if not d then return end
   QR.SetOpt("budget", 0)
@@ -482,7 +398,6 @@ function QR.BeginDungeonRun(d)
   QuestRouteDB.cards = QuestRouteDB.cards or {}
   QuestRouteDB.cards.dungeons = false -- open the Dungeons card
   if d.entrance and QR.SetWaypoint then pcall(QR.SetWaypoint, d.entrance) end
-  if QR.ShowLFGLine and QR.LFGLine then QR.ShowLFGLine(QR.LFGLine(d)) end
   if QR.ShowToast then
     QR.ShowToast("Dungeon Run: " .. d.name, "The route leads you there. Your questing route waits.", "check", QR.Theme.gold, "stop")
   end

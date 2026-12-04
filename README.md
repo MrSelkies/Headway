@@ -63,7 +63,7 @@ Even better with [GearScout](https://github.com/Sixyn/GearScout) (gear scored fo
 - Flags weak gear and quest rewards that are real upgrades. With **GearScout**, upgrades are scored for your spec, dungeons list the bosses that drop them, and upgrades sitting in your bags are pointed out.
 
 ### ✨ Feels like part of the game
-- **Session picker at login:** standard leveling, chill questing, group questing, a Dungeon Run (with a ready-to-copy LFG line) or a short session, each with a live preview of stops, time, XP and levels.
+- **Session picker at login:** standard leveling, chill questing, group questing, a Dungeon Run or a short session, each with a live preview of stops, time, XP and levels.
 - Projected XP on the XP bar, toasts when you finish a stop or level up, a session recap, and a check-in with 200+ greetings.
 - Foldable cards, focus view, right-click menus, Shift-click to link quests, smooth motion, the game's own UI sounds, accent colors, and settings in **Esc → Options → AddOns**.
 - Click the **Hearth** line to hearth, **Quest log** to open your quest log, and **Level** for your character window (secure game buttons you click, like an action bar).

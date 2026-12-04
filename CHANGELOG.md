@@ -21,6 +21,7 @@
   - **Every kind of quest giver:** wanted posters and other objects, and items that drop outside, are on the route too, at the spot nearest you.
   - **Nothing hidden:** the run says how many quests are picked up inside, and lists the dungeon's other quests with why each isn't on the run (too low, a later level, no location yet, needs reputation).
   - Dungeon Journal is no longer read: everything comes from Questie.
+  - Starting a run no longer pops up an LFG line to copy.
 - **Patrols.** When the NPC you need walks a path, the quest says "Patrols" and the route aims at the nearest point of its path.
 - **Training on a budget.** Short of money at the trainer? Headway says what to train now (new spells first, then the spells you cast most) and how much more the rest needs.
 - **Click to hearth.** Click the route's hearth line to use your Hearthstone. Like every Headway button that uses something, it's a game button you click yourself (left-click only, not in combat).
