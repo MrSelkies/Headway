@@ -3,7 +3,8 @@ Hearth: The Crossroads  (location not learned yet: walk through that town once)
 Quest log: 24 of 20  (nearly full: see ABANDON)
 
 QUEST ROUTE
-1. Orgrimmar 75, 25  - ~400 yd [PIN]
+Questing in The Barrens: 11 quests  - your route continues there
+1. Orgrimmar 75, 25  - ~400 yd  (on the way) [PIN]
    walk ~1 min
    TURN IN  [18] Rilli Greasygob  > Rilli Greasygob
 2. The Barrens 56, 10  - ~4,700 yd [PIN]
@@ -18,45 +19,38 @@ QUEST ROUTE
 5. The Barrens 38, 22  - ~400 yd [PIN]
    walk <1 min
    [19] Hezrul Bloodmark  > 0/1 Hezrul's Head
-6. Stonetalon Mountains 59, 62  - ~3,200 yd [PIN]
-   walk ~8 min
-   TURN IN  [21] Ziz Fizziks  > Ziz Fizziks
-7. Stonetalon Mountains 47, 61  - ~350 yd [PIN]
-   walk <1 min
-   TURN IN  [17] The Spirits of Stonetalon  > Tsunaman
-8. Stonetalon Mountains 53, 72  - ~400 yd [PIN]
-   walk <1 min
-   [20] Deepmoss Spider Eggs  > 0/15 Deepmoss Egg
-9. The Barrens 62, 37  - ~4,300 yd [PIN]
-   walk ~10 min
+6. The Barrens 62, 37  - ~1,500 yd [PIN]
+   walk ~4 min
    TURN IN  [18] Miner's Fortune  > Wharfmaster Dizzywig
-10. The Barrens 52, 46  - ~800 yd [PIN]
+7. The Barrens 52, 46  - ~800 yd [PIN]
    walk ~2 min
    [17] The Angry Scytheclaws  > Visit Blue Raptor Nest
-11. The Barrens 64, 48  - ~500 yd [PIN]
+8. The Barrens 64, 48  - ~500 yd [PIN]
    walk ~1 min
    [16] Stolen Booty  > 0/1 Shipment of Boots; 0/1 Telescopic Lens
-12. The Barrens 60, 54  - ~400 yd [PIN]
+9. The Barrens 60, 54  - ~400 yd [PIN]
    walk <1 min
    [20] The Guns of Northwatch  > 0/1 Captain Fairmount slain
    [15] Chen's Empty Keg (easy)  > 0/1 Thunder Lizard Horn
-13. The Barrens 46, 80  - ~2,400 yd [PIN]
+10. The Barrens 46, 80  - ~2,400 yd [PIN]
    walk ~6 min
    [22] Egg Hunt (hard)  > 0/12 Silithid Egg
    [20] Consumed by Hatred  > 0/60 Bristleback Quilboar Tusk
-14. Thunder Bluff 78, 28  - ~5,500 yd [PIN]
-   walk ~13 min
-   TURN IN  [16] Hamuul Runetotem  > Hamuul Runetotem
-   TURN IN  [16] Returning the Lost Satchel  > Rahauro
 
-OTHER CONTINENT  when you next travel there
+OTHER ZONES  not in this zone's plan
+- Stonetalon Mountains 59, 62 [PIN]
+   TURN IN  [21] Ziz Fizziks  > Ziz Fizziks
+- Thunder Bluff 70, 31 [PIN]
+   TURN IN  [16] Returning the Lost Satchel  > Rahauro
+   TURN IN  [16] Hamuul Runetotem  > Hamuul Runetotem
 - Undercity 56, 92 [PIN]
    TURN IN  [16] The Power to Destroy...  > Varimathras
+- Stonetalon Mountains 47, 61 [PIN]
+   TURN IN  [17] The Spirits of Stonetalon  > Tsunaman
 - Silverpine Forest 44, 40 [PIN]
    TURN IN  [15] Mura Runetotem  > Mura Runetotem
-
-ZONES  when to change zones, and where
-   Orgrimmar (you're here): 0 at your level
+- Stonetalon Mountains 53, 72 [PIN]
+   [20] Deepmoss Spider Eggs  > 0/15 Deepmoss Egg
 
 OTHER DUNGEON / RAID QUESTS  need a group
    [18] Smart Drinks  > 0/6 Wailing Essence  [Wailing Caverns]
@@ -78,7 +72,7 @@ ABANDON  frees quest log space (24 of 20 used)
 GEAR  priority: MEDIUM
    You're at an auction house now, so upgrading costs no travel. Worth doing before you leave.
    - 3 weak slots (weighted score 3.0; 5.0+ means gear first)
-   - 2 hard (orange) quests on the route
+   - 1 hard (orange) quest on the route
    Empty: Head
    White/gray: Shoulder (Canvas Shoulderpads), Hands (Frayed Gloves)
    Gold on hand: 12g 34s. Cheap greens are enough; the weapon matters most.

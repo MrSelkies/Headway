@@ -1,6 +1,6 @@
 goal toast: nil
 combat fade: 0.20 in combat, 1.00 after
-here: [ ] Turn in Rilli Greasygob to Rilli Greasygob | next: Repair Guy
+here: [ ] Turn in Rilli Greasygob to Rilli Greasygob | next: Zevrost
 tracker first row: You're here
 tooltip on Rilli Greasygob: Headway: turn in 1 here (+1,450 xp) - stop 1
 town errands in Orgrimmar: 1 turn-in, trainer, repair (~4 min)
@@ -8,5 +8,5 @@ town toast: While you're in Orgrimmar | 1 turn-in, trainer, repair  (~4 min) | s
 recap: Session so far | +6,200 xp  -  40 min
 Best stop: Ratchet (+3,100 xp)
 session card: +6,200 xp  -  40 min
-styles: efficient 27 items (later 0, group card 2) | chill 23 items (later 2) | group 28 items, 1 elites on route (group card 0)
+styles: efficient 21 items (later 0, group card 2) | chill 17 items (later 2) | group 22 items, 1 elites on route (group card 0)
 accent blue: 0.40 0.72 0.98

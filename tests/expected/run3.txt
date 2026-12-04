@@ -32,14 +32,14 @@ ABANDON  frees quest log space (24 of 20 used)
 GEAR  priority: MEDIUM
    You're at an auction house now, so upgrading costs no travel. Worth doing before you leave.
    - 3 weak slots (weighted score 3.0; 5.0+ means gear first)
-   - 2 hard (orange) quests on the route
+   - 1 hard (orange) quest on the route
    Empty: Head
    White/gray: Shoulder (Canvas Shoulderpads), Hands (Frayed Gloves)
    Gold on hand: 12g 34s. Cheap greens are enough; the weapon matters most.
 
 
 --- compact ---
-1. Orgrimmar 75, 25  - ~400 yd [PIN]
+1. Orgrimmar 75, 25  - ~400 yd  (on the way) [PIN]
    walk ~1 min
    TURN IN  [18] Rilli Greasygob  +1,450 xp  > Rilli Greasygob [CLICK]
 Then: Orgrimmar 48, 70

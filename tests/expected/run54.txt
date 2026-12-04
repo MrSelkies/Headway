@@ -1,2 +1,2 @@
-line shown: Orgrimmar (you're here): 0 at your level
+line shown: Route: ~8.3k xp (0.4 levels)  -  about 1 h 33 min
 /gs got: nil

@@ -410,7 +410,6 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     rows[#rows + 1] = { kind = "meta", icon = "clock", text = C(GOLD, "Time budget: ") .. b.minutes .. " min" .. C(GREY, string.format("  -  %d stop%s fit%s", b.stops,
       b.stops == 1 and "" or "s", b.cutCount > 0 and (", " .. b.cutCount .. " saved for next time (below)") or ", the whole route")) }
   end
-  if r.zones and r.zones.moveOn and r.zones.advice then rows[#rows + 1] = { kind = "meta", icon = "zone", warn = true, text = C(ORANGE, "Zone: ") .. r.zones.advice } end
   rows[#rows + 1] = { kind = "gap", text = "" }
 
   local nStops = #r.stops
@@ -495,6 +494,23 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
         tip = { "Where you're leveling",
           "The route is about " .. plan.name .. ", wherever you're standing. A trip to town doesn't change it.",
           "Headway asks before switching zones.", "Click to choose another zone, or to see your best route." } }
+      -- When the chooser's best pick is clearly better than your zone, say so (one answer everywhere:
+      -- the same ranking as the chooser). The switch question below wins when there's one.
+      local better
+      if not plan.suggest and QR.PlanZoneOptions then
+        local okOpts, list, best = pcall(QR.PlanZoneOptions, { st = st })
+        if okOpts and best and not best.current then
+          for _, e in ipairs(list or {}) do
+            if e.current and best.score >= 1.5 * math.max(e.score, 0.1) then better = best end
+          end
+        end
+      end
+      if better then
+        rows[#rows + 1] = { kind = "meta", icon = "dot",
+          text = C(GOLD, better.name .. " is a better fit now") .. C(GREY, "  - click to choose where to level"),
+          onClick = function() if QR.ShowZoneChooser then QR.ShowZoneChooser() end end,
+          tip = { better.name .. " is a better fit now", better.why ~= "" and better.why or nil, "Click to see where to level." } }
+      end
       if plan.suggest then
         local sg, keepName = plan.suggest, plan.name
         rows[#rows + 1] = { kind = "meta", icon = "dot",
@@ -595,33 +611,6 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   end
   stopSection("otherzones", "Other zones", "OTHER ZONES", "not in this zone's plan", r.otherZones or {})
   stopSection("elsewhere", "Other continent", "OTHER CONTINENT", "when you next travel there", r.elsewhere or {})
-
-  -- Zones: stay or move on, and where to (a zone for your level that you'd really go to)
-  local z = r.zones
-  if z and z.current and z.current.name then
-    local c = z.current
-    local range = c.min and (" (" .. c.min .. "-" .. c.max .. ")") or ""
-    local zs = c.name .. ": " .. c.good .. " left"
-    if z.moveOn and z.next[1] then zs = zs .. " - move on: " .. z.next[1].name
-    elseif z.upcoming then zs = zs .. " - next at " .. z.upcomingAt .. ": " .. z.upcoming.name end
-    CardOpen(rows, "zones", "Zones", C(GOLD, "ZONES") .. "  " .. C(GREY, "when to change zones, and where"), zs,
-      z.moveOn and "warn" or nil)
-    local whereTag = (st.plan and st.plan.away) and "your zone" or "you're here"
-    add(string.format("   %s%s (%s): %d at your level%s", c.name, range, whereTag, c.good,
-      c.green > 0 and (", " .. c.green .. " turning green") or ""))
-    if z.advice and not z.moveOn then add("   " .. C(GREY, z.advice)) end -- (when it's time to move, the top of the window says so)
-    if #z.next > 0 then
-      local parts = {}
-      for _, e in ipairs(z.next) do
-        parts[#parts + 1] = e.name .. C(GREY, " (" .. e.min .. "-" .. e.max .. ", " .. e.good .. " quests" ..
-          (e.sameCont == false and ", other continent" or "") .. ")")
-      end
-      add("   " .. (z.moveOn and "Where to: " or "Good next zones: ") .. table.concat(parts, "  -  "))
-    elseif z.upcoming then
-      add("   " .. C(GREY, "Coming up at level " .. z.upcomingAt .. ": ") .. z.upcoming.name ..
-        C(GREY, " (" .. z.upcoming.min .. "-" .. z.upcoming.max .. ")"))
-    end
-  end
 
   -- Legacy: what's left of the challenges Headway can route, with one-click switches
   local L = QR.LegacyData and QR.LegacyData()
@@ -1017,10 +1006,6 @@ function QR.Compute()
   if QR.HearthTip then QR.YPcall(QR.HearthTip, r, st, tinfo) end
   if QR.FlightPathTips then QR.YPcall(QR.FlightPathTips, r, st) end
   QR.MaybeYield()
-  if QR.ZoneAdvice then
-    local ok, z = QR.YPcall(QR.ZoneAdvice, st)
-    if ok then r.zones = z end
-  end
   QR.MaybeYield()
   local abandon
   if QR.AbandonAnalysis then

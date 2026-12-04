@@ -26,6 +26,14 @@ rt.execute("""
   local k = {}
   for _, s in ipairs(keep) do k[#k + 1] = s.label end
   tl('other zones: ' .. table.concat(k, ', '))
+  -- the route goes into a city (a trainer): another quest in that city comes along, even across town
+  local trainer = stop('Trainer in Orgrimmar', 1454, 48, 46)
+  local cityRoute = { trainer, stop('Crossroads', 1413, 52, 30) }
+  local acrossTown = stop('Turn-in across Orgrimmar', 1454, 75, 25)
+  QR.PlanPassBy(cityRoute, { acrossTown }, nil, cont)
+  t = {}
+  for i, s in ipairs(cityRoute) do t[#t + 1] = i .. '. ' .. s.label end
+  tl('city on the route (Orgrimmar a city: ' .. tostring(QR.cities and QR.cities[1454] and true) .. '): ' .. table.concat(t, ' | '))
   -- another continent: never pulled in
   local ocean = stop('Undercity turn-in', 1413, 50, 32)
   ocean.cont = cont + 5

@@ -3,7 +3,7 @@
 -- switching zones, and only for a clear reason. The route inside the plan is the usual one, ordered
 -- live from where you are (Core.lua: QR.BuildRoute calls QR.PlanSplit).
 --
--- Off until 4.0: /hw plan on (QuestRouteDB.planEnabled).
+-- The zone chooser (Session.lua) is where the player picks; this replaced the old Zones card.
 
 local _, ns = ...
 local QR = ns.QR
@@ -14,6 +14,7 @@ QR.planRules = {
   activityTurnins = 2,    -- turn-ins in another zone within activityWindow: you're questing there now
   activityWindow = 1800,  -- seconds
   passBy = 300,           -- yards: another zone's stop this close to the route goes on it
+  nearYou = 600,          -- yards: ...or this close to you, in the zone you're standing in (a whole city)
   keepFor = 1800,         -- after "keep", the same suggestion waits this long
 }
 
@@ -22,9 +23,8 @@ local function DB()
   return QuestRouteCharDB
 end
 
-function QR.PlanEnabled()
-  return QuestRouteDB and QuestRouteDB.planEnabled == true or false
-end
+-- Always on since 4.0 (no switch; it was a test flag while it was being built).
+function QR.PlanEnabled() return true end
 
 -- The zone a map belongs to: sub-zone and building maps climb to their zone. Dungeons aren't
 -- places to level (a dungeon quest is about its dungeon, not a zone), so they give nil.
@@ -191,13 +191,38 @@ end
 
 -- Another zone's stops that are close to the route go on it, where they cost least (inserted into
 -- route); returns the rest, minus pick-ups (those were only suggestions). Close: no more than passBy
--- yards out of the way.
-function QR.PlanPassBy(route, others, start, cont)
+-- yards out of the way, or right where you are (the zone you're standing in: near you, or anywhere
+-- in the city you're in). Headway never sends you off past a turn-in you're standing next to.
+function QR.PlanPassBy(route, others, start, cont, here)
   local Dist = QR.Dist
   local passBy = QR.planRules.passBy
-  local keep = {}
+  local hereZone = here and here.mapID and QR.ZoneMapOf(here.mapID)
+  local keep, list, later = {}, {}, {}
   for _, s in ipairs(others) do
+    -- A planned turn-in ("once it's done") belongs after its quest's work: such stops are placed
+    -- only after the work they follow is on the route (below), never on their own.
+    local projected = {}
+    for i = #(s.items or {}), 1, -1 do
+      if s.items[i].q.projected then table.insert(projected, 1, table.remove(s.items, i)) end
+    end
+    if #projected > 0 then later[#later + 1] = { s = s, items = projected } end
+    if s.kind or #(s.items or {}) > 0 then list[#list + 1] = s end
+  end
+  -- cities the route already goes into (a trainer, a repair): everything there comes along
+  local citiesOnRoute = {}
+  for _, r in ipairs(route) do
+    local z = QR.ZoneMapOf(r.uiMap)
+    if z and IsCity(z) then citiesOnRoute[z] = true end
+  end
+  for _, s in ipairs(list) do
     local bestI, bestC
+    local nearYou = false
+    local sz = QR.ZoneMapOf(s.uiMap)
+    if hereZone and here.x and s.cont == here.cont and sz == hereZone then
+      local d = Dist(here, s)
+      nearYou = IsCity(hereZone) or (d and d <= QR.planRules.nearYou) or false
+    end
+    if sz and citiesOnRoute[sz] then nearYou = true end
     if s.cont == cont then
       for i = 0, #route do
         local a = (i == 0) and start or route[i]
@@ -211,7 +236,8 @@ function QR.PlanPassBy(route, others, start, cont)
         if c and (not bestC or c < bestC) then bestI, bestC = i, c end
       end
     end
-    if bestC and bestC <= passBy then
+    -- near you: always on the route, where it costs least (like any other stop on the way)
+    if (nearYou and bestI) or (bestC and bestC <= passBy) then
       s.passBy = true
       table.insert(route, bestI + 1, s)
     else
@@ -220,6 +246,36 @@ function QR.PlanPassBy(route, others, start, cont)
       if real then
         for i = #s.items, 1, -1 do if s.items[i].q.bucket == "pickup" then table.remove(s.items, i) end end
         keep[#keep + 1] = s
+      end
+    end
+  end
+  -- Planned turn-ins whose work went on the route follow it: the cheapest place after that work.
+  local at = {}
+  for i, r in ipairs(route) do for _, it in ipairs(r.items or {}) do at[it] = i end end
+  for _, l in ipairs(later) do
+    local after = 0
+    local all = true
+    for _, it in ipairs(l.items) do
+      local i = it.parent and at[it.parent]
+      if not i then all = false break end
+      if i > after then after = i end
+    end
+    if all then
+      local s = { cont = l.s.cont, x = l.s.x, y = l.s.y, uiMap = l.s.uiMap, zx = l.s.zx, zy = l.s.zy,
+        items = l.items, value = 0, kinds = { later = true }, passBy = true }
+      local bestI, bestC
+      for i = after, #route do
+        local a, b = route[i], route[i + 1]
+        local c
+        if a and b then
+          local d1, d2, d3 = Dist(a, s), Dist(s, b), Dist(a, b)
+          if d1 and d2 then c = d1 + d2 - (d3 or 0) end
+        elseif a then c = Dist(a, s) end
+        if c and (not bestC or c < bestC) then bestI, bestC = i, c end
+      end
+      if bestI then
+        table.insert(route, bestI + 1, s)
+        for k, r in ipairs(route) do for _, it in ipairs(r.items or {}) do at[it] = k end end
       end
     end
   end

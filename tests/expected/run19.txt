@@ -1,7 +1,7 @@
-target quest: Stolen Silver (#7) at stop 4, value before 1.39
+target quest: The Angry Scytheclaws (#4) at stop 5, value before 1.00
 registered for GearScout scans: true
 before the first scan: Open GearScout
-target value after: 2.39 |       Reward: Crescent Staff  (+25% for your main hand, by GearScout)
+target value after: 2.00 |       Reward: Crescent Staff  (+25% for your main hand, by GearScout)
 bag rows (1):    Equip from your bags: Tunic of Westfall  (+12% for your chest, by GearScout)
 Wailing Caverns score 4.04 -> 5.24 | 2 quests for it in your log; gear upgrades for 4 slots (best +30%), by GearScout; 3 quests you can pick up; 3 guild members online near its level: Julie (19), Rogue (20), Tanky (22)
 gear card:    Quest rewards and dungeon gear are scored by GearScout for your caster stats.

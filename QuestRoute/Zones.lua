@@ -69,6 +69,7 @@ QR.ZoneForMe = ZoneForMe
 
 -- A zone's map ID from its name (once, from the game's map list).
 local byName
+function QR.ClearUiMapByName() byName = nil end -- (tests: their map list changes)
 function QR.UiMapByName(name)
   if not byName then
     byName = {}

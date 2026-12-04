@@ -1258,11 +1258,6 @@ SlashCmdList.QUESTROUTE = function(msg)
     if QR.TalentsCommand then QR.TalentsCommand(msg:match("^talents%s+(%S+)")) end
   elseif msg == "legacy" then
     if QR.LegacyDump then QR.ShowCopy(QR.LegacyDump()) end
-  elseif msg == "plan on" or msg == "plan off" then
-    -- 4.0's plan, off until the release: route around the zone you're leveling in.
-    QuestRouteDB.planEnabled = (msg == "plan on") or nil
-    Say("Plan " .. (QuestRouteDB.planEnabled and "on: the route is about the zone you're leveling in." or "off."))
-    QR.ClearRouteCache(); Refresh()
   elseif msg == "plan reset" then
     if QR.BestPlan then QR.BestPlan() elseif QR.ResetPlan then QR.ResetPlan() end
     Say("Plan reset: Headway picked the best zone for you again.")
@@ -1419,7 +1414,7 @@ events:SetScript("OnEvent", function(_, event, ...)
         if QR.BuildDungeonIndex then pcall(QR.BuildDungeonIndex, RequestRefresh) end
         if QR.BuildRewardIndex then pcall(QR.BuildRewardIndex, RequestRefresh) end
         if QR.BuildChainIndex then pcall(QR.BuildChainIndex, function() QR.ClearCache(); if QR.ClearZoneCache then QR.ClearZoneCache() end; RequestRefresh() end) end
-        if QR.PlanEnabled and QR.PlanEnabled() and QR.BuildZoneQuestIndex then pcall(QR.BuildZoneQuestIndex) end
+        if QR.BuildZoneQuestIndex then pcall(QR.BuildZoneQuestIndex) end
         RequestRefresh()
         pcall(QR.PartyRequest)
       end)

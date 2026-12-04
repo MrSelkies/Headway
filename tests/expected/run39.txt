@@ -1,2 +1,2 @@
-route items with a spawn area: 6 of 27
+route items with a spawn area: 5 of 21
 among the mobs: nearest one 10 yd away

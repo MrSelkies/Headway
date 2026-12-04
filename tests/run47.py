@@ -4,6 +4,7 @@ rt.execute("""
   local function tl(s) TL[#TL+1] = s end
   local ok, e = pcall(function()
   local QR = QuestRouteCore
+  QuestRouteCharDB.plan = nil -- (a hub test in town: no zone plan left over from the test world's route)
   local st = QR.Gather()
   local c, X, Y = st.player.cont, st.player.x, st.player.y
   local function P(dx, dy) return { cont = c, x = X + dx, y = Y + (dy or 0), uiMap = st.player.mapID, zx = 50, zy = 50 } end

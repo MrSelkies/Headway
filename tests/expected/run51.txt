@@ -1,4 +1,4 @@
-route items with a spawn area: 6 of 27
+route items with a spawn area: 5 of 21
 among the mobs: nearest one 10 yd away
-checklist: Vile Familiars: 0/4 Durotar Tiger Fur
+checklist: Turn in Rilli Greasygob to Rilli Greasygob
 objectives left: 0/4 Durotar Tiger Fur

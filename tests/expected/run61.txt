@@ -6,8 +6,8 @@ Standard
 zones done
   main: Short on time? | 
 questing menu shown true, back true, computations so far 0
-  before: Standard  Recommended  (now) | 16 stops
-~1 h 59 min
+  before: Standard  Recommended  (now) | 12 stops
+~1 h 27 min
 +0.4 levels
   before: Chill | working
 it out...
@@ -15,9 +15,9 @@ it out...
 it out...
   before: Legacy leveling | working
 it out...
-previews done after 277 frames; computations 4; style still efficient
-  after: Standard  Recommended  (now) | 16 stops / ~1 h 59 min / +0.4 levels
-  after: Chill | 16 stops / ~1 h 29 min / +0.4 levels
-  after: Group | 17 stops / ~2 h 14 min / +0.4 levels
-  after: Legacy leveling | 25 stops / ~2 h 18 min / +0.4 levels
+previews done after 194 frames; computations 4; style still efficient
+  after: Standard  Recommended  (now) | 12 stops / ~1 h 27 min / +0.4 levels
+  after: Chill | 12 stops / ~51 min / +0.4 levels
+  after: Group | 13 stops / ~1 h 35 min / +0.4 levels
+  after: Legacy leveling | 21 stops / ~1 h 40 min / +0.4 levels
 picked Chill: style chill

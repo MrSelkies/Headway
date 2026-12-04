@@ -1,5 +1,5 @@
 outside: tracker shown true
-in Wailing Caverns: tracker: Route paused - Wailing Caverns | Afterwards: Orgrimmar 48, 46
+in Wailing Caverns: tracker: Route paused - Wailing Caverns | Afterwards: Orgrimmar 75, 25
 full window: Route paused while you're in Wailing Caverns. It picks up where you left off when you're back outside.
 cutscene: tracker shown false
 after: tracker shown true

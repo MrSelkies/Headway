@@ -4,10 +4,10 @@ group -> Questing: Group
 legacy -> Legacy leveling
 explore -> Explore
 dungeon -> Dungeon: Wailing Caverns
-line: Route: ~8.3k xp (0.4 levels)  -  about 2 h 12 min
+line: Route: ~8.3k xp (0.4 levels)  -  about 1 h 33 min
   tip: This route
   tip: ~8,250 xp: 0.4 levels
-  tip: About 2 h 12 min, ~3,800 xp/hour
+  tip: About 1 h 33 min, ~5,300 xp/hour
 route card buttons: Standard* Chill
 after Chill: style chill, session button Questing: Chill, buttons Standard Chill*
 45-minute session: Questing: 45 min, buttons Standard Chill
