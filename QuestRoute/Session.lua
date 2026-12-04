@@ -610,11 +610,15 @@ end
 local zdlg
 local zcards = {}
 QR.zoneChooserCards = zcards -- for the tests
+function QR.zoneChooserShown() return zdlg and zdlg:IsShown() or false end
 
 function QR.ShowZoneChooser(result)
   result = result or QR.last or {}
-  local list = {}
-  if QR.PlanZoneOptions then list = QR.PlanZoneOptions(result) or {} end
+  local list, advice, dungeon = {}, nil, nil
+  if QR.PlanZoneOptions then
+    local l, _, a, d = QR.PlanZoneOptions(result)
+    list, advice, dungeon = l or {}, a, d
+  end
   local T = QR.Theme
   if not zdlg then
     zdlg = CreateFrame("Frame", "QuestRouteZoneChooser", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
@@ -647,7 +651,7 @@ function QR.ShowZoneChooser(result)
   QR.SetIcon(zdlg.icon, "zone")
   local st = result.st or {}
   zdlg.sub:SetText("Level " .. (st.level or "?") .. ". Your route stays in the zone you pick, wherever you are; " ..
-    "quests elsewhere wait under Other zones.")
+    "quests elsewhere wait under Other zones." .. (advice and ("\n|cffffd100" .. advice .. "|r") or ""))
 
   local y = -14 - 30 - 8 - math.max(12, zdlg.sub:GetStringHeight() or 24) - 10
   local function place(i, iconKey, title, desc, right, border, onClick)
@@ -681,6 +685,14 @@ function QR.ShowZoneChooser(result)
     local target = e.uiMap
     place(n, "zone", e.name .. range .. tags, (e.why ~= "" and (e.why:gsub("^%l", string.upper) .. ".") or ""),
       RatingColor(e.ratingLevel) .. e.rating .. "|r", e.best and T.gold or T.cardBorder, function() QR.SetPlanZone(target) end)
+  end
+  -- a dungeon, when the zones are thin and one's worth it
+  if dungeon then
+    n = n + 1
+    local d = dungeon
+    place(n, "dungeon", "Run " .. d.name .. "|cff9a9484  " .. (d.minL or "") .. "-" .. (d.maxL or "") .. "|r",
+      "A Dungeon Run: its quests to pick up, then the entrance. Your questing route waits until you're back out.",
+      nil, T.cardBorder, function() if QR.BeginDungeonRun then QR.BeginDungeonRun(d) end end)
   end
   for i = n + 1, #zcards do zcards[i]:Hide() end
   y = y - 6

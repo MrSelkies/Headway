@@ -1419,6 +1419,7 @@ events:SetScript("OnEvent", function(_, event, ...)
         if QR.BuildDungeonIndex then pcall(QR.BuildDungeonIndex, RequestRefresh) end
         if QR.BuildRewardIndex then pcall(QR.BuildRewardIndex, RequestRefresh) end
         if QR.BuildChainIndex then pcall(QR.BuildChainIndex, function() QR.ClearCache(); if QR.ClearZoneCache then QR.ClearZoneCache() end; RequestRefresh() end) end
+        if QR.PlanEnabled and QR.PlanEnabled() and QR.BuildZoneQuestIndex then pcall(QR.BuildZoneQuestIndex) end
         RequestRefresh()
         pcall(QR.PartyRequest)
       end)

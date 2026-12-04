@@ -235,6 +235,132 @@ function QR.PlanStart(st)
   return cont, p.lastPos and p.lastPos.cont == cont and p.lastPos or nil
 end
 
+------------------------------------------------------------------------------------------
+-- What a zone still holds for you: every quest Questie knows there, not just the ones you can pick
+-- up this minute (a hub's chains open as you go). Built once, a little at a time, and saved.
+------------------------------------------------------------------------------------------
+
+local zoneQuests, zqBuilding -- [questieArea] = { { id, questLevel, requiredLevel, pre }, ... }
+local areasOf -- [zone map] = { questieArea, ... } (see AreasOf)
+function QR.SetZoneQuestIndex(map) zoneQuests, areasOf = map, nil end -- (for the tests)
+function QR.BuildZoneQuestIndex(onDone)
+  if zoneQuests or zqBuilding then return end
+  local lib = rawget(_G, "LibQuestieDB")
+  if not (lib and lib.Quest and lib.Quest.GetAllIds) then return end
+  local saved = QR.SavedIndex and QR.SavedIndex("zoneQuests")
+  if saved then zoneQuests = saved; if onDone then onDone() end return end
+  local ok, ids = pcall(lib.Quest.GetAllIds)
+  if not ok or type(ids) ~= "table" then return end
+  zqBuilding = true
+  local list = {}
+  for _, id in pairs(ids) do list[#list + 1] = id end
+  local idx, map = 1, {}
+  local function step()
+    local clock = debugprofilestop or function() return 0 end
+    local t0 = clock()
+    local stop = idx - 1
+    while stop < #list and clock() - t0 < (QR.indexBudgetMs or 2) do
+      stop = stop + 1
+      local id = list[stop]
+      local area = QR.dbGetRaw("Quest", id, "zoneOrSort")
+      local flags = QR.dbGetRaw("Quest", id, "specialFlags")
+      local repeatable = type(flags) == "number" and flags % 2 == 1
+      if type(area) == "number" and area > 0 and not repeatable then
+        local ql = QR.dbGetRaw("Quest", id, "questLevel")
+        local rl = QR.dbGetRaw("Quest", id, "requiredLevel")
+        local ps, pg = QR.dbGetRaw("Quest", id, "preQuestSingle"), QR.dbGetRaw("Quest", id, "preQuestGroup")
+        local pre
+        if (type(ps) == "table" and next(ps)) or (type(pg) == "table" and next(pg)) then
+          pre = { s = type(ps) == "table" and next(ps) and ps or nil, g = type(pg) == "table" and next(pg) and pg or nil }
+        end
+        if type(ql) == "number" and ql > 0 then
+          map[area] = map[area] or {}
+          table.insert(map[area], { id, ql, type(rl) == "number" and rl or 0, pre })
+        end
+      end
+    end
+    idx = stop + 1
+    if idx <= #list then
+      C_Timer.After(0, step)
+    else
+      zoneQuests, zqBuilding, areasOf = map, false, nil
+      if QR.SaveIndex then QR.SaveIndex("zoneQuests", map) end
+      if onDone then onDone() end
+    end
+  end
+  step()
+end
+
+-- The Questie areas that make up a zone map (a zone and its subzones), once.
+local function AreasOf(uiMap)
+  if not areasOf then
+    areasOf = {}
+    for area in pairs(zoneQuests or {}) do
+      if not (QR.DungeonForArea and QR.DungeonForArea(area)) then
+        local ui = QR.UiMapForArea and QR.UiMapForArea(area)
+        local z = ui and QR.ZoneMapOf(ui)
+        if z then areasOf[z] = areasOf[z] or {}; table.insert(areasOf[z], area) end
+      end
+    end
+  end
+  return areasOf[uiMap] or {}
+end
+
+local function DoneSet()
+  local q = rawget(_G, "Questie") and Questie.db and Questie.db.char and Questie.db.char.complete
+  return type(q) == "table" and q or {}
+end
+
+-- Quests a zone still holds for you: not done, for your race, class and faction, a sensible level
+-- (not gray, not red, required level reached or nearly), and either open now or opened by
+-- quests in the same zone (or ones you've done or have). Returns good (yellow and up) and green.
+-- An estimate: Questie's data isn't perfect, and seasonal or hidden quests can slip in.
+local zqCache = {}
+function QR.ZoneQuestsForYou(uiMap, st)
+  if not zoneQuests then return nil end
+  local L = st.level or 1
+  local done = DoneSet()
+  local nDone = 0
+  for _ in pairs(done) do nDone = nDone + 1 end
+  local inLog = {}
+  for _, q in ipairs(st.quests or {}) do if q.id then inLog[q.id] = true end end
+  local key = uiMap .. ":" .. L .. ":" .. nDone .. ":" .. #(st.quests or {})
+  if zqCache[key] then return zqCache[key].good, zqCache[key].green end
+  local cand = {}
+  for _, area in ipairs(AreasOf(uiMap)) do
+    for _, e in ipairs(zoneQuests[area] or {}) do
+      local id, ql, rl = e[1], e[2], e[3]
+      if not done[id] and rl <= L + 1 then
+        local color = QR.Difficulty(ql, L)
+        if color ~= "gray" and color ~= "red" and (not QR.QuestForMe or QR.QuestForMe(id)) then
+          cand[id] = { color = color, pre = e[4] }
+        end
+      end
+    end
+  end
+  -- Keep a quest only if what it needs is done, in your log, or itself counted here (a chain in
+  -- the zone); repeat until nothing changes.
+  local function ok(p) p = math.abs(p); return done[p] or inLog[p] or cand[p] ~= nil end
+  local changed = true
+  while changed do
+    changed = false
+    for id, c in pairs(cand) do
+      local pre, keep = c.pre, true
+      if pre and pre.g then for _, p in pairs(pre.g) do if not ok(p) then keep = false break end end end
+      if keep and pre and pre.s then
+        local any = false
+        for _, p in pairs(pre.s) do if ok(p) then any = true break end end
+        keep = any
+      end
+      if not keep then cand[id] = nil; changed = true end
+    end
+  end
+  local good, green = 0, 0
+  for _, c in pairs(cand) do if c.color == "green" then green = green + 1 else good = good + 1 end end
+  zqCache[key] = { good = good, green = green }
+  return good, green
+end
+
 -- The zone chooser's list: zones with your quests, and zones for your level with quests waiting.
 -- Each has why it fits; the best one (what "Show my best route" picks) comes first.
 function QR.PlanZoneOptions(result)
@@ -261,14 +387,32 @@ function QR.PlanZoneOptions(result)
     if e then e.waiting, e.green, e.min, e.max = a.good or 0, a.green or 0, a.min, a.max end
   end
   local L = st.level or 1
+  -- zones on the leveling table for your level, even with nothing open there yet
+  for name, zi in pairs(QR.levelZones or {}) do
+    if zi[1] <= L + 2 and zi[2] >= L and (not QR.ZoneForMe or QR.ZoneForMe(name, st, p.name)) then
+      local ui = QR.UiMapByName and QR.UiMapByName(name)
+      if ui then get(ui) end
+    end
+  end
+  -- what each zone still holds for you (counted from all of Questie's quests there)
+  if not zoneQuests and QR.BuildZoneQuestIndex then
+    QR.BuildZoneQuestIndex(function() if QR.zoneChooserShown and QR.zoneChooserShown() then QR.ShowZoneChooser() end end)
+  end
+  for _, e in ipairs(list) do
+    local good, green = QR.ZoneQuestsForYou(e.uiMap, st)
+    -- a total below what's open right now means the data for that zone is incomplete: don't show it
+    if good and good + (green or 0) >= e.waiting then e.total, e.totalGreen = good, green end
+  end
   for _, e in ipairs(list) do
     e.current = e.uiMap == p.uiMap
-    e.score = 2 * e.log + e.pick + e.waiting + 0.5 * e.green
+    -- how much there is for you: everything the zone holds (green at half), or what's open now
+    e.worth = math.max(e.waiting + 0.5 * e.green, (e.total or 0) + 0.5 * (e.totalGreen or 0))
+    e.score = 2 * e.log + e.pick + e.worth
     -- the zone's level range comes from the zone table, whether or not quests were counted there
     local zi = e.name and QR.levelZones and QR.levelZones[e.name]
     if zi then e.min, e.max = e.min or zi[1], e.max or zi[2] end
-    -- how good it is for leveling now, by the quests at your level
-    local n = e.waiting
+    -- how good it is for leveling now
+    local n = e.worth
     e.rating = n >= 10 and "Great" or n >= 5 and "Good" or n >= 1 and "Thin" or "Little left"
     e.ratingLevel = n >= 10 and "high" or n >= 5 and "medium" or "low"
     if e.max and L >= e.max then e.fit = "you've outleveled it"
@@ -283,7 +427,11 @@ function QR.PlanZoneOptions(result)
   end
   for _, e in ipairs(list) do
     local why = {}
-    why[#why + 1] = (e.waiting == 0 and "No quests" or (e.waiting .. (e.waiting == 1 and " quest" or " quests"))) .. " at your level"
+    why[#why + 1] = (e.waiting == 0 and "None" or tostring(e.waiting)) .. " open now"
+    if e.total then
+      local all = e.total + (e.totalGreen or 0)
+      why[#why + 1] = "~" .. all .. " in the zone for you" .. ((e.totalGreen or 0) > 0 and (" (" .. e.totalGreen .. " easy)") or "")
+    end
     if e.log > 0 then why[#why + 1] = e.log .. " of yours in your log" end
     if e.pick > 0 then why[#why + 1] = e.pick .. " to pick up on the way" end
     if e.green > e.waiting and e.green > 0 then why[#why + 1] = "mostly green now" end
@@ -303,10 +451,28 @@ function QR.PlanZoneOptions(result)
     local named = e.name and not tostring(e.name):match("^%d+$")
     -- worth listing: quests at your level, a real share of your log, or it's your zone now (a stray
     -- turn-in somewhere doesn't make it a place to level)
-    local worth = e.current or e.best or e.waiting > 0 or e.log >= QR.planRules.minQuests
+    local worth = e.current or e.best or e.worth >= 1 or e.log >= QR.planRules.minQuests
     if named and worth then out[#out + 1] = e end
   end
-  return out, best
+  -- When even the best is thin, say what to do: finish here, move on, or a dungeon.
+  local advice, dungeon
+  if best and (best.rating == "Thin" or best.rating == "Little left") then
+    local cur
+    for _, e in ipairs(list) do if e.current then cur = e end end
+    local nextZ
+    for _, e in ipairs(list) do
+      if not e.current and e.min and e.min <= L + 2 and (not nextZ or e.worth > nextZ.worth) then nextZ = e end
+    end
+    for _, d in ipairs(result.dungeons or {}) do
+      if (d.level == "high" or d.level == "medium") and not dungeon then dungeon = d end
+    end
+    local parts = { "Nothing great right now." }
+    if cur and cur.log > 0 then parts[#parts + 1] = "Finish your " .. cur.log .. " quests in " .. cur.name .. (nextZ and "," or ".") end
+    if nextZ then parts[#parts + 1] = ((#parts > 1) and "then head to " or "Head to ") .. nextZ.name .. (nextZ.min and (" (" .. nextZ.min .. "-" .. nextZ.max .. ")") or "") .. "." end
+    if dungeon then parts[#parts + 1] = "Or run " .. dungeon.name .. " if you can get a group." end
+    advice = table.concat(parts, " ")
+  end
+  return out, best, advice, dungeon
 end
 
 -- "Show my best route": plan from everything Headway knows, as if starting fresh.

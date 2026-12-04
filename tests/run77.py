@@ -57,6 +57,20 @@ rt.execute("""
     if c.shown then titles[#titles + 1] = QR.StripColors(rawget(c.title, 'text') or '?') end
   end
   tl('chooser cards: ' .. table.concat(titles, ' | '))
+  -- nothing great anywhere: say what to do, and offer a dungeon
+  QR.ZoneAdvice = function() return { all = { { uiMap = 1442, good = 2, green = 0, min = 15, max = 25 }, { uiMap = 1413, good = 1, green = 1, min = 10, max = 25 } }, moveOn = false, next = {} } end
+  QuestRouteCharDB.plan = nil
+  st = { player = here, level = 15, faction = 'Horde', quests = {} }
+  QR.PlanSplit(items, st)
+  local thin = { st = st, dungeons = { { name = 'Wailing Caverns', level = 'high', minL = 17, maxL = 24 } } }
+  local _, _, advice = QR.PlanZoneOptions(thin)
+  tl('thin: ' .. tostring(advice))
+  QR.ShowZoneChooser(thin)
+  titles = {}
+  for _, c in ipairs(QR.zoneChooserCards) do
+    if c.shown then titles[#titles + 1] = QR.StripColors(rawget(c.title, 'text') or '?') end
+  end
+  tl('chooser cards: ' .. table.concat(titles, ' | '))
   QR.ZoneAdvice = za
   QR.dbGet, QR.DungeonForArea, QR.UiMapForArea, C_Map.GetMapInfo = og, dfa, uma, gmi
   QR.Refresh = refresh
