@@ -929,8 +929,9 @@ local function BuildMain()
     btn.text:ClearAllPoints(); btn.text:SetPoint("CENTER", -5, 0)
   end
 
-  -- What kind of session: one button that names it ("Questing: Standard", "Dungeon: Wailing
-  -- Caverns", "Explore") and opens the session picker, where every choice lives.
+  -- "Choose session": opens the session picker, where you tell Headway what you want to do
+  -- today. It doesn't name the current session: the first card's title already does (Sam, 4 Dec).
+  -- The tooltip still says which one you're on.
   local styleBtn = CreateFrame("Button", nil, main, BackdropTemplateMixin and "BackdropTemplate" or nil)
   styleBtn:SetSize(120, 16)
   styleBtn:SetPoint("RIGHT", prev, "LEFT", -9, 0)
@@ -941,7 +942,7 @@ local function BuildMain()
   chevron(styleBtn)
   local function label()
     styleBtn.text:SetWidth(0)
-    styleBtn.text:SetText(QR.SessionLabel())
+    styleBtn.text:SetText("Choose session")
     -- at most 120 wide: at the window's narrowest that's what's left beside the title
     local w = math.min(120, math.max(70, (styleBtn.text:GetStringWidth() or 90) + 20))
     styleBtn:SetWidth(w)
@@ -955,8 +956,9 @@ local function BuildMain()
   end)
   styleBtn:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-    GameTooltip:AddLine("Your session: " .. QR.SessionLabel())
-    GameTooltip:AddLine("Click to change it: questing (Standard, Chill, Group or Legacy leveling), a short session, a Dungeon Run, or exploring.", 0.8, 0.8, 0.8, true)
+    GameTooltip:AddLine("Choose session")
+    GameTooltip:AddLine("Now: " .. QR.SessionLabel(), 1, 1, 1)
+    GameTooltip:AddLine("Tell Headway what you want to do: questing (Standard, Chill, Group or Legacy leveling), a short session, a Dungeon Run, or exploring.", 0.8, 0.8, 0.8, true)
     GameTooltip:Show()
   end)
   styleBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
