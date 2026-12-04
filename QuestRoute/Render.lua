@@ -353,6 +353,10 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   end
   local party = QR.PartySummary and QR.PartySummary(st) or {}
   if #party > 0 then rows[#rows + 1] = { kind = "meta", icon = "party", text = "Party with Headway: " .. table.concat(party, ", ") } end
+  if QR.ShareRow then
+    local ok, row = pcall(QR.ShareRow, r)
+    if ok and row then rows[#rows + 1] = row end
+  end
 
   -- Travel status. The hearth line shows only when there's something to know: where it's set
   -- isn't learned yet, or the route hearths while the stone is missing or cooling down.
