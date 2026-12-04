@@ -495,17 +495,21 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
           "Your route stays in " .. plan.name .. " wherever you are.",
           "", { "Click to see every zone and choose." } } }
       -- The question about switching: where you've been questing (plan.suggest), or else the
-      -- zone chooser's best pick when it's clearly ahead of your zone (the same ranking as the
-      -- chooser: one answer everywhere). Click switches, right-click stays.
+      -- zone chooser's best pick whenever it isn't your zone (the same ranking as the chooser:
+      -- if the chooser says Recommended, the route says so too; Sam, 3 Dec). Clearly ahead
+      -- (betterBy) reads "your best pick now", close reads "a little better now". Click switches,
+      -- right-click stays.
       if not plan.suggest and QR.PlanZoneOptions then
         local okOpts, list, best = pcall(QR.PlanZoneOptions, { st = st })
         if okOpts and best and not best.current then
+          local by = (QR.planRules and QR.planRules.betterBy) or 1.5
+          local kept = QuestRouteCharDB and QuestRouteCharDB.plan and QuestRouteCharDB.plan.kept
+          local keptIt = kept and kept.zone == best.uiMap and kept.at and ((time and time()) or 0) - kept.at < QR.planRules.keepFor
           for _, e in ipairs(list or {}) do
-            local by = (QR.planRules and QR.planRules.betterBy) or 1.5
-            local kept = QuestRouteCharDB and QuestRouteCharDB.plan and QuestRouteCharDB.plan.kept
-            local keptIt = kept and kept.zone == best.uiMap and kept.at and ((time and time()) or 0) - kept.at < QR.planRules.keepFor
-            if e.current and best.score >= by * math.max(e.score, 0.1) and not keptIt then
-              plan.suggest = { uiMap = best.uiMap, name = best.name, text = best.name .. " is your best pick now",
+            if e.current and not keptIt then
+              local clearly = best.score >= by * math.max(e.score, 0.1)
+              plan.suggest = { uiMap = best.uiMap, name = best.name,
+                text = best.name .. (clearly and " is your best pick now" or " is a little better now"),
                 whyList = best.whyList }
             end
           end

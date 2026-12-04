@@ -10,7 +10,7 @@ local QR = ns.QR
 
 QR.planRules = {
   minQuests = 3,          -- a zone needs this many of your quests to become the plan on its own
-  betterBy = 1.5,         -- the chooser's best pick beats your zone by this much: the route card asks
+  betterBy = 1.5,         -- the chooser's best pick beats your zone by this much: the route card says "your best pick now" (less: "a little better now")
   activityTurnins = 2,    -- turn-ins in another zone within activityWindow: you're questing there now
   activityWindow = 1800,  -- seconds
   passBy = 300,           -- yards: another zone's stop this close to the route goes on it
