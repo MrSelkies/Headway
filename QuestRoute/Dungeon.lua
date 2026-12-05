@@ -692,7 +692,9 @@ function QR.DungeonTags(d)
   if d.gear and d.gear.slots and d.gear.slots > 0 then
     tags[#tags + 1] = { icon = "helmet", text = d.gear.slots .. " gear upgrade" .. (d.gear.slots == 1 and "" or "s") }
   end
-  if d.spelunker then tags[#tags + 1] = { icon = "star", text = "Legacy", tip = d.spelunker .. ": this dungeon counts" } end
+  -- (asked now, not from the analysis: Legacy data can still be loading when that runs)
+  local spel = d.spelunker or (QR.SpelunkerNeed and QR.SpelunkerNeed(d.name))
+  if spel then tags[#tags + 1] = { icon = "star", text = "Legacy", tip = spel .. ": this dungeon counts" } end
   if #tags == 0 then tags[1] = { icon = "dot", text = "Nothing for you here" } end
   return tags
 end
@@ -711,7 +713,8 @@ function QR.DungeonTipLines(d)
   if d.gear and d.gear.slots and d.gear.slots > 0 then
     lines[#lines + 1] = { left = "Gear", right = d.gear.slots .. " upgrade" .. (d.gear.slots == 1 and "" or "s") }
   end
-  if d.spelunker then lines[#lines + 1] = { left = "Legacy", right = d.spelunker } end
+  local spel = d.spelunker or (QR.SpelunkerNeed and QR.SpelunkerNeed(d.name))
+  if spel then lines[#lines + 1] = { left = "Legacy", right = spel } end
   if #lines == 2 then lines[#lines + 1] = { left = "Nothing for you here", right = "" } end
   return lines
 end
