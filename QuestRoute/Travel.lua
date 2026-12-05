@@ -86,13 +86,34 @@ function QR.LearnHearth(force)
   end
 end
 
+local innCache = {} -- { bind = name, pos = where its innkeeper stands }
 function QR.HearthLocation()
   local bind = GetBindLocation and GetBindLocation()
   if not bind or bind == "" then return nil end
   local db = CharDB()
   if db.hearth and db.hearth.name == bind then return db.hearth end
-  -- Fallback: a known flight path named after the same town ("Crossroads, The Barrens").
   local want = Normalize(bind)
+  -- Next: the innkeeper of the town your hearth names, from Questie's innkeepers, found by the
+  -- place they stand in ("The Sepulcher") or, in a city, its map ("Undercity"). That's where the
+  -- hearth lands. Before this, a hearth set in a town you hadn't stood in since wasn't on the plan
+  -- at all ("location not learned yet"; Sam, 4 Dec, bound at the Sepulcher).
+  if innCache.bind ~= bind then
+    local faction = UnitFactionGroup and UnitFactionGroup("player")
+    local inns = QR.TownsfolkList and QR.TownsfolkList("Innkeeper", { faction = faction }) or {}
+    -- (remembered only once Questie's list is there: right after login it can still be empty)
+    innCache.bind, innCache.pos = #inns > 0 and bind or nil, nil
+    for _, inn in ipairs(inns) do
+      local place = QR.PlaceName and QR.PlaceName(inn)
+      local map = QR.MapName and QR.MapName(inn.uiMap)
+      if (place and Normalize(place) == want) or (map and Normalize(map) == want) then
+        innCache.pos = { cont = inn.cont, x = inn.x, y = inn.y, uiMap = inn.uiMap, zx = inn.zx, zy = inn.zy,
+          name = bind, inn = true }
+        break
+      end
+    end
+  end
+  if innCache.pos then return innCache.pos end
+  -- Fallback: a known flight path named after the same town ("Crossroads, The Barrens").
   for name, pos in pairs(db.taxi) do
     local town = type(name) == "string" and Normalize(name:match("^([^,]+)") or name)
     if town == want then

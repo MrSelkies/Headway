@@ -3,7 +3,7 @@
 ## IconTexture: Interface\AddOns\QuestRoute\Media\logo
 ## Notes: Your leveling companion for WoW Forever: a route from your quest log, plus talent, training, class quest, supplies, travel and gear advice. Read-only: it never acts for you. /headway or /hw
 ## Author: Sam (built with Claude)
-## Version: 4.0.0
+## Version: 4.0.1
 ## OptionalDeps: Questie, QuestieDB, OpenMap, GearScout
 ## X-Curse-Project-ID: 1839220
 ## SavedVariables: QuestRouteDB

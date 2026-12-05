@@ -1,5 +1,8 @@
 # Changelog
 
+## 4.0.1
+- **Hearth planned even if you haven't been back.** Headway now finds where your hearth is set from the town's innkeeper, so a hearth set in a town you haven't stood in since (with no flight path there yet) is on the route, instead of "location not learned yet".
+
 ## 4.0.0
 **Take the Helm.**
 
