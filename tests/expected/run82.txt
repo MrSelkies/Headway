@@ -1,7 +1,7 @@
-Ashenvale: Best pick (score 24.5) - next on your path (Splintertree Post), 2 open now, ~13 in the zone for you (1 easy), ~3 more as you level, 2 of yours in your log
-(best is 1.63x your zone)
-Stonetalon Mountains: Fair (score 15.0) - behind you on your path, 1 open now, ~28 in the zone for you (11 easy), ~2 more as you level, 5 of yours in your log, 1 to pick up on the way
-The Barrens: Good pick (score 17.2) - 4 open now, ~21 in the zone for you (8 easy), 6 of yours in your log, near the top of its range
-Hillsbrad Foothills: Good pick (score 17.2) - an alternative on your path, none open now, ~14 in the zone for you (1 easy), ~4 more as you level, 1 of yours in your log, on another continent
-Thousand Needles: Not now (score 4.4) - none open now, ~5 in the zone for you, ~5 more as you level, a bit high for you
-Silverpine Forest: Not now (score 1.2) - none open now, ~8 in the zone for you (4 easy), 2 of yours in your log, you've outleveled it, on another continent
+Ashenvale: Best pick (score 5.6) - about 5.5 levels of questing (23 to 28), next on your path (Splintertree Post), 2 open now, ~13 in the zone for you (1 easy), ~3 more as you level, 2 of yours in your log
+(best is 1.86x your zone)
+Stonetalon Mountains: Fair (score 3.0) - about 3.0 levels of questing (23 to 26), behind you on your path, 1 open now, ~28 in the zone for you (11 easy), ~2 more as you level, 5 of yours in your log, 1 to pick up on the way
+Thousand Needles: Fair (score 2.9) - about 3.1 levels of questing (23 to 26), none open now, ~5 in the zone for you, ~5 more as you level, a bit high for you
+Hillsbrad Foothills: Fair (score 2.7) - about 3.0 levels of questing (23 to 26), an alternative on your path, none open now, ~14 in the zone for you (1 easy), ~4 more as you level, 1 of yours in your log, on another continent
+The Barrens: Fair (score 2.2) - about 2.4 levels of questing (23 to 25), 4 open now, ~21 in the zone for you (8 easy), 6 of yours in your log, near the top of its range
+Silverpine Forest: Not now (score 0.2) - about 0.6 of a level of questing, none open now, ~8 in the zone for you (4 easy), 2 of yours in your log, you've outleveled it, on another continent
