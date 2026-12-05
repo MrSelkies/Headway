@@ -145,7 +145,7 @@ local function StopRows(rows, s, prefix, withTravel, verdict, bind)
   if s.ding then head = head .. "  [LEVEL " .. s.ding .. " AROUND HERE]" end
   local names = {}
   if s.kind then
-    names[1] = (s.kind == "trainer" and "Class trainer") or (s.kind == "repair" and "Repair") or (s.kind == "vendor" and "Sell junk")
+    names[1] = (s.kind == "trainer" and ("Class trainer" .. (s.brief and (": " .. s.brief) or ""))) or (s.kind == "repair" and "Repair") or (s.kind == "vendor" and "Sell junk")
       or (s.kind == "ah" and "Auction house") or (s.kind == "dungeon" and ((s.label or "Dungeon") .. " entrance"))
       or (s.kind == "explore" and ("explore " .. (s.label or "subzone"))) or s.kind
   else
@@ -478,6 +478,20 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   if pausedIn then
     rows[#rows + 1] = { kind = "meta", icon = "clock", text = C(GOLD, "Route paused") .. " while you're in " .. pausedIn ..
       C(GREY, ". It picks up where you left off when you're back outside.") }
+  end
+
+  -- What's waiting at your trainer (Training.lua): one line, click to add the trainer stop.
+  local tn = QR.TrainingNotice and select(2, pcall(QR.TrainingNotice, st.level)) or nil
+  if type(tn) == "table" then
+    local act = tn.added and C(GREY, "  - on your route (click to take it off)") or C(GREY, "  - click to add the trainer to your route")
+    local tip = {}
+    for _, l in ipairs(tn.tip or {}) do tip[#tip + 1] = l end
+    tip[#tip + 1] = tn.added and "Click: take the trainer off your route" or "Click: add the trainer to your route"
+    tip[#tip + 1] = "Right-click: hide this until new spells are due"
+    rows[#rows + 1] = { kind = "meta", icon = "star", warn = tn.key or nil, training = true,
+      text = (tn.key and C(GOLD, tn.text) or tn.text) .. act, tip = tip,
+      onClick = function() QR.ToggleTrainerStop() end,
+      onRightClick = function() QR.DismissTrainingNotice() end }
   end
 
   -- Things to act on now go first. Dungeons aren't among them: a good dungeon is an option

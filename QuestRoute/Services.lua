@@ -134,16 +134,18 @@ end
 function QR.NeedsTraining(level)
   local db = QR.CharDB and QR.CharDB()
   if not db then return false end
-  -- once a trainer's list is recorded: only when something there is worth training
-  if db.trainer and QR.TrainingAdvice then
+  -- once a trainer's list is recorded, or your spellbook lists spells you haven't learned:
+  -- only when something there is worth training
+  if QR.TrainingAdvice then
     local now = UnitLevel and UnitLevel("player") or level
     local ok, adv = pcall(QR.TrainingAdvice, level, level > now)
     if ok and adv and adv.known then return #adv.train > 0 end
   end
   local last = db.lastTrained
   if not last then
-    -- A brand-new character has never trained: remind at level 2. Older characters stay quiet
-    -- until their first trainer visit, since we can't know when they last trained.
+    -- No list for your class and never seen you train: remind a brand-new character at level 2.
+    -- Older characters stay quiet until their first trainer visit, since we can't know when they
+    -- last trained.
     return level >= 2 and level <= 3
   end
   return level >= last + QR.serviceRules.trainEvery
@@ -154,6 +156,8 @@ function QR.OnTrainerShow()
   if IsTradeskillTrainer and IsTradeskillTrainer() then return end
   local db = QR.CharDB()
   db.lastTrained = UnitLevel and UnitLevel("player") or db.lastTrained
+  -- the trainer stop you asked for is done
+  db.trainerStop = nil
 end
 
 -- Returns a list of extra stops for the route optimizer.
@@ -170,14 +174,20 @@ function QR.ServiceStops(st, items)
       }
     end
   end
-  if QR.NeedsTraining(st.level) then
-    local why = "new spell ranks to learn"
+  -- The trainer is a stop only when you ask for it, from the training line at the top of the
+  -- window (Training.lua). New spells change how you play, so that stop comes early in the route
+  -- (BuildRoute).
+  local db = QR.CharDB and QR.CharDB()
+  if db and db.trainerStop then
+    local why, brief = "new spell ranks to learn", "new ranks"
     if QR.TrainingAdvice then
       local ok, adv = pcall(QR.TrainingAdvice, st.level)
       local text = ok and adv and QR.TrainingText(adv, 2)
-      if text then why = "worth training: " .. text end
+      if text then why, brief = "worth training: " .. text, "train " .. text end
     end
     add("trainer", "Class Trainer", why, 2.0)
+    local s = stops[#stops]
+    if s and s.kind == "trainer" then s.brief, s.soon = brief, true end
   end
   local dur = QR.LowestDurability()
   local free = QR.FreeBagSlots()

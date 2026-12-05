@@ -38,6 +38,7 @@ Help.lua
 TalentBuilds.lua
 Talents.lua
 Supplies.lua
+SpellData.lua
 Training.lua
 Session.lua
 Party.lua

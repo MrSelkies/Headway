@@ -1,9 +1,9 @@
-quest 7: Headway: On your route: do it at stop 12 (The Barrens 56, 10), then turn in at stop 13 to Thork, in ~1 h 25 min
+quest 7: Headway: On your route: do it at stop 11 (The Barrens 56, 10), then turn in at stop 12 to Thork, in ~1 h 24 min
 quest 23: Headway: Dungeon quest: Wailing Caverns - A good option if you can get a group: plenty here for you. Questing on is fine too.
 quest 15: Headway: Elite: bring friends (or pick the Group route style)
 quest 12: Headway: No location data yet: type /hw mark where you work on it
 quest log closed: bar shown false
-map stop 2 hover: 2. Orgrimmar 48, 46 | Zevrost | You get there in: ~2 min | Getting there: walk, <1 min | Time here: <1 min
+map stop 2 hover: 2. Orgrimmar 48, 70 | Repair Guy | You get there in: ~3 min | Getting there: walk, ~1 min | Time here: <1 min
 guide window: true
 tour: Your plan (1 / 7) -> Where you level (2 / 7) -> Right-click for more (3 / 7) -> Out in the world (6 / 7) -> Your class (7 / 7)
 tour done saved: true
