@@ -27,6 +27,64 @@ local function AvailableSet()
   return nil
 end
 
+-- Quests Questie wrongly holds back. Questie checks each quest's race and class once and keeps the
+-- answer (QuestieDB.autoBlacklist); a check that runs before it has read your race answers "no",
+-- and that "no" stays all session, every session. Sam's Tauren druid at Freewind Post (5 Dec):
+-- Wind Rider and WANTED: Arnak Grimtotem on offer in the game, hidden by Questie as "race" though
+-- QuestiePlayer.HasRequiredRace said yes. Here: those quests checked again, with the rest of the
+-- checks Questie skipped after the race (done, hidden, earlier quests, only-one-of). A quest with a
+-- profession, reputation or spell requirement stays out: Headway can't check those as Questie does.
+local recovered, recoveredKey = {}, nil
+local function RecoveredQuests()
+  local loader = rawget(_G, "QuestieLoader")
+  if not (loader and loader.ImportModule) then return recovered end
+  local okD, D = pcall(loader.ImportModule, loader, "QuestieDB")
+  local okP, P = pcall(loader.ImportModule, loader, "QuestiePlayer")
+  if not (okD and D and type(D.autoBlacklist) == "table" and D.QueryQuestSingle and okP and P and P.HasRequiredRace) then
+    return recovered
+  end
+  local Q = rawget(_G, "Questie")
+  local char = Q and Q.db and Q.db.char or {}
+  local done, hidden = char.complete or {}, char.hidden or {}
+  local nDone, nBlack = 0, 0
+  for _ in pairs(done) do nDone = nDone + 1 end
+  for _ in pairs(D.autoBlacklist) do nBlack = nBlack + 1 end
+  local key = ((UnitLevel and UnitLevel("player")) or 0) .. ":" .. nDone .. ":" .. nBlack
+  if key == recoveredKey then return recovered end
+  recoveredKey, recovered = key, {}
+  local okC, C = pcall(loader.ImportModule, loader, "QuestieCorrections")
+  local hiddenAll = okC and C and C.hiddenQuests or {}
+  local function q(id, field)
+    local ok, v = pcall(D.QueryQuestSingle, id, field)
+    return ok and v or nil
+  end
+  local function set(v) return v ~= nil and v ~= 0 and not (type(v) == "table" and next(v) == nil) end
+  for id, why in pairs(D.autoBlacklist) do
+    if (why == "race" or why == "class") and not done[id] and not hidden[id] and not hiddenAll[id] then
+      local races, classes = q(id, "requiredRaces"), q(id, "requiredClasses")
+      local okRace = not set(races) or P.HasRequiredRace(races)
+      local okClass = not set(classes) or not P.HasRequiredClass or P.HasRequiredClass(classes)
+      if okRace and okClass and not (set(q(id, "requiredSkill")) or set(q(id, "requiredMinRep"))
+          or set(q(id, "requiredMaxRep")) or set(q(id, "requiredSpell")) or set(q(id, "parentQuest"))) then
+        local keep = true
+        local single, group = q(id, "preQuestSingle"), q(id, "preQuestGroup")
+        if type(single) == "table" and next(single) then
+          keep = false
+          for _, pid in pairs(single) do if done[pid] then keep = true break end end
+        elseif type(group) == "table" then
+          for _, pid in pairs(group) do if not done[pid] then keep = false break end end
+        end
+        local ex = q(id, "exclusiveTo")
+        if keep and type(ex) == "table" then
+          for _, x in pairs(ex) do if done[x] then keep = false break end end
+        end
+        if keep then recovered[id] = true end
+      end
+    end
+  end
+  return recovered
+end
+
 local starterCache = {}
 local starterPatrol = {}
 -- The quest giver walks a path (see QR.AddNpcPoints): its name, or nil.
@@ -197,7 +255,14 @@ function QR.PickupCandidates(st, items)
     return with
   end
   local skipPvP = QR.Opt("skipPvP")
-  for qid in pairs(set) do
+  local all = set
+  local extra = RecoveredQuests()
+  if next(extra) then
+    all = {}
+    for qid in pairs(set) do all[qid] = true end
+    for qid in pairs(extra) do all[qid] = true end
+  end
+  for qid in pairs(all) do
     QR.MaybeYield() -- many quests can be available: let the frame go on between them
     if not inLog[qid] and not (skipPvP and QR.IsPvPQuest(qid)) and (not QR.QuestForMe or QR.QuestForMe(qid)) then
       local req = QR.dbGet("Quest", qid, "requiredLevel") or 0
