@@ -567,13 +567,17 @@ function QR.FoldHearthStops(r, tinfo)
 end
 
 ------------------------------------------------------------------------------------------
--- Hearth suggestion: your hearth is set somewhere other than the zone you're questing in, and
--- that zone has an inn. A suggestion only (Sam, 5 Dec): it adds no stop and changes nothing on
--- the route; the stop that passes the inn gets a note. Gone once your hearth is in that zone.
+-- Hearth suggestion: your hearth is set away from where you're questing (another zone, or far
+-- across this one: Valley of Trials while questing from Razor Hill), and an inn is much closer
+-- to your quests. A suggestion only (Sam, 5 Dec): it adds no stop and changes nothing on the
+-- route; the stop that passes the inn gets a note. Gone once your hearth is near your quests.
 ------------------------------------------------------------------------------------------
 
 QR.hearthTipRules = {
   passBy = 250,      -- yards: an inn this close to a stop counts as "on the way"
+  sameInn = 400,     -- yards: a hearth this close to the inn is already set there
+  closer = 2,        -- in the same zone: your hearth is on average this many times farther from
+  minGain = 300,     -- your quests than the inn, and at least this many yards farther
 }
 
 local function ZoneOf(uiMap) return uiMap and (QR.ZoneMapOf and QR.ZoneMapOf(uiMap) or uiMap) or nil end
@@ -583,6 +587,7 @@ function QR.HearthTip(r, st, tinfo)
   for _, s in ipairs(r.stops) do s.hearthTip = nil end
   local hs = tinfo.hearthStatus or {}
   if not hs.have or #r.stops < 3 then return end
+  local rules = QR.hearthTipRules
   -- The zone you're questing in: the zone plan's, else the zone most of the route's stops are in.
   local zone = st.plan and st.plan.uiMap
   if not zone then
@@ -596,26 +601,36 @@ function QR.HearthTip(r, st, tinfo)
   if not zone then return end
   local cur = tinfo.hearth
   if not cur then return end -- where your hearth is isn't known yet: no basis to suggest anything
-  if ZoneOf(cur.uiMap) == zone then return end
   -- The zone's inn closest to the route's stops in that zone.
   local here = {}
   for _, s in ipairs(r.stops) do if s.x and ZoneOf(s.uiMap) == zone then here[#here + 1] = s end end
   if #here == 0 then return end
+  local function Avg(p)
+    local sum = 0
+    for _, s in ipairs(here) do
+      sum = sum + ((s.cont == p.cont and (Dist(s, p) or (QR.StraightDist and QR.StraightDist(s, p)))) or 1e5)
+    end
+    return sum / #here
+  end
   local inns = QR.TownsfolkList and QR.TownsfolkList("Innkeeper", st) or {}
   local pick, pickD
   for _, inn in ipairs(inns) do
     if ZoneOf(inn.uiMap) == zone then
-      local sum = 0
-      for _, s in ipairs(here) do sum = sum + (QR.StraightDist and QR.StraightDist(s, inn) or Dist(s, inn) or 1e6) end
-      if not pickD or sum < pickD then pick, pickD = inn, sum end
+      local d = Avg(inn)
+      if not pickD or d < pickD then pick, pickD = inn, d end
     end
   end
   if not pick then return end
-  local tip = { inn = pick, zone = QR.MapName and QR.MapName(zone) or nil }
+  if cur.cont == pick.cont and (Dist(cur, pick) or 1e9) <= rules.sameInn then return end
+  if ZoneOf(cur.uiMap) == zone then
+    local hd = Avg(cur)
+    if not (hd >= rules.closer * pickD and hd - pickD >= rules.minGain) then return end
+  end
+  local tip = { inn = pick, zone = QR.MapName and QR.MapName(zone) or nil, town = QR.PlaceName and QR.PlaceName(pick) or nil }
   for k, s in ipairs(r.stops) do
     if s.cont == pick.cont and s.x then
       local d = Dist(s, pick)
-      if d and d <= QR.hearthTipRules.passBy and (not tip.distance or d < tip.distance) then tip.stop, tip.distance = k, d end
+      if d and d <= rules.passBy and (not tip.distance or d < tip.distance) then tip.stop, tip.distance = k, d end
     end
   end
   r.hearthTip = tip

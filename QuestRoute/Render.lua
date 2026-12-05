@@ -412,6 +412,12 @@ local function NowRows(rows, s, r, st, verdict, bind, compact)
   if now.kind == "unknown" then
     rows[#rows + 1] = { kind = "note", icon = "alert", text = "   " .. C(GREY, "No location yet: Headway learns it as you play it") }
   end
+  -- (the first stop's notes: before this, only numbered stops showed the hearth suggestion)
+  if s.hearthTip then
+    local h = s.hearthTip
+    rows[#rows + 1] = { kind = "note", icon = "hearth", text = "   " .. C(GOLD, "Suggestion: ") .. "set your hearth here. " ..
+      (h.inn.name or "The innkeeper") .. " is " .. Yards(h.distance) .. " away" }
+  end
   if not compact then
     -- the quests at this step, with their usual clicks (open in log, skip, hide...)
     local n0 = #rows
@@ -572,9 +578,10 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   end
   if r.hearthTip then
     local h = r.hearthTip
-    rows[#rows + 1] = { kind = "meta", icon = "hearth", text = C(GOLD, "Suggestion: ") .. "set your hearth in " .. (h.zone or "this zone") ..
-      ", where you're questing" .. C(GREY, ". Now: " .. (st.bind or "?") .. ". Inn: " .. (h.inn.name or "the innkeeper") ..
-      (h.stop and (", near stop " .. h.stop) or "")) }
+    rows[#rows + 1] = { kind = "meta", icon = "hearth", text = C(GOLD, "Suggestion: ") .. "set your hearth at " ..
+      (h.town or h.inn.name or "the inn") .. ", near your quests" .. (h.zone and (" in " .. h.zone) or "") ..
+      C(GREY, ". Now: " .. (st.bind or "?") .. ". " .. (h.inn.name or "The innkeeper") ..
+      (h.stop and (h.stop == 1 and ", at your first stop" or (", near stop " .. h.stop)) or "")) }
   end
   local party = QR.PartySummary and QR.PartySummary(st) or {}
   if #party > 0 then rows[#rows + 1] = { kind = "meta", icon = "party", text = "Party with Headway: " .. table.concat(party, ", ") } end
