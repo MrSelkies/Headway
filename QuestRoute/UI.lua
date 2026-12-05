@@ -42,6 +42,33 @@ function QR.IsPinActive(pin)
   return true
 end
 
+-- The map pin itself outlives a /reload, but QR.activePin doesn't: without a note of where
+-- Headway's own pin was, the pin left over from before the reload looked like one of yours, and
+-- auto-pin stopped for good (Sam, 5 Dec). The note is the pin as the game holds it.
+local function GamePin()
+  if not (C_Map and C_Map.HasUserWaypoint and C_Map.GetUserWaypoint) then return nil end
+  local ok, has = pcall(C_Map.HasUserWaypoint)
+  if not (ok and has) then return nil end
+  local ok2, p = pcall(C_Map.GetUserWaypoint)
+  local pos = ok2 and p and (p.position or p)
+  if not (p and p.uiMapID and pos and pos.x) then return nil end
+  return { uiMap = p.uiMapID, x = pos.x, y = pos.y }
+end
+
+local function NotePin(auto)
+  local db = QR.CharDB and QR.CharDB()
+  if not db then return end
+  local g = auto ~= nil and GamePin() or nil
+  db.lastPin = g and { uiMap = g.uiMap, x = g.x, y = g.y, auto = auto or nil } or nil
+end
+
+-- The map pin is the one Headway set by itself before a reload.
+local function LeftoverAutoPin()
+  local db = QR.CharDB and QR.CharDB()
+  local n, g = db and db.lastPin, GamePin()
+  return n and n.auto and g and n.uiMap == g.uiMap and math.abs(n.x - g.x) < 0.0005 and math.abs(n.y - g.y) < 0.0005
+end
+
 function QR.ClearWaypoint(silent)
   local a = QR.activePin
   if C_Map and C_Map.ClearUserWaypoint and (not a or a.via == "map") then
@@ -51,6 +78,7 @@ function QR.ClearWaypoint(silent)
     pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, false)
   end
   QR.activePin = nil
+  NotePin(nil)
   if not silent then Say("Pin removed.") end
   if QR.UpdatePinButtons then QR.UpdatePinButtons() end
 end
@@ -65,6 +93,7 @@ function QR.SetWaypoint(pin, quiet, auto)
     local cont, wx, wy = QR.ToWorld(pin.uiMap, pin.zx / 100, pin.zy / 100)
     QR.activePin = { key = PinKey(pin), via = via, world = wx and { cont = cont, x = wx, y = wy } or nil,
       ids = pin.ids, kind = pin.kind, label = pin.label, taxiAt = pin.taxiAt, auto = auto }
+    if via == "map" then NotePin(auto and true or false) end
   end
   if QR.UpdatePinButtons then QR.UpdatePinButtons() end
 end
@@ -167,7 +196,8 @@ function QR.CheckAutoPin(result)
   end
   if not a and C_Map and C_Map.HasUserWaypoint then
     local ok, has = pcall(C_Map.HasUserWaypoint)
-    if ok and has then return true end -- a map waypoint of your own
+    -- a map waypoint of your own; Headway's own from before a reload is still Headway's
+    if ok and has and not LeftoverAutoPin() then return true end
   end
   -- The step that's Now (Steps.lua): its own spot, so the pin is on the person or the mobs, and it
   -- moves on by itself as you finish each step. A step with no known spot gets no pin.
