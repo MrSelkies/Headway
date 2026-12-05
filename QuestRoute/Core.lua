@@ -1285,14 +1285,53 @@ function QR.BuildRoute(st)
         end
       end
       tsort(rest, function(a, b) return a.rank > b.rank end)
+      tsort(hub, function(a, b) return a.rank > b.rank end)
+      -- The limit keeps the route from sprawling across the zone to far-off givers. It applies in
+      -- every style: picking a quest up is worth it even when Chill leaves its work off the route,
+      -- so you don't come back for it later (Sam, 5 Dec).
       local limit = (QR.Opt and QR.Opt("maxPickups")) or 8
-      if style == "chill" then limit = math.min(limit, 3) end
+      -- Every other giver in a town you're visiting anyway comes along too: same stop, no extra
+      -- walking (Sam, 5 Dec: show everything at the hub).
+      local town = QR.pickupRules and QR.pickupRules.sameTown or 150
+      local function Take(list, n0)
+        local out = {}
+        for i = 1, math.min(limit, #list) do out[#out + 1] = list[i] end
+        local function Near(c)
+          for _, o in ipairs(out) do
+            if o.spot.cont == c.spot.cont and (QR.StraightDist(o.spot, c.spot) or 1e9) <= town then return true end
+          end
+          for k = 1, n0 do
+            local it = items[k]
+            if it.spot and it.spot.cont == c.spot.cont and it.q and it.q.bucket == "turnin"
+              and (QR.StraightDist(it.spot, c.spot) or 1e9) <= town then return true end
+          end
+          return false
+        end
+        for i = limit + 1, #list do if list[i].spot and Near(list[i]) then out[#out + 1] = list[i] end end
+        return out
+      end
+      local n0 = #items
+      local near, hubPicked = Take(rest, n0), Take(hub, n0)
+      -- Only as many as your quest log can take (counting the quests you've finished, which you'll
+      -- hand in on the way): the least worthwhile wait, and the route card says how many. The zone
+      -- you chose keeps its givers longest, so the plan there still has a route.
+      local open = 0
+      for _, q in ipairs(st.quests) do if not q.complete then open = open + 1 end end
+      local room = math.max((QR.LogCapacity and QR.LogCapacity() or 20) - open - #core, 0)
+      st.pickupsLeftOut = nil
+      if #near + #hubPicked > room then
+        st.pickupsLeftOut = #near + #hubPicked - room
+        tsort(near, function(a, b) return a.rank > b.rank end)
+        local keepHub = math.min(#hubPicked, room)
+        for i = #hubPicked, keepHub + 1, -1 do hubPicked[i] = nil end
+        for i = #near, room - keepHub + 1, -1 do near[i] = nil end
+      end
+      local picked = near
+      for _, c in ipairs(hubPicked) do picked[#picked + 1] = c end
       -- core class quests always come along; they don't use up the pick-up limit
       for _, c in ipairs(core) do items[#items + 1] = c end
-      for i = 1, math.min(limit, #rest) do items[#items + 1] = rest[i] end
-      tsort(hub, function(a, b) return a.rank > b.rank end)
-      for i = 1, math.min(limit, #hub) do items[#items + 1] = hub[i] end
-      st.pickupCount = #core + math.min(limit, #rest) + math.min(limit, #hub)
+      for _, c in ipairs(picked) do items[#items + 1] = c end
+      st.pickupCount = #core + #picked
     end
   end
 

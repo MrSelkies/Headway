@@ -583,6 +583,10 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
       C(GREY, ". Now: " .. (st.bind or "?") .. ". " .. (h.inn.name or "The innkeeper") ..
       (h.stop and (h.stop == 1 and ", at your first stop" or (", near stop " .. h.stop)) or "")) }
   end
+  if st.pickupsLeftOut then
+    rows[#rows + 1] = { kind = "meta", icon = "log", text = "Quest log full: " .. st.pickupsLeftOut .. " more quest" ..
+      (st.pickupsLeftOut == 1 and "" or "s") .. " to pick up on the way" .. C(GREY, " (turn some in, or make room, to add them)") }
+  end
   local party = QR.PartySummary and QR.PartySummary(st) or {}
   if #party > 0 then rows[#rows + 1] = { kind = "meta", icon = "party", text = "Party with Headway: " .. table.concat(party, ", ") } end
 

@@ -17,6 +17,7 @@ QR.pickupRules = {
   workNear = 300,     -- yards
   fetchFirst = 0.75,  -- ...only if the detour now is under this share of the trip back later
   valueFactor = 0.5,  -- a pick-up is worth this share of the quest's XP value now
+  sameTown = 150,     -- yards: givers this close to a pick-up or turn-in on the route all come along
 }
 
 local function AvailableSet()

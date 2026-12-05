@@ -21,6 +21,8 @@ local function LogCapacity()
   return 20
 end
 
+QR.LogCapacity = LogCapacity
+
 local function IsCompleted(qid)
   if not qid then return false end
   local qdb = rawget(_G, "Questie") and Questie.db and Questie.db.char and Questie.db.char.complete
