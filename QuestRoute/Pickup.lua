@@ -267,7 +267,7 @@ function QR.PickupCandidates(st, items)
     hub = hub or planCands[1]
     for _, c in ipairs(planCands) do
       local dx, dy = (c.spot.x or 0) - (hub.spot.x or 0), (c.spot.y or 0) - (hub.spot.y or 0)
-      if c.spot.cont == hub.spot.cont and dx * dx + dy * dy <= rules.nextArea * rules.nextArea then out[#out + 1] = c end
+      if c.spot.cont == hub.spot.cont and dx * dx + dy * dy <= rules.nextArea * rules.nextArea then c.planHub = true; out[#out + 1] = c end
     end
   end
   return out
