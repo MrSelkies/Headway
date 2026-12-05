@@ -78,7 +78,7 @@ rt.execute("""
     local res = QR.Compute()
     local n, elites = 0, 0
     for _, s in ipairs(res.route.stops) do for _, it in ipairs(s.items or {}) do n = n + 1; if it.q.elite then elites = elites + 1 end end end
-    return n, elites, #res.route.buckets.later, #res.route.buckets.group
+    return n, elites, #res.route.buckets.later + #(res.route.held or {}) + #(res.route.gated or {}), #res.route.buckets.group
   end
   local a1, e1, l1, g1 = count('efficient')
   local a2, e2, l2, g2 = count('chill')

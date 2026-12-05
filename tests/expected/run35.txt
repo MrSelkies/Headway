@@ -19,7 +19,6 @@ card: Dungeons | Wailing Caverns good - Shadowfang Keep if invited
 row:    Dungeon Run under way: the route leads here
 row:    Start a Dungeon Run: quests to pick up, then the entrance
 card: Group and elite | 2 quests
-card: Later | 2 quests
 card: No location yet | 1 quest
 card: Abandon | 2 to consider - log 24/20
 card: Gear | medium priority - 3 weak slots

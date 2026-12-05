@@ -281,7 +281,9 @@ function QR.PickupCandidates(st, items)
       local isDungeon = type(zos) == "number" and zos > 0 and QR.DungeonForArea and QR.DungeonForArea(zos)
       if qLevel and qLevel > 0 and req <= st.level and not isDungeon then
         local color = QR.Difficulty(qLevel, st.level)
-        if color ~= "gray" and color ~= "red" then
+        -- red too: picking one up costs a few seconds where you are, and its line says when it
+        -- fits ("too high now, best at 26"); hiding it hid Headway's call (Sam, 5 Dec)
+        if color ~= "gray" then
           local s = StarterPoints(qid)
           if s then
             local best, bd
@@ -311,6 +313,7 @@ function QR.PickupCandidates(st, items)
               local q = {
                 id = qid, title = QR.dbGet("Quest", qid, "name") or ("Quest " .. qid), level = qLevel,
                 complete = false, objectives = {}, pickup = true, color = color, npc = s.name,
+                elite = QR.QuestIsElite and QR.QuestIsElite(qid) or nil,
               }
               local c = {
                 q = q, spot = { cont = best.cont, x = best.x, y = best.y, uiMap = best.uiMap, zx = best.zx, zy = best.zy },

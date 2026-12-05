@@ -700,6 +700,19 @@ local function QuestTag(id)
   return nil, nil
 end
 
+-- Is a quest elite or for a group (by its tag), for quests not in your log too (pick-ups). Cached.
+local eliteCache = {}
+function QR.QuestIsElite(id)
+  if not id then return false end
+  local c = eliteCache[id]
+  if c ~= nil then return c end
+  local tid, tname = QuestTag(id)
+  local tn = tname and tname:lower() or ""
+  c = (tn:find("elite", 1, true) or tn:find("group", 1, true) or tid == 1) and true or false
+  eliteCache[id] = c
+  return c
+end
+
 -- Is the player looking at their quest log right now (the classic one, or the one in the map)?
 local function LogOpen()
   for _, name in ipairs({ "QuestLogFrame", "QuestLogExFrame", "ClassicQuestLog", "WorldMapFrame" }) do
@@ -1111,9 +1124,9 @@ function QR.Classify(q, pLevel, gear)
   if q.complete then return "turnin" end
   if q.dungeon then return "dungeon" end
   if q.elite then return "group" end
-  if q.color == "red" then return "later" end
-  if q.color == "orange" and gear and (pLevel or 1) >= ((QR.gearRules and QR.gearRules.starterLevel) or 10)
-    and (gear.score or 0) >= ((QR.gearRules and QR.gearRules.high) or 5) then return "later" end
+  -- Too high for now: on the route after the level-up where it fits (QR.PlaceGated), never in a
+  -- card of its own. (The Later card hid Headway's call where players wouldn't see it; Sam, 5 Dec.)
+  if q.color == "red" then return "gated" end
   if q.color == "gray" then return "skip" end
   return "active"
 end
@@ -1172,6 +1185,9 @@ end
 function QR.BuildRoute(st)
   local buckets = { later = {}, group = {}, dungeon = {}, skip = {}, nodata = {} }
   local items = {}
+  -- gated: too high now, placed after the level-up where it fits (QR.PlaceGated). held: left out
+  -- by the Chill style, named at the end of the route.
+  local gated, held = {}, {}
   local style = QR.QuestingStyle()
   for _, q in ipairs(st.quests) do
     QR.MaybeYield()
@@ -1179,13 +1195,16 @@ function QR.BuildRoute(st)
     q.styleHeld = nil
     if style == "group" and b == "group" then
       b = "active" -- elites go on the route when you're playing with others
-    elseif style == "chill" and b == "active" and not q.complete then
+    elseif style == "chill" and (b == "active" or b == "gated") and not q.complete then
       local grind = QR.GrindText and QR.GrindText(q)
       if grind or q.color == "orange" or q.color == "red" then
         b, q.styleHeld = "skip", (grind and "long grind" or "hard")
       end
     end
+    local gate
+    if b == "gated" then b, gate = "active", math.max((q.level or st.level) - 4, st.level + 1) end
     q.bucket = b
+    q.gate = gate
     if b == "turnin" or b == "active" then
       local pts, npc, learned = QR.QuestPoints(q)
       q.npc = npc
@@ -1205,13 +1224,14 @@ function QR.BuildRoute(st)
           for _, p in ipairs(pts) do if p.x and p.cont == spot.cont then area[#area + 1] = p end end
           if #area < 2 then area = nil end
         end
-        items[#items + 1] = { q = q, spot = spot, value = QR.Value(q, b, st), area = area }
+        local it = { q = q, spot = spot, value = QR.Value(q, b, st), area = area }
+        if gate then it.gate = gate; gated[#gated + 1] = it else items[#items + 1] = it end
       else
         q.spot = spot
         tinsert(buckets.nodata, q)
       end
     elseif q.styleHeld then
-      tinsert(buckets.later, q)
+      held[#held + 1] = q
     else
       tinsert(buckets[b], q)
     end
@@ -1304,10 +1324,20 @@ function QR.BuildRoute(st)
   -- The plan: the route is about the zone you're leveling in; other zones'
   -- quests get their own list. ZonePlan.lua.
   local otherItems = {}
+  -- (too-high quests go through the plan too: another zone's wait under Other zones, labelled)
+  for _, it in ipairs(gated) do items[#items + 1] = it end
   if QR.PlanSplit then
     local ok, mine, other = pcall(QR.PlanSplit, items, st)
     if ok and mine then items, otherItems = mine, other or {}
     elseif not ok and QR.LogError then QR.LogError("plan", mine) end
+  end
+  gated = {}
+  do
+    local keep = {}
+    for _, it in ipairs(items) do
+      if it.gate then gated[#gated + 1] = it else keep[#keep + 1] = it end
+    end
+    items = keep
   end
 
   tsort(items, function(a, b) return a.value > b.value end)
@@ -1509,7 +1539,8 @@ function QR.BuildRoute(st)
   for _, s in ipairs(elsewhere) do s.leg = nil end
   for _, s in ipairs(otherZones) do s.leg = nil end
 
-  return { stops = ordered, outOfWay = outOfWay, elsewhere = elsewhere, otherZones = otherZones, buckets = buckets }
+  return { stops = ordered, outOfWay = outOfWay, elsewhere = elsewhere, otherZones = otherZones, buckets = buckets,
+    gated = gated, held = held }
 end
 
 -- A planned turn-in only makes sense if the stop where you finish that quest is still on the route

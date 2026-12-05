@@ -201,6 +201,37 @@ end
 -- Stop details for the hover tooltip
 ------------------------------------------------------------------------------------------
 
+-- Quests too high for you now (r.gated, BuildRoute) go on the route right after the stop where you
+-- reach the level they fit (their level - 4, orange): "after you reach 26". Past the route's last
+-- level-up they're named at its end (r.laterHere), never in a card of their own: the Later card hid
+-- Headway's call where players wouldn't look (Sam, 5 Dec). Returns true if stops were added.
+function QR.PlaceGated(r, st)
+  r.laterHere = {}
+  local gated = r.gated or {}
+  if #gated == 0 then return false end
+  table.sort(gated, function(a, b) if a.gate ~= b.gate then return a.gate < b.gate end return (a.q.id or 0) < (b.q.id or 0) end)
+  local added = false
+  for _, it in ipairs(gated) do
+    local at
+    for i, s in ipairs(r.stops) do
+      if s.ding and s.ding >= it.gate then at = i break end
+    end
+    if at then
+      -- (after any too-high quests already placed there, so they keep their order)
+      while r.stops[at + 1] and r.stops[at + 1].gate do at = at + 1 end
+      local sp = it.spot
+      table.insert(r.stops, at + 1, {
+        cont = sp.cont, x = sp.x, y = sp.y, n = 1, items = { it }, value = it.value,
+        uiMap = sp.uiMap, zx = sp.zx, zy = sp.zy, kinds = { field = true }, gate = it.gate,
+      })
+      added = true
+    else
+      r.laterHere[#r.laterHere + 1] = it
+    end
+  end
+  return added
+end
+
 local function Mins(sec)
   if not sec then return "?" end
   if sec < 60 then return "<1 min" end

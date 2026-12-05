@@ -57,8 +57,8 @@ OTHER DUNGEON / RAID QUESTS  need a group
    [18] Trouble at the Docks  > 0/1 99-Year-Old Port  [Wailing Caverns]
 
 GROUP / ELITE  bring friends
-   [20] WANTED: Bruuz  > 0/1 Bruuz's Dorsal Fin  [The Barrens]
-   [21] Chol'aruk the Ravener (hard)  > 0/1 Chol'aruk's Head  [The Barrens]
+   [20+] WANTED: Bruuz (group)  > 0/1 Bruuz's Dorsal Fin  [The Barrens]
+   [21+] Chol'aruk the Ravener (hard, group)  > 0/1 Chol'aruk's Head  [The Barrens]
 
 NO LOCATION DATA  learned as you make progress, or select it in your quest log and type /hw mark
    [20] Her Name Is Olgra  > 0/4 Olgra's Adornments  [The Barrens]
@@ -66,7 +66,7 @@ NO LOCATION DATA  learned as you make progress, or select it in your quest log a
 ABANDON  frees quest log space (24 of 20 used)
    Consider abandoning:  your log is nearly full, so these help too
    [20] Consumed by Hatred  - long grind: 0/60 Bristleback Quilboar Tusk (it's on your route: drop it only if you need the room)
-   [21] Chol'aruk the Ravener (hard)  - elite and above your level: only worth it with a group
+   [21+] Chol'aruk the Ravener (hard, group)  - elite and above your level: only worth it with a group
    Click a quest to open it in your quest log, where you can abandon it.
 
 GEAR  priority: MEDIUM

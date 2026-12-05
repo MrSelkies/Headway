@@ -1,0 +1,3 @@
+route: A > B > Stop the Screeching (after 26) > Steelsnap (after 26) > C
+named at the end: Far Too High at 29
+to pick up at level 18: [20+] WANTED: Arnak Grimtotem (yellow, group); [30] Stop the Screeching (red)
