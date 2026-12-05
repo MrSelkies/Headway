@@ -567,56 +567,59 @@ function QR.FoldHearthStops(r, tinfo)
 end
 
 ------------------------------------------------------------------------------------------
--- Hearth advice: would setting your hearth at an inn you pass save time on this route?
+-- Hearth suggestion: your hearth is set somewhere other than the zone you're questing in, and
+-- that zone has an inn. A suggestion only (Sam, 5 Dec): it adds no stop and changes nothing on
+-- the route; the stop that passes the inn gets a note. Gone once your hearth is in that zone.
 ------------------------------------------------------------------------------------------
 
 QR.hearthTipRules = {
   passBy = 250,      -- yards: an inn this close to a stop counts as "on the way"
-  minSaving = 240,   -- seconds the route must get shorter...
-  minShare = 0.08,   -- ...and at least this share of it
-  candidates = 4,
 }
+
+local function ZoneOf(uiMap) return uiMap and (QR.ZoneMapOf and QR.ZoneMapOf(uiMap) or uiMap) or nil end
 
 function QR.HearthTip(r, st, tinfo)
   r.hearthTip = nil
   for _, s in ipairs(r.stops) do s.hearthTip = nil end
   local hs = tinfo.hearthStatus or {}
-  if not hs.have or not (tinfo.routeTime and tinfo.routeTime > 0) or #r.stops < 3 then return end
-  local inns = QR.TownsfolkList and QR.TownsfolkList("Innkeeper", st) or {}
+  if not hs.have or #r.stops < 3 then return end
+  -- The zone you're questing in: the zone plan's, else the zone most of the route's stops are in.
+  local zone = st.plan and st.plan.uiMap
+  if not zone then
+    local count, best = {}, 0
+    for _, s in ipairs(r.stops) do
+      local z = ZoneOf(s.uiMap)
+      if z then count[z] = (count[z] or 0) + 1; if count[z] > best then zone, best = z, count[z] end end
+    end
+  end
+  zone = ZoneOf(zone)
+  if not zone then return end
   local cur = tinfo.hearth
-  local rules = QR.hearthTipRules
-  local cands = {}
+  if not cur then return end -- where your hearth is isn't known yet: no basis to suggest anything
+  if ZoneOf(cur.uiMap) == zone then return end
+  -- The zone's inn closest to the route's stops in that zone.
+  local here = {}
+  for _, s in ipairs(r.stops) do if s.x and ZoneOf(s.uiMap) == zone then here[#here + 1] = s end end
+  if #here == 0 then return end
+  local inns = QR.TownsfolkList and QR.TownsfolkList("Innkeeper", st) or {}
+  local pick, pickD
   for _, inn in ipairs(inns) do
-    if not (cur and cur.cont == inn.cont and (Dist(cur, inn) or 1e9) < 300) then
-      local bestK, bestD
-      for k, s in ipairs(r.stops) do
-        if s.cont == inn.cont and s.x then
-          local d = Dist(s, inn)
-          if d and d <= rules.passBy and (not bestD or d < bestD) then bestK, bestD = k, d end
-        end
-      end
-      if bestK then cands[#cands + 1] = { inn = inn, k = bestK, d = bestD } end
+    if ZoneOf(inn.uiMap) == zone then
+      local sum = 0
+      for _, s in ipairs(here) do sum = sum + (QR.StraightDist and QR.StraightDist(s, inn) or Dist(s, inn) or 1e6) end
+      if not pickD or sum < pickD then pick, pickD = inn, sum end
     end
   end
-  table.sort(cands, function(a, b) return a.k < b.k end)
-  local speed = QR.TravelSpeed(st.level)
-  local best
-  for i = 1, math.min(rules.candidates, #cands) do
-    QR.MaybeYield()
-    local c = cands[i]
-    local proxies = {}
-    for j, s in ipairs(r.stops) do proxies[j] = setmetatable({}, { __index = s }) end
-    local t2 = QR.AdviseLegs(proxies, st, { hearth = c.inn, hearthAfter = c.k })
-    local detour = 2 * c.d / speed + 20 -- walk to the innkeeper and back, and talk
-    local saving = tinfo.routeTime - (t2.routeTime or tinfo.routeTime) - detour
-    if saving >= rules.minSaving and saving >= tinfo.routeTime * rules.minShare and (not best or saving > best.saving) then
-      best = { inn = c.inn, stop = c.k, distance = c.d, saving = saving }
+  if not pick then return end
+  local tip = { inn = pick, zone = QR.MapName and QR.MapName(zone) or nil }
+  for k, s in ipairs(r.stops) do
+    if s.cont == pick.cont and s.x then
+      local d = Dist(s, pick)
+      if d and d <= QR.hearthTipRules.passBy and (not tip.distance or d < tip.distance) then tip.stop, tip.distance = k, d end
     end
   end
-  if best then
-    r.hearthTip = best
-    r.stops[best.stop].hearthTip = best
-  end
+  r.hearthTip = tip
+  if tip.stop then r.stops[tip.stop].hearthTip = tip end
 end
 
 ------------------------------------------------------------------------------------------
