@@ -1,6 +1,8 @@
 # Changelog
 
-## 4.0: Take the Helm
+## 4.0.0
+**Take the Helm.**
+
 - **Your zone, your route.** Headway plans around the zone you're leveling in, not just where you're standing. The route stays there, wherever you wander; quests in other zones wait under **Other zones**.
   - Turn-ins you'll pass, and errands in a city you're in or heading to, still come along, so you never run past a reward.
   - Another zone's quest only joins the route when the route also turns it in.
