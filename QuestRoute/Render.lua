@@ -754,7 +754,8 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
           local keptIt = kept and kept.zone == best.uiMap and kept.at and ((time and time()) or 0) - kept.at < QR.planRules.keepFor
           for _, e in ipairs(list or {}) do
             if e.current and not keptIt then
-              local clearly = best.score >= by * math.max(e.score, 0.1)
+              -- (scores in levels of runway: a level or more further is clearly better)
+              local clearly = (best.runway and e.runway) and (best.score - e.score >= 1) or best.score >= by * math.max(e.score, 0.1)
               local because = lead and lead.uiMap == best.uiMap and lead.ding and
                 ("since you reached " .. lead.ding .. ((best.hubs and not best.hubs:find(",")) and
                   ("; next on your path: " .. best.hubs) or ""))

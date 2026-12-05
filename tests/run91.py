@@ -7,6 +7,9 @@ rt.execute("""
   local function tl(s) TL[#TL+1] = s end
   local ok, e = pcall(function()
   local QR = QuestRouteCore
+  -- runway (levels of questing, QR.ZoneRunway): the Barrens carries you further than Stonetalon
+  RUNWAY = { [1413] = 3, [1442] = 1.5 }
+  QR.ZoneRunway = function(ui, st) local r = RUNWAY[ui] or 0; return r, (st.level or 15) + r, math.floor(r * 10) end
   QuestRouteDB.planEnabled = true
   QuestRouteCharDB.plan = nil
   SlashCmdList.QUESTROUTE('full')

@@ -33,6 +33,11 @@ rt.execute("""
   for ui, z in pairs(Z) do all[#all + 1] = { uiMap = ui, good = z.open, green = 0 } end
   QR.ZoneAdvice = function() return { all = all, next = {} } end
   QR.ZoneQuestsForYou = function(ui) local z = Z[ui]; if z then return z.good, z.green, z.soon, z.weighed end return 0, 0 end
+  -- runway at 23 from his saved zone index and completed quests (5 Dec; Alliance quests not filtered
+  -- out there, so Ashenvale and Stonetalon run a little long)
+  local RUN = { [1442] = 3.0, [1413] = 2.4, [1440] = 5.5, [1424] = 3.0, [1421] = 0.6, [1441] = 3.1 }
+  local zr = QR.ZoneRunway
+  QR.ZoneRunway = function(ui, st) local r = RUN[ui] or 0; return r, st.level + r, math.floor(r * 10) end
   local counts, picks = {}, {}
   for ui, z in pairs(Z) do counts[ui] = z.log; picks[ui] = z.pick end
   local st = { level = 23, faction = 'Horde', quests = {}, player = { cont = 1, mapID = 1442 },
@@ -42,6 +47,7 @@ rt.execute("""
     if e.current then tl(string.format('(best is %.2fx your zone)', list[1].score / e.score)) end
     tl(string.format('%s: %s (score %.1f) - %s', e.name, e.verdict, e.score, e.why))
   end
+  QR.ZoneRunway = zr
   QR.MapName, QR.UiMapByName, QR.ToWorld, QR.ZoneAdvice, QR.ZoneQuestsForYou, UnitRace = saved[1], saved[2], saved[3], saved[4], saved[5], saved[6]
   end)
   if not ok then TL[#TL+1] = 'ERROR: ' .. tostring(e) end
