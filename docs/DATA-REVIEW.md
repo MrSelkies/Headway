@@ -23,8 +23,19 @@ reagents, flight paths and talent trees (read from the game at run time).
 | Class quests: core or optional | `ClassQuests.lua` | `QR.classQuestTiersAsOf` | 4 Dec 2026 | Method "All class quests" (26 Nov 2026) |
 | Dungeon level bands | `Dungeon.lua` (`QR.dungeonLevels`) | `QR.dungeonLevelsAsOf` | 4 Dec 2026 | Blizzard's dungeon list (Krol'dok Stronghold forum post) for the nine new dungeons; community bands for classic ones |
 | XP per level | `Plan.lua` (`QR.xpToLevel`) | none | 4 Dec 2026 | Forever keeps the Classic curve (Icy Veins, wow.gg) |
+| Class spells by level, key spells per build | `SpellData.lua` (`QR.classSpells`, `QR.keySpells`) | `QR.classSpellsAsOf` | 5 Dec 2026 (druid only so far) | Method "All class spells"; ConquestCapped class abilities |
 
 ## Review log
+
+### 5 December 2026 (class spells, druid)
+- Druid spells 1-60 from Method's "All class spells" page, cross-checked with ConquestCapped's druid
+  abilities guide. Agrees on levels; ConquestCapped gives no prices.
+- Disagreement: Shred at 20. Method lists it at the trainer (24s); ConquestCapped with the Cat Form quest
+  (with Claw, Prowl and Rip). Taken as the quest. Check in game at a druid trainer.
+- Unclear prices (Method gives none): Teleport: Moonglade (10). Stored as 0.
+- No Tiger's Fury on either list for Forever.
+- Key spells for feral and balance from the spell list; still to confirm against the build guides.
+- The other 8 classes: still to do.
 
 ### 4 December 2026 (for 4.0)
 

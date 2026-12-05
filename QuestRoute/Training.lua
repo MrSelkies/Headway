@@ -326,23 +326,32 @@ function QR.TrainingAdvice(level, exact)
   level = level or (UnitLevel and UnitLevel("player")) or 1
   -- the trainer's list, plus new spells from your spellbook that it doesn't have (or all of
   -- them, before you've opened a trainer with Headway running)
+  -- Without a recorded list, the guide data for your class (SpellData.lua) stands in for it.
+  local guide = QR.ClassSpellList and QR.ClassSpellList() or nil
   local list, listed = {}, {}
-  for _, e in ipairs(t and t.list or {}) do list[#list + 1] = e; listed[e.name .. "#" .. e.rank] = true end
+  for _, e in ipairs(t and t.list or guide or {}) do list[#list + 1] = e; listed[e.name .. "#" .. e.rank] = true end
   local book = BookSpells()
   for _, e in ipairs(book) do
     if not listed[e.name .. "#" .. e.rank] and not listed[e.name .. "#1"] and not listed[e.name .. "#0"] then list[#list + 1] = e end
   end
-  local out = { train = {}, skip = {}, cost = 0, known = t ~= nil or #book > 0, fromBook = not t or nil }
+  -- Spells whose first rank comes from a class quest, a talent or a tome: the trainer only teaches
+  -- their later ranks, and only once you have the spell.
+  local notTrainer = {}
+  for _, e in ipairs(guide or {}) do if e.how and e.rank <= 1 then notTrainer[e.name] = e.how end end
+  local out = { train = {}, skip = {}, cost = 0, known = t ~= nil or guide ~= nil or #book > 0,
+    fromBook = not t and not guide or nil, fromGuide = not t and guide ~= nil or nil }
   if not out.known then return out end
   local known = KnownRanks()
+  local keys = QR.KeySpellSet and QR.KeySpellSet() or {}
   local casts = db.casts
   local enough = (casts.total or 0) >= QR.trainingRules.minCasts
   for _, e in ipairs(list) do
     local have = known[e.name] or 0
     local rank = e.rank > 0 and e.rank or 1 -- spells without ranks count as rank 1
     local due = exact and e.req == level or (not exact and e.req <= level)
-    if due and rank > have and e.req > 0 then
-      local entry = { name = e.name, rank = e.rank, req = e.req, cost = e.cost }
+    local fromTrainer = e.how ~= "quest" and e.how ~= "tome" and not (have == 0 and (notTrainer[e.name] or e.how))
+    if due and rank > have and e.req > 0 and fromTrainer then
+      local entry = { name = e.name, rank = e.rank, req = e.req, cost = e.cost, key = keys[e.name] or nil }
       if have == 0 then
         entry.why = "new"
         out.train[#out.train + 1] = entry
@@ -437,6 +446,82 @@ function QR.TrainingSkipText(adv)
   local names = {}
   for i = 1, math.min(3, #adv.skip) do names[i] = Label(adv.skip[i]) end
   return table.concat(names, ", ") .. (#adv.skip > 3 and (" and " .. (#adv.skip - 3) .. " more") or "")
+end
+
+------------------------------------------------------------------------------------------
+-- The training line at the top of the main window
+------------------------------------------------------------------------------------------
+
+-- What's waiting at your trainer, as one line: { text, key, added, tip } or nil.
+-- "New at your trainer: Rake, Ferocious Bite (+4 ranks, 3g)". A key spell for your build (new, or a
+-- new rank) makes it stand out (key = true); ranks of other spells alone stay quiet. It hides once
+-- you've trained (your spellbook has them) or dismissed it, until something new is due.
+function QR.TrainingNotice(level)
+  local db = DB()
+  level = level or (UnitLevel and UnitLevel("player")) or 1
+  local ok, adv = pcall(QR.TrainingAdvice, level)
+  if not ok or not adv then return nil end
+  local n = db.trainNotice
+  local added = db.trainerStop ~= nil
+  if not adv.known then
+    -- No list for your class and none recorded: the old reminder, on the old timing.
+    if not (QR.NeedsTraining and QR.NeedsTraining(level)) then return nil end
+    if n and n.dismissed and n.dismissed >= level then return nil end
+    return { text = "New spell ranks are likely at your trainer", added = added, top = level,
+      tip = { "Training", "Open your trainer once with Headway running, and from then on this line says exactly what's worth training." } }
+  end
+  if #adv.train == 0 then return nil end
+  local top, key, newNames, ranks = 0, false, {}, 0
+  for _, e in ipairs(adv.train) do
+    if e.req > top then top = e.req end
+    if e.key then key = true end
+    if e.why == "new" then newNames[#newNames + 1] = e else ranks = ranks + 1 end
+  end
+  -- your build's key spells first, then by level (the sort is stable enough: ties keep list order)
+  for i, e in ipairs(newNames) do e.order = i end
+  table.sort(newNames, function(a, b)
+    if (a.key or false) ~= (b.key or false) then return a.key == true end
+    if a.req ~= b.req then return a.req < b.req end
+    return a.order < b.order
+  end)
+  for i, e in ipairs(newNames) do newNames[i] = e.name end
+  -- dismissed: hidden until a spell or rank for a later level is due
+  if n and n.dismissed and top <= n.dismissed then return nil end
+  local cost = adv.cost > 0 and QR.FormatMoney(adv.cost) or nil
+  local text
+  if #newNames > 0 then
+    local shown = {}
+    for i = 1, math.min(3, #newNames) do shown[i] = newNames[i] end
+    local extra = {}
+    if #newNames > 3 then extra[#extra + 1] = "+" .. (#newNames - 3) .. " more" end
+    if ranks > 0 then extra[#extra + 1] = "+" .. ranks .. " rank" .. (ranks == 1 and "" or "s") end
+    if cost then extra[#extra + 1] = cost end
+    text = "New at your trainer: " .. table.concat(shown, ", ") .. (#extra > 0 and (" (" .. table.concat(extra, ", ") .. ")") or "")
+  else
+    text = "New at your trainer: " .. ranks .. " spell rank" .. (ranks == 1 and "" or "s") .. (cost and (" (" .. cost .. ")") or "")
+  end
+  local tip = { "Training", QR.TrainingText(adv, 6) }
+  local skip = QR.TrainingSkipText(adv)
+  if skip then tip[#tip + 1] = "Can skip (you haven't cast these lately): " .. skip end
+  if adv.fromGuide then tip[#tip + 1] = "From the class guides; opening your trainer once makes it exact." end
+  return { text = text, key = key, added = added, top = top, tip = tip }
+end
+
+-- Click on the line: add the trainer to your route, or take it off again.
+function QR.ToggleTrainerStop()
+  local db = DB()
+  if db.trainerStop then db.trainerStop = nil
+  else db.trainerStop = UnitLevel and UnitLevel("player") or 1 end
+  if QR.Refresh then QR.Refresh() end
+end
+
+-- Right-click: hide the line until something new is due. Also takes the trainer stop off.
+function QR.DismissTrainingNotice()
+  local db = DB()
+  local n = QR.TrainingNotice()
+  db.trainNotice = { dismissed = n and n.top or (UnitLevel and UnitLevel("player")) or 1 }
+  db.trainerStop = nil
+  if QR.Refresh then QR.Refresh() end
 end
 
 ------------------------------------------------------------------------------------------

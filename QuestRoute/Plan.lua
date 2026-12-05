@@ -192,20 +192,8 @@ function QR.MarkLevelUps(r, st, noFold)
   end
   if not firstDing or noFold then return false end
 
-  -- New spells at that level? Fold a nearby trainer in right after the level-up stop.
-  if not (QR.Opt and QR.Opt("serviceStops")) or QR.IsSkippedKind("trainer") then return false end
-  for _, s in ipairs(r.stops) do if s.kind == "trainer" then return false end end
-  if not (QR.NeedsTraining and QR.NeedsTraining(firstDing)) or QR.NeedsTraining(st.level) then return false end
-  local at = r.stops[firstStop]
-  local p = QR.NearestTownsfolk and QR.NearestTownsfolk("Class Trainer", st, at)
-  if p and p.distance and p.distance <= QR.dingTrainerReach then
-    table.insert(r.stops, firstStop + 1, {
-      kind = "trainer", cont = p.cont, x = p.x, y = p.y, uiMap = p.uiMap, zx = p.zx, zy = p.zy,
-      label = p.name, why = "new spells at level " .. firstDing, items = {}, value = 2.0, n = 1, afterDing = true,
-    })
-    return true
-  end
-  at.dingTrainFar = true
+  -- New spells at that level used to fold a trainer stop into the route here. Training is a line
+  -- at the top of the window now (4.1): it shows when you ding, and its click adds the trainer.
   return false
 end
 

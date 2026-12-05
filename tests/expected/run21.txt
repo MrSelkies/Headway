@@ -1,7 +1,7 @@
    New flight path 300 yd away (The Barrens): talk to Omusa Thunderhorn to learn it
       Use: Silithid Egg Collector (in your bags)
-flight path tip on stop 6 Omusa Thunderhorn
-route time: 1 h 24 min
-stops near the inn: 8:156 | have hearth: true | current hearth known: true | minutes saved if set after stop k: 1=-1 2=-1 3=-1 4=-5 5=-5 6=-5 7=-8 8=-8 9=-8 10=-8 11=-8 12=-8 13=-10 
+flight path tip on stop 5 Omusa Thunderhorn
+route time: 1 h 23 min
+stops near the inn: 7:156 | have hearth: true | current hearth known: true | minutes saved if set after stop k: 1=-1 2=-1 3=-5 4=-5 5=-5 6=-8 7=-8 8=-8 9=-8 10=-8 11=-8 12=-10 
 tip: set hearth at Innkeeper Wiley at stop 1, saves ~5 min of 24 min
 now: walk:514 walk:388 walk:23 walk:347 walk:78 (1451s) | inn after 1: walk:514 walk:388 walk:23 hearth:22 walk:78 (1126s) | hearth have/ready/rem true/true/0 speed 7

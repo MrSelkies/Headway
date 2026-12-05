@@ -6,4 +6,4 @@ row: CLASS QUESTS
 row:    Mura Runetotem  Cat Form and Prowl  - moved up the route
 row:    Chen's Empty Keg  Aquatic Form: faster swimming  - optional, left off; click to add
 row:    TURN IN  [15] Mura Runetotem  Class: Cat Form and Prowl  > Mura Runetotem
-after click: aquatic on route at stop 4, opted in true
+after click: aquatic on route at stop 3, opted in true

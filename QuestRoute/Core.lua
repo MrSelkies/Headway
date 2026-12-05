@@ -1448,9 +1448,10 @@ function QR.BuildRoute(st)
     end
   end
 
-  -- A trainer stop with new spells comes early: in the first few stops, where it costs the least
-  -- walking (after the quest givers where you're standing). Placed by distance like any errand,
-  -- it was 6th of 8 for Sam's druid with Rake and Ferocious Bite waiting (4 Dec).
+  -- A trainer stop you asked for (from the training line) comes early: in the first few stops,
+  -- where it costs the least walking (after the quest givers where you're standing). Placed by
+  -- distance like any errand, it was 6th of 8 for Sam's druid with Rake and Ferocious Bite waiting
+  -- (4 Dec).
   do
     local soon
     for i, s in ipairs(ordered) do if s.soon then soon = tremove(ordered, i) break end end

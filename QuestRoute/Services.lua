@@ -143,11 +143,10 @@ function QR.NeedsTraining(level)
   end
   local last = db.lastTrained
   if not last then
-    -- Never seen you train, and no trainer list yet. A brand-new character: remind at level 2.
-    -- Later, at each even level (when most classes get new spells and ranks): one visit records
-    -- the trainer's list, and from then on the advice is exact. Staying quiet until then left
-    -- Sam's druid at 24 with Rake and Ferocious Bite waiting and no word (4 Dec).
-    return (level >= 2 and level <= 3) or level % 2 == 0
+    -- No list for your class and never seen you train: remind a brand-new character at level 2.
+    -- Older characters stay quiet until their first trainer visit, since we can't know when they
+    -- last trained.
+    return level >= 2 and level <= 3
   end
   return level >= last + QR.serviceRules.trainEvery
 end
@@ -157,6 +156,8 @@ function QR.OnTrainerShow()
   if IsTradeskillTrainer and IsTradeskillTrainer() then return end
   local db = QR.CharDB()
   db.lastTrained = UnitLevel and UnitLevel("player") or db.lastTrained
+  -- the trainer stop you asked for is done
+  db.trainerStop = nil
 end
 
 -- Returns a list of extra stops for the route optimizer.
@@ -173,24 +174,20 @@ function QR.ServiceStops(st, items)
       }
     end
   end
-  if QR.NeedsTraining(st.level) then
-    local db = QR.CharDB and QR.CharDB()
-    local unseen = db and not db.trainer and not db.lastTrained
-    local why = unseen and "new spells are likely; open the trainer once so Headway can tell you what's worth it"
-      or "new spell ranks to learn"
-    local brief = unseen and "new spells likely" or "new ranks"
-    -- New spells change how you play (Sam's druid at 24: Rake and Ferocious Bite), so that stop
-    -- comes early in the route (BuildRoute); new ranks of spells you have fit in wherever.
-    local soon = unseen
+  -- The trainer is a stop only when you ask for it, from the training line at the top of the
+  -- window (Training.lua). New spells change how you play, so that stop comes early in the route
+  -- (BuildRoute).
+  local db = QR.CharDB and QR.CharDB()
+  if db and db.trainerStop then
+    local why, brief = "new spell ranks to learn", "new ranks"
     if QR.TrainingAdvice then
       local ok, adv = pcall(QR.TrainingAdvice, st.level)
       local text = ok and adv and QR.TrainingText(adv, 2)
       if text then why, brief = "worth training: " .. text, "train " .. text end
-      for _, e in ipairs(ok and adv and adv.train or {}) do if e.why == "new" then soon = true end end
     end
     add("trainer", "Class Trainer", why, 2.0)
     local s = stops[#stops]
-    if s and s.kind == "trainer" then s.brief, s.soon = brief, soon or nil end
+    if s and s.kind == "trainer" then s.brief, s.soon = brief, true end
   end
   local dur = QR.LowestDurability()
   local free = QR.FreeBagSlots()
