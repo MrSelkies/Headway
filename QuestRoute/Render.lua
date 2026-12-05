@@ -790,8 +790,7 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
               -- (scores in levels of runway: a level or more further is clearly better)
               local clearly = (best.runway and e.runway) and (best.score - e.score >= 1) or best.score >= by * math.max(e.score, 0.1)
               local because = lead and lead.uiMap == best.uiMap and lead.ding and
-                ("since you reached " .. lead.ding .. ((best.hubs and not best.hubs:find(",")) and
-                  ("; next on your path: " .. best.hubs) or ""))
+                ("since you reached " .. lead.ding)
               plan.suggest = { uiMap = best.uiMap, name = best.name,
                 text = best.name .. (clearly and " is your best pick now" or " is a little better now") ..
                   (because and (" (" .. because .. ")") or ""),
@@ -1191,17 +1190,6 @@ function QR.RenderWhatElse(rows, st, r, dungeons)
         chips[#chips + 1] = { icon = "trend", text = string.format("+%.1f level%s", e.runway, (e.runway >= 0.95 and e.runway < 1.05) and "" or "s") }
       end
       if (e.log or 0) > 0 then chips[#chips + 1] = { icon = "log", text = e.log .. " in your log" } end
-      if e.path == "next" then
-        -- hover: your path around here (Sam, 5 Dec): the zone before, the one you're in, this one
-        local race = UnitRace and select(2, UnitRace("player")) or nil
-        local around = QR.PathAround and QR.PathAround(st.plan and st.plan.name, e.name, st.level or 1, race, st.faction) or {}
-        local ptip = { "Your Path" }
-        for _, p in ipairs(around) do
-          ptip[#ptip + 1] = { left = p.zone .. (p.role == "now" and "  (now)" or p.role == "next" and "  (next)" or ""),
-            right = p.min .. "-" .. p.max }
-        end
-        chips[#chips + 1] = { icon = "next", text = "next on your path", tip = #around > 0 and ptip or nil }
-      end
       if e.farAway then chips[#chips + 1] = { icon = "zone", text = "another continent" } end
       local ui = e.uiMap
       local tip = { e.name .. (e.min and ("  " .. e.min .. "-" .. e.max) or "") }

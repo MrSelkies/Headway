@@ -32,11 +32,11 @@ QR.pathData = {
     zephras    = { zone = "Zephras Isle", min = 1, max = 12, start = { Skyborne = true } },
 
     -- the Horde road
-    barrensN   = { zone = "The Barrens", label = "Northern Barrens", min = 10, max = 18, hubs = "Crossroads, Ratchet", faction = "H" },
+    barrensN   = { zone = "The Barrens", min = 10, max = 18, hubs = "Crossroads, Ratchet", faction = "H" },
     silverpine = { zone = "Silverpine Forest", min = 10, max = 20, hubs = "The Sepulcher", faction = "H" },
     stonetalon = { zone = "Stonetalon Mountains", min = 18, max = 22, hubs = { H = "Malaka'jin, Sun Rock Retreat", A = "Stonetalon Peak" } },
     ashenvale  = { zone = "Ashenvale", min = 22, max = 25, hubs = "Splintertree Post", faction = "H" },
-    barrensS   = { zone = "The Barrens", label = "Southern Barrens", min = 25, max = 30, hubs = "Camp Taurajo", faction = "H" },
+    barrensS   = { zone = "The Barrens", min = 25, max = 30, hubs = "Camp Taurajo", faction = "H" },
 
     -- the Alliance road
     westfall   = { zone = "Westfall", min = 10, max = 18, hubs = "Sentinel Hill", faction = "A" },
@@ -246,79 +246,3 @@ function QR.PathStations(level, race, faction)
   return out
 end
 
--- Your path around where you are, for a tooltip (Sam, 5 Dec: "Your Path"): the zone before the one
--- you're questing in, that zone, and the next one, each { zone, min, max, role }, following the
--- usual lines from your start. `cur` and `nxt` are zone names; either can be missing from the path.
-function QR.PathAround(cur, nxt, level, race, faction)
-  local d = QR.pathData
-  local mine = faction == "Alliance" and "A" or "H"
-  if type(race) == "string" and race:lower():find("sky") then race = "Skyborne" end
-  local function ok(s) return s and (s.faction == nil or s.faction == mine) end
-  local reach, queue = {}, {}
-  for id, s in pairs(d.stations) do
-    if s.start and ok(s) and (race == nil or s.start[race]) then reach[id] = true; queue[#queue + 1] = id end
-  end
-  local from = {} -- [station] = stations with a usual line to it
-  local lines = {}
-  for _, list in ipairs({ d.lines[mine] or {}, d.lines.both or {} }) do
-    for _, l in ipairs(list) do if l.rec then lines[#lines + 1] = l end end
-  end
-  local i = 1
-  while i <= #queue do
-    local id = queue[i]; i = i + 1
-    for _, l in ipairs(lines) do
-      if l[1] == id and ok(d.stations[l[2]]) then
-        from[l[2]] = from[l[2]] or {}
-        table.insert(from[l[2]], id)
-        if not reach[l[2]] then reach[l[2]] = true; queue[#queue + 1] = l[2] end
-      end
-    end
-  end
-  local function named(name)
-    local s = d.stations
-    return function(id) return name and (s[id].zone == name or s[id].alt == name) end
-  end
-  -- the station you're at: the zone you're questing in, the stretch of it for your level
-  local here, hereGap
-  local isCur = named(cur)
-  for id in pairs(reach) do
-    if isCur(id) then
-      local s = d.stations[id]
-      local gap = (level < s.min and s.min - level) or (level > s.max and level - s.max) or 0
-      if not here or gap < hereGap then here, hereGap = id, gap end
-    end
-  end
-  local out = {}
-  local function add(id, role)
-    local s = d.stations[id]
-    -- (label: a zone the path visits twice, at different levels, says which part)
-    out[#out + 1] = { zone = s.label or s.zone, min = s.min, max = s.max, role = role }
-  end
-  if here then
-    -- before: a zone you'd finish before this one starts (Ashenvale 22-25 before Thousand Needles
-    -- 25-35, not the Southern Barrens 25-30 beside it; Sam, 5 Dec), the latest of them
-    local prev
-    local hs = d.stations[here]
-    for _, p in ipairs(from[here] or {}) do
-      local ps = d.stations[p]
-      local fits = ps.max <= hs.min
-      local pf = prev and d.stations[prev].max <= hs.min
-      if not prev or (fits and not pf) or (fits == pf and ps.max > d.stations[prev].max) then prev = p end
-    end
-    if prev then add(prev, "before") end
-    add(here, "now")
-  end
-  local isNext = named(nxt)
-  local nextId
-  for id in pairs(reach) do
-    if isNext(id) and id ~= here then
-      local s = d.stations[id]
-      local linked = false
-      for _, p in ipairs(from[id] or {}) do if p == here then linked = true end end
-      local score = (linked and 0 or 100) + math.abs((s.min + s.max) / 2 - level)
-      if not nextId or score < nextId.score then nextId = { id = id, score = score } end
-    end
-  end
-  if nextId then add(nextId.id, "next") end
-  return out
-end

@@ -824,7 +824,8 @@ function QR.PlanZoneOptions(result)
       elseif to > from then why[#why + 1] = string.format("about %.1f levels of questing (%d to %d)", e.runway, from, to)
       else why[#why + 1] = string.format("about %.1f of a level of questing", e.runway) end
     end
-    if e.pathText then why[#why + 1] = e.pathText end
+    -- (the leveling guides' path weighs the ranking, but isn't shown: Sam, 5 Dec, it isn't something
+    -- the player needs to see; the zone's quests and levels are)
     why[#why + 1] = (e.waiting == 0 and "none" or tostring(e.waiting)) .. " open now"
     if e.total then
       local all = e.total + (e.totalGreen or 0)
@@ -834,8 +835,7 @@ function QR.PlanZoneOptions(result)
     if e.log > 0 then why[#why + 1] = e.log .. " of yours in your log" end
     if e.pick > 0 then why[#why + 1] = e.pick .. " to pick up on the way" end
     if e.green > e.waiting and e.green > 0 then why[#why + 1] = "mostly green now" end
-    -- ("behind you on your path" already says what "near the top of its range" would)
-    if e.fit and not (e.path == "behind" and e.rangeColor == "green") then why[#why + 1] = e.fit end
+    if e.fit then why[#why + 1] = e.fit end
     e.why = table.concat(why, ", ")
     e.whyList = why
     e.best = e == best
