@@ -763,6 +763,7 @@ function QR.LayoutRows(view, rows, width, opts)
       end
       row.quest = r.quest
       row.ownerStop = r.ownerStop
+      row.onClick, row.tip = r.onClick, r.tip
       Place(row, cx, cw, math.max(h, 18))
 
     elseif kind == "note" or kind == "meta" or kind == "summary" then

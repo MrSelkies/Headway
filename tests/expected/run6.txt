@@ -47,14 +47,14 @@ WHAT ELSE
 Dungeon Run
    2 in your range
 Other zones
-   7 quests  |  4 zones
-     Stonetalon Mountains: 3 quests
-     Thunder Bluff: 2 quests
-     Undercity: 1 quest
-     Silverpine Forest: 1 quest
+   1 zone to level in  |  7 quests of yours elsewhere
+     Stonetalon Mountains  15-25  [3 in your log, next on your path]
 Group quests
    2 in your log
    1 quest with no location yet
 
 DUNGEONS  how each fits you now (Forever dungeons give most of their XP through quests)
 Wailing Caverns 17-24 [PIN]
+   5 quests  |  +0.5 levels + kill xp
+Shadowfang Keep 18-25 [PIN]
+   1 quest  |  +0.2 levels + kill xp

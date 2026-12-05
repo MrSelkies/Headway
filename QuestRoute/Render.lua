@@ -1016,6 +1016,7 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
 end
 
 
+local zoneOptCache = {}
 -- The What else card (see QR.Render). One title row and a tag row per direction; a click takes
 -- you there (plans the zone, opens the dungeon picker, switches the style).
 function QR.RenderWhatElse(rows, st, r, dungeons)
@@ -1094,7 +1095,38 @@ function QR.RenderWhatElse(rows, st, r, dungeons)
   end
   for i = #zones, 1, -1 do if zones[i].quests + zones[i].ready == 0 then byZone[zones[i].uiMap] = nil; table.remove(zones, i) end end
   table.sort(zones, function(a, b) return (a.quests + a.ready) > (b.quests + b.ready) end)
-  if #zones > 0 then
+  -- Other zones as the zone chooser would show them: where you could level next, with what each
+  -- holds for you (Sam, 5 Dec: a preview of the chooser, not your quest log by zone). Weighed at
+  -- most once a minute, or when your level or zone plan changes: it looks at every zone's quests.
+  local options
+  if QR.PlanZoneOptions and st.plan then
+    local key = (st.level or 0) .. ":" .. tostring(st.plan.uiMap) .. ":" .. #(st.quests or {})
+    local now = GetTime and GetTime() or 0
+    if zoneOptCache.key ~= key or now - (zoneOptCache.t or 0) > 60 then
+      local ok, list = pcall(QR.PlanZoneOptions, { st = st, dungeons = dungeons })
+      zoneOptCache.key, zoneOptCache.t, zoneOptCache.list = key, now, ok and list or nil
+    end
+    options = {}
+    for _, e in ipairs(zoneOptCache.list or {}) do if not e.current and #options < 4 then options[#options + 1] = e end end
+    if #options == 0 then options = nil end
+  end
+  if options then
+    local tags = { { icon = "zone", text = Plural(#options, "zone") .. " to level in" } }
+    local nlog, nready = 0, 0
+    for _, e in ipairs(zones) do nlog, nready = nlog + e.quests, nready + e.ready end
+    local where = { "Your quests elsewhere" }
+    for _, e in ipairs(zones) do
+      local bits = {}
+      if e.quests > 0 then bits[#bits + 1] = Plural(e.quests, "quest") end
+      if e.ready > 0 then bits[#bits + 1] = e.ready .. " ready to turn in" end
+      where[#where + 1] = { left = e.name, right = table.concat(bits, ", ") }
+    end
+    if nlog > 0 then tags[#tags + 1] = { icon = "log", text = Plural(nlog, "quest") .. " of yours elsewhere", tip = where } end
+    if nready > 0 then tags[#tags + 1] = { icon = "check", text = nready .. " ready to turn in elsewhere", tip = where } end
+    dirs[#dirs + 1] = { title = "Other zones", icon = "zone", tags = tags, options = options,
+      onClick = function() if QR.ShowZoneChooser then QR.ShowZoneChooser(QR.last) end end,
+      tip = { "Other zones", "Where you could level instead, as the zone chooser weighs them.", "", { "Click: open the zone chooser" } } }
+  elseif #zones > 0 then
     local nq, nt = 0, 0
     for _, e in ipairs(zones) do nq, nt = nq + e.quests, nt + e.ready end
     local tags = {}
@@ -1152,6 +1184,28 @@ function QR.RenderWhatElse(rows, st, r, dungeons)
     for _, t in ipairs(d.tags) do t.onClick = t.onClick or d.onClick end
     rows[#rows + 1] = { kind = "stop", icon = d.icon, title = d.title, text = d.title, onClick = d.onClick, tip = d.tip }
     rows[#rows + 1] = { kind = "tags", tags = d.tags, onClick = d.onClick, tip = d.tip, text = Tags(d.tags) }
+    for _, e in ipairs(d.options or {}) do
+      local chips = {}
+      if e.best then chips[#chips + 1] = { icon = "star", text = "Recommended" } end
+      if e.runway and e.runway >= 0.1 then
+        chips[#chips + 1] = { icon = "trend", text = string.format("+%.1f level%s", e.runway, (e.runway >= 0.95 and e.runway < 1.05) and "" or "s") }
+      end
+      if (e.log or 0) > 0 then chips[#chips + 1] = { icon = "log", text = e.log .. " in your log" } end
+      if e.path == "next" then chips[#chips + 1] = { icon = "next", text = "next on your path" } end
+      if e.farAway then chips[#chips + 1] = { icon = "zone", text = "another continent" } end
+      local ui = e.uiMap
+      local tip = { e.name .. (e.min and ("  " .. e.min .. "-" .. e.max) or "") }
+      for _, w in ipairs(e.whyList or {}) do tip[#tip + 1] = w end
+      tip[#tip + 1] = ""
+      tip[#tip + 1] = { "Click: plan your route in " .. e.name }
+      local go = function() QR.SetPlanZone(ui) end
+      for _, c in ipairs(chips) do c.onClick = go end
+      local chipText = {}
+      for _, c in ipairs(chips) do chipText[#chipText + 1] = c.text end
+      local label = e.name .. (e.min and ("  " .. C(GREY, e.min .. "-" .. e.max)) or "")
+      rows[#rows + 1] = { kind = "item", icon = "zone", label = label, chips = chips, onClick = go, tip = tip,
+        text = "     " .. label .. C(GREY, "  [" .. table.concat(chipText, ", ") .. "]") }
+    end
     for i, e in ipairs(d.zones or {}) do
       if i > 5 then
         rows[#rows + 1] = { kind = "note", text = "     " .. C(GREY, "+" .. Plural(#d.zones - 5, "more zone")) }

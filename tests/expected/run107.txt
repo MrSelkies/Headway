@@ -1,3 +1,2 @@
 has work: Hunt Done true, Letter false
-   1 quest  |  1 ready to turn in  |  1 zone
-     Thunder Bluff: 1 quest, 1 ready to turn in
+   1 zone to level in  |  1 quest of yours elsewhere  |  1 ready to turn in elsewhere
