@@ -489,6 +489,7 @@ function QR.DungeonAnalysis(st, gearVerdict)
     return lv + (need and need > 0 and have / need or 0)
   end
   local startAt = LevelsFrom(0)
+  QR.dungeonContext = { hardHere = hardHere, zone = hereName }
 
   -- Quests in the log, grouped by dungeon.
   local inLog, byDungeon = {}, {}
@@ -543,8 +544,12 @@ function QR.DungeonAnalysis(st, gearVerdict)
             xp = xp + QR.QuestXPOr(a.id, level, a.level)
           end
         end
+        -- kill XP: measured on an earlier visit near your level (XP.lua), else unknown ("+ kills")
+        local killLevels = QR.DungeonKillLevels and QR.DungeonKillLevels(info.name, level)
         local reach = LevelsFrom(xp)
         local worth = reach - startAt
+        if killLevels then worth, reach = worth + killLevels, reach + killLevels end
+        r.nQuests, r.killsMeasured = nQuests, killLevels ~= nil
         local guildies, guildNames = GuildmatesInRange(minL, maxL)
         local spel = QR.SpelunkerNeed and QR.SpelunkerNeed(info.name)
         if spel then r.spelunker = spel end
@@ -566,13 +571,16 @@ function QR.DungeonAnalysis(st, gearVerdict)
           if worth >= 0.75 or (hardHere and worth >= 0.4) then r.level = "high"
           elseif worth >= 0.2 or gd then r.level = "medium"
           else r.level = "low" end
+          -- Recommended: quests worth half a level or more, a third when your quests where you're
+          -- leveling are mostly hard (that's when a dungeon makes sense). Any number of dungeons.
+          r.recommended = (worth >= 0.5 or (hardHere and worth >= 0.33)) or nil
           -- already in a group, or plenty of guildies around: the chance is there now
           if worth >= 0.2 and ((grouped and groupSize >= 3) or guildies >= 4) then
             if r.level == "low" then r.level = "medium" elseif r.level == "medium" then r.level = "high" end
           end
           if nQuests > 0 and worth >= 0.05 then
-            r.advice = string.format("Its %d quest%s: about %.1f level%s for you (%.1f to %.1f).", nQuests, nQuests == 1 and "" or "s",
-              worth, (worth >= 0.95 and worth < 1.05) and "" or "s", startAt, reach)
+            r.advice = string.format("Its %d quest%s%s: about %.1f level%s for you (%.1f to %.1f).", nQuests, nQuests == 1 and "" or "s",
+              killLevels and " and kills" or "", worth, (worth >= 0.95 and worth < 1.05) and "" or "s", startAt, reach)
             if hardHere and hereName and worth >= 0.4 then
               r.advice = r.advice .. " Your quests in " .. hereName .. " are mostly hard: this levels you into them."
             end
@@ -664,6 +672,43 @@ function QR.DungeonTag(d)
   if d.worth and d.worth >= 0.05 then return string.format("+%.1f LEVEL%s", d.worth, (d.worth >= 0.95 and d.worth < 1.05) and "" or "S") end
   if d.gear then return "GEAR ONLY" end
   return "NOTHING FOR YOU"
+end
+
+-- A dungeon's facts as tags (Sam, 5 Dec: "facts at a glance", like the route styles' buttons):
+-- { icon, text, tip }. Quests, levels (with "+ kills" until kill XP is measured there), gear
+-- upgrades, Legacy. Out of range or empty: one tag that says so.
+function QR.DungeonTags(d)
+  if d.level == "wait" then return { { icon = "trend", text = "From level " .. (d.minL - 1) } } end
+  if d.level == "outgrown" then return { { icon = "trend", text = "Past its range" } } end
+  local tags = {}
+  local n = d.nQuests or 0
+  if n > 0 then tags[#tags + 1] = { icon = "log", text = n .. " quest" .. (n == 1 and "" or "s") } end
+  if d.worth and d.worth >= 0.05 then
+    tags[#tags + 1] = { icon = "trend", text = string.format("+%.1f level%s", d.worth, (d.worth >= 0.95 and d.worth < 1.05) and "" or "s") ..
+      (d.killsMeasured and "" or " + kills"),
+      tip = d.killsMeasured and "Its quests and kills, as measured on your last visit near this level"
+        or "Its quests. Kill XP isn't counted until Headway has measured it on a visit" }
+  end
+  if d.gear and d.gear.slots and d.gear.slots > 0 then
+    tags[#tags + 1] = { icon = "helmet", text = d.gear.slots .. " gear upgrade" .. (d.gear.slots == 1 and "" or "s") }
+  end
+  if d.spelunker then tags[#tags + 1] = { icon = "star", text = "Legacy", tip = d.spelunker .. ": this dungeon counts" } end
+  if #tags == 0 then tags[1] = { icon = "dot", text = "Nothing for you here" } end
+  return tags
+end
+
+-- Everything else about a dungeon, for its tooltip: levels in detail, its quests and where they
+-- start, gear bosses, guild members near its level.
+function QR.DungeonTipLines(d)
+  local lines = { d.name .. "  " .. d.minL .. "-" .. d.maxL }
+  if d.advice and d.advice ~= "" then lines[#lines + 1] = d.advice end
+  for _, reason in ipairs(d.reasons or {}) do lines[#lines + 1] = (reason:gsub("^%l", string.upper)) end
+  for _, q in ipairs(d.log or {}) do lines[#lines + 1] = "In your log: [" .. (q.level or "?") .. "] " .. (q.title or "?") end
+  for _, a in ipairs(d.avail or {}) do
+    lines[#lines + 1] = (a.notYet and "Next level: [" or "Pick up: [") .. a.level .. "] " .. a.title ..
+      (a.starter and a.starter.name and (" - " .. a.starter.name) or "")
+  end
+  return lines
 end
 
 -- The dungeon a Dungeon Run heads for when you don't name one: the one with the most for you

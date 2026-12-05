@@ -4,9 +4,9 @@ Chill
 picker: Dungeon Run - Pick a dungeon and the route leads you there: its quests to pick up, then the entrance. Recommended: Wailing Caverns.  
 picker: Short on time? - Standard, keeping the stops worth the most XP per minute.  
 after the session card: style chill, chooser shown true
-chooser: Dungeon Run: pick a dungeon / Level 18: the dungeons in your range, best first. The route leads you to the one you pick (its quests to pick up, then the entrance), and your questing route waits until you're back out.
-  [Wailing Caverns  17-24  Recommended] Its 5 quests: about 0.5 levels for you (18.7 to 19.2).  2 quests for it in your log. 3 quests you can pick up. 3 guild members online near its level: Julie (19), Rogue (20), Tanky (22).  +0.5 LEVELS
-  [Shadowfang Keep  18-25] Its 1 quest: about 0.2 levels for you (18.7 to 18.9).  3 guild members online near its level: Julie (19), Rogue (20), Tanky (22).  +0.2 LEVELS
+chooser: Dungeon Run: pick a dungeon / Level 18: the dungeons in your range, the most for you first.  Pick one: the route leads you to its quests, then the entrance.
+  [Wailing Caverns  17-24] 5 quests | +0.5 levels + kills
+  [Shadowfang Keep  18-25] 1 quest | +0.2 levels + kills
 picked in chooser: style dungeon, chooser shown false, toast Dungeon Run: Wailing Caverns | The route leads you there. Your questing route waits.
 picked Dungeon Run: style dungeon, 3 stops: quests@Nara Wildmane > quests@Ebru > dungeon@Wailing Caverns
 card: Dungeon Run: Wailing Caverns | 3 stops
@@ -16,8 +16,6 @@ row:    Your Chill route, waiting until you've been in and come back out. Switch
 row:    +7 more stops
 card: Other zones | 6 stops - not in this zone's plan
 card: Dungeons | Wailing Caverns +0.5 levels - Shadowfang Keep +0.2 levels
-row:    Dungeon Run under way: the route leads here
-row:    Start a Dungeon Run: quests to pick up, then the entrance
 card: Group and elite | 2 quests
 card: Later | 2 quests
 card: No location yet | 1 quest
@@ -28,7 +26,7 @@ back out: style chill, 12 stops, toast: Welcome back | Back to Chill questing.
 style menu Dungeon Run: opens chooser true, style still chill (returned false)
 style set with a dungeon: dungeon, target Wailing Caverns, 3 stops
 clicked End: style chill, run nil
-Dungeons card button: style dungeon, target Wailing Caverns
+Dungeons card button: style chill, target nil
 picked Group: style group, run nil
-Group card: style group, toast Dungeon Run: Wailing Caverns | The route leads you there. Your questing route waits.
+Group card: style group, toast Welcome back | Back to Chill questing.
 no dungeon available: set false, style group

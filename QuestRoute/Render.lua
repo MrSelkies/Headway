@@ -1012,12 +1012,29 @@ function QR.RenderDungeons(rows, st, r, dungeons, indexReady)
   if not indexReady then
     add("   " .. C(GREY, "Still checking which dungeon quests you could pick up..."))
   end
+  QuestRouteDB = QuestRouteDB or {}
+  QuestRouteDB.dungeonOpen = QuestRouteDB.dungeonOpen or {}
   for _, d in ipairs(dungeons) do
-    local word = C(DUNGEON_COLOR(d.level), QR.DungeonTag(d))
-    rows[#rows + 1] = { text = string.format("%s (%d-%d)  %s", d.name, d.minL, d.maxL, word), pin = d.entrance,
-      kind = "stop", title = string.format("%s (%d-%d)", d.name, d.minL, d.maxL), right = word, icon = "dungeon" }
-    add("   " .. (d.advice or ""))
-    if d.level ~= "wait" and d.level ~= "outgrown" then
+    -- Title and facts at a glance (tags); a click opens its quests; hover for the rest (Sam, 5 Dec:
+    -- the card was a wall of text).
+    local name = d.name
+    local open = QuestRouteDB.dungeonOpen[name]
+    local rec = d.recommended and C(GREEN, "Recommended") or nil
+    local tipLines = QR.DungeonTipLines and QR.DungeonTipLines(d) or { d.name }
+    tipLines[#tipLines + 1] = open and "Click: hide its quests" or "Click: show its quests and Start a Dungeon Run"
+    local toggle = function() QuestRouteDB.dungeonOpen[name] = not QuestRouteDB.dungeonOpen[name] or nil; if QR.Relayout then QR.Relayout() end end
+    rows[#rows + 1] = { text = string.format("%s %d-%d", d.name, d.minL, d.maxL) .. (rec and ("  " .. rec) or ""), pin = d.entrance,
+      kind = "stop", title = string.format("%s  %d-%d", d.name, d.minL, d.maxL), right = rec, icon = "dungeon",
+      onClick = toggle, tip = tipLines }
+    local tags = QR.DungeonTags and QR.DungeonTags(d) or {}
+    local tagText = {}
+    for _, t in ipairs(tags) do tagText[#tagText + 1] = t.text end
+    -- (text: the same facts for /hw copy and anything else that reads rows as text)
+    rows[#rows + 1] = { kind = "tags", tags = tags, onClick = toggle, tip = tipLines,
+      text = "   " .. C(GREY, table.concat(tagText, "  |  ")) }
+    if not open then
+      -- (closed: title and tags only)
+    elseif d.level ~= "wait" and d.level ~= "outgrown" then
       local cur = QR.DungeonRun and QR.DungeonRun()
       if cur and cur.name == d.name then
         rows[#rows + 1] = { kind = "note", icon = "check", text = "   " .. C(GREEN, "Dungeon Run under way") .. C(GREY, ": the route leads here") }
@@ -1027,7 +1044,8 @@ function QR.RenderDungeons(rows, st, r, dungeons, indexReady)
           text = "   " .. C(GOLD, "Start a Dungeon Run") .. C(GREY, ": quests to pick up, then the entrance") }
       end
     end
-    for _, reason in ipairs(d.reasons) do add("   - " .. reason) end
+    for _, q in ipairs(d.log) do covered[q] = true end
+    if open then
     for _, q in ipairs(d.log) do
       covered[q] = true
       local rem = Remaining(q)
@@ -1051,6 +1069,7 @@ function QR.RenderDungeons(rows, st, r, dungeons, indexReady)
         add("   " .. C(GREY, a.notYet and "Next level: " or "Pick up: ") .. label .. "  > " .. from, pin,
           { id = a.id, title = a.title, where = pin, notInLog = true })
       end
+    end
     end
   end
   -- Dungeon/raid quests the analysis doesn't cover (raids, or dungeons outside its list).

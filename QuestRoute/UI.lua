@@ -1550,6 +1550,8 @@ events:SetScript("OnEvent", function(_, event, ...)
   elseif event == "TRAINER_SHOW" then
     pcall(QR.OnTrainerShow)
   elseif event == "QUEST_TURNED_IN" then
+    -- (its XP isn't kill XP, if you hand it in inside a dungeon: XP.lua)
+    if QR.OnQuestTurnedInXP then pcall(QR.OnQuestTurnedInXP, select(2, ...)) end
     pcall(QR.OnQuestTurnedIn, ...)
     if QR.NoteTurnIn then pcall(QR.NoteTurnIn, (...)) end
   elseif event == "PLAYER_LOGOUT" then
