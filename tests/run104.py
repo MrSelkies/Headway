@@ -27,6 +27,12 @@ rt.execute("""
   tl(string.format('measured in Wailing Caverns: %.3f levels of kill XP (5700 xp of 15700)', m.levels))
   tl('used near level ' .. m.level .. ': ' .. tostring(QR.DungeonKillLevels(inside, m.level) ~= nil) .. '; 5 levels away: ' .. tostring(QR.DungeonKillLevels(inside, m.level + 5) ~= nil))
   inside = nil
+  tl('/hw killxp: ' .. QR.KillXPLine())
+  -- shipped measurements (DungeonKillXP.lua): used when you haven't measured it yourself
+  QR.dungeonKillXPShipped = { ['Ragefire Chasm'] = { { 13, 0.30 }, { 16, 0.25 } }, ['Wailing Caverns'] = { { 18, 0.9 } } }
+  tl('Ragefire Chasm at 15, from players: ' .. tostring(QR.DungeonKillLevels('Ragefire Chasm', 15)) ..
+    '; Wailing Caverns at 18, yours first: ' .. string.format('%.3f', QR.DungeonKillLevels('Wailing Caverns', 18)))
+  QR.dungeonKillXPShipped = {}
   -- tags
   local function tags(d) local t = {} for _, x in ipairs(QR.DungeonTags(d)) do t[#t + 1] = x.text end return table.concat(t, ' | ') end
   tl('tags: ' .. tags({ level = 'high', nQuests = 6, worth = 1.24, gear = { slots = 5 }, spelunker = 'Novice Spelunker', minL = 17 }))
