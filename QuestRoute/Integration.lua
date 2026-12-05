@@ -58,10 +58,12 @@ function QR.QuestStatus(qid)
     return "Dungeon quest: do it with a group"
   end
   if inBucket(b.group) then return "Elite: bring friends (or pick the Group route style)" end
-  q = inBucket(b.later)
-  if q then return q.styleHeld and ("Left out by the Chill style (" .. q.styleHeld .. ")") or "Too high for now: come back in a level or two" end
+  q = inBucket(r.held)
+  if q then return "Left out by the Chill style (" .. (q.styleHeld or "hard") .. ")" end
   if inBucket(b.nodata) then return "No location data yet: type /hw mark where you work on it" end
-  for _, e in ipairs(last.abandon and last.abandon.entries or {}) do
+  -- (abandon advice only when your log needs the room, as in the window)
+  local ab = last.abandon
+  for _, e in ipairs(ab and (ab.nearlyFull or ab.overflow) and ab.entries or {}) do
     if e.q.id == qid then return (e.tier == "abandon" and "Worth abandoning: " or "Consider abandoning: ") .. table.concat(e.reasons, "; ") end
   end
   if QR.IsHiddenQuest and QR.IsHiddenQuest({ id = qid }) then return "Hidden from your route" end
