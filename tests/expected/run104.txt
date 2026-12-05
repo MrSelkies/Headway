@@ -10,5 +10,6 @@ tags, kills measured: 6 quests | +1.6 levels
 tags, gear only: 1 gear upgrade
 tags, nothing: Nothing for you here
 tags, too low: From level 22
+tags, Legacy found when drawn: 5 gear upgrades | Legacy
 tooltip: Shadowfang Keep  18-25 / - / Quests: 3 / Levels: 18.8 to 19.7  (+0.9 + kills) / Gear: 5 upgrades / Legacy: Novice Spelunker
 tooltip, too low: Razorfen Kraul  24-32 / - / Level: from 23

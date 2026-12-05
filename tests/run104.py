@@ -34,6 +34,11 @@ rt.execute("""
   tl('tags, gear only: ' .. tags({ level = 'medium', nQuests = 0, worth = 0, gear = { slots = 1 }, minL = 13 }))
   tl('tags, nothing: ' .. tags({ level = 'low', nQuests = 0, worth = 0, minL = 13 }))
   tl('tags, too low: ' .. tags({ level = 'wait', minL = 23 }))
+  -- Legacy read when drawn: the analysis can run before Legacy data has loaded (Sam, 5 Dec)
+  local sn = QR.SpelunkerNeed
+  QR.SpelunkerNeed = function(n) if n == 'The Deadmines' then return 'Novice Spelunker' end end
+  tl('tags, Legacy found when drawn: ' .. tags({ name = 'The Deadmines', level = 'medium', nQuests = 0, worth = 0, gear = { slots = 5 }, minL = 17 }))
+  QR.SpelunkerNeed = sn
   -- the tooltip: a few facts, label and value
   local function tip(d)
     local t = {}
