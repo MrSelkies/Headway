@@ -1,0 +1,4 @@
+before the reload: 1413 0.52,0.30
+after a reload, next stop: 1413 0.60,0.30, ours true
+your own map pin, after a reload: 1413 0.10,0.10
+your Headway pin, after a reload: 1413 0.20,0.20
