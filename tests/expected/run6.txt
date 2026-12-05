@@ -1,8 +1,7 @@
 New spell ranks are likely at your trainer  - click to add the trainer to your route
 Level 18  (71%)  -  rested 61% of a level
-Route: ~8.3k xp (0.4 levels)  -  about 1 h 21 min
 Hearth: The Crossroads  (location not learned yet: walk through that town once)
-Quest log: 24 of 20  (nearly full: see ABANDON)
+Quest log: 24 of 20  (full)
 
 QUEST ROUTE
 Questing in The Barrens: 11 quests  - your route continues there
@@ -58,3 +57,4 @@ Wailing Caverns 17-24 [PIN]
    5 quests  |  +0.5 levels + kill xp
 Shadowfang Keep 18-25 [PIN]
    1 quest  |  +0.2 levels + kill xp
+

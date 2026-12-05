@@ -439,10 +439,9 @@ function QR.MaybeShowGoal(result)
   end
   S.goalShown = true
   local function Next()
+    -- (no check-in card at login: Sam, 5 Dec; /hw checkin still shows it)
     if QR.ShowSessionPicker and not (QR.Opt and QR.Opt("sessionPicker") == false) then
       QR.ShowSessionPicker(result)
-    else
-      QR.ShowCheckIn(result)
     end
   end
   local okW, show = pcall(function() return QR.ShouldShowWhatsNew and QR.ShouldShowWhatsNew() end)
@@ -451,6 +450,7 @@ end
 
 -- When you rest in an inn or a city after a while: how the session went.
 function QR.MaybeShowRecap()
+  do return end -- (no session recaps: Sam, 5 Dec, stats about your own session are noise)
   if QR.Opt and QR.Opt("sessionGoal") == false then return end
   if not (IsResting and IsResting()) then return end
   local now = GetTime and GetTime() or 0

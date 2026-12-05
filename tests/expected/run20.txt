@@ -1,4 +1,3 @@
-Route: ~8.3k xp (0.4 levels)  -  about 1 h 32 min
    TURN IN  [18] Rilli Greasygob  +1,450 xp  > Rilli Greasygob [CLICK]
    [16] Stolen Booty  > 0/1 Shipment of Boots; 0/1 Telescopic Lens [CLICK]
    [20] The Guns of Northwatch  > 0/1 Captain Fairmount slain [CLICK]
@@ -20,4 +19,3 @@ Route: ~8.3k xp (0.4 levels)  -  about 1 h 32 min
    TURN IN (once it's done)  [20] Consumed by Hatred  > Thork [CLICK]
    TURN IN (once it's done)  [17] The Angry Scytheclaws  > Thork [CLICK]
    TURN IN (once it's done)  [15] Chen's Empty Keg  > Thork [CLICK]
-   [20] Consumed by Hatred  - long grind: 0/60 Bristleback Quilboar Tusk (it's on your route: drop it only if you need the room) [CLICK]

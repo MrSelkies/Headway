@@ -104,7 +104,7 @@ local function FillTooltip(tooltip)
     local t = last.travel and last.travel.routeTime or 0
     local st = last.st or {}
     local levels = (st.xpMax and st.xpMax > 0 and xp > 0) and string.format("+%.1f levels", xp / st.xpMax) or ""
-    tt:AddDoubleLine(#stops .. " stops" .. (t > 0 and ("  -  ~" .. QR.FormatTime(t)) or ""), levels,
+    tt:AddDoubleLine(#stops .. " stops", levels,
       WHITE[1], WHITE[2], WHITE[3], GREEN[1], GREEN[2], GREEN[3])
     for k, s in ipairs(stops) do
       if s.ding then

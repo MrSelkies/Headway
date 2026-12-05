@@ -15,8 +15,6 @@ card: Quest route | 11 stops waiting [button: Switch - End the Dungeon Run and g
 row:    Your Chill route, waiting until you've been in and come back out. Switch to follow it now.
 row:    +6 more stops
 card: Dungeons | Wailing Caverns +0.5 levels - Shadowfang Keep +0.2 levels
-card: Abandon | 1 to consider - log 24/20
-card: Gear | 1 empty, 2 white/gray
 Standard preview during the run: 12 stops; style still dungeon
 back out: style chill, 11 stops, toast: Welcome back | Back to Chill questing.
 style menu Dungeon Run: opens chooser true, style still chill (returned false)

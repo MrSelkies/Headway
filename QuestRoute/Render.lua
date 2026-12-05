@@ -546,32 +546,11 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     (rested > 0 and ("  -  rested " .. rested .. "% of a level") or ""),
     kind = "xp", level = st.level, class = st.class, pct = st.xpMax > 0 and st.xp / st.xpMax or 0,
     rested = st.xpMax > 0 and (st.rested or 0) / st.xpMax or 0, restedPct = rested, xpPct = pct,
-    proj = st.xpMax > 0 and projXP / st.xpMax or 0,
+    proj = 0, -- (the route's XP isn't projected on the bar: see below)
     secure = "character" }
 
-  -- XP: this route, and your pace
-  local routeXP = 0
-  for _, s in ipairs(r.stops) do
-    for _, it in ipairs(s.items or {}) do
-      if it.q.bucket ~= "pickup" and not it.q.projected and it.q.xp then routeXP = routeXP + it.q.xp end
-    end
-  end
-  -- One short line; the exact numbers and your pace are in its tooltip.
-  local pace = QR.Pace and QR.Pace()
-  local paceLine = pace and ("Your pace: " .. QR.FormatNumber(pace.perHour) .. " xp/hour, next level in ~" .. QR.FormatTime(pace.toLevel)) or nil
-  local routeTime = tinfo.routeTime or 0
-  if routeXP > 0 and st.xpMax > 0 then
-    local tip = { "This route", "~" .. QR.FormatNumber(routeXP) .. string.format(" xp: %.1f levels", routeXP / st.xpMax) }
-    if routeTime > 60 then
-      tip[#tip + 1] = "About " .. QR.FormatTime(routeTime) .. string.format(", ~%s xp/hour", QR.FormatNumber(math.floor(routeXP / routeTime * 3600 / 100 + 0.5) * 100))
-    end
-    if paceLine then tip[#tip + 1] = paceLine end
-    rows[#rows + 1] = { kind = "summary", text = "Route: ~" .. ShortXP(routeXP) .. string.format(" xp (%.1f levels)", routeXP / st.xpMax) ..
-      (routeTime > 0 and ("  -  about " .. QR.FormatTime(routeTime)) or ""),
-      tip = tip, routeXP = routeXP, routeTime = tinfo.routeTime, pace = pace and pace.perHour or nil }
-  elseif paceLine then
-    rows[#rows + 1] = { kind = "meta", text = C(GREY, paceLine) }
-  end
+  -- (No route XP total, time or pace here: Sam, 5 Dec, minutes and xp per hour aren't how a player
+  -- plans; the level-up point on the route is the milestone that matters.)
   if r.hearthTip then
     local h = r.hearthTip
     rows[#rows + 1] = { kind = "meta", icon = "hearth", text = C(GOLD, "Suggestion: ") .. "set your hearth at " ..
@@ -603,14 +582,10 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
         secure = hs.have and "hearth" or nil, secureInfo = { bind = st.bind, ready = hs.ready, remaining = hs.remaining } }
     end
   end
-  -- The quest log line shows only when it's nearly full or the route's pick-ups won't fit.
+  -- The quest log line shows only when it's full or nearly (one line, no card: Sam, 5 Dec).
   if abandon and (abandon.nearlyFull or abandon.overflow) then
-    local full = C(ORANGE, "  (nearly full: see ABANDON)")
-    if abandon.overflow then
-      full = C(ORANGE, "  (no room for the route's pick-ups: see ABANDON)")
-    end
-    rows[#rows + 1] = { kind = "meta", icon = "log", text = "Quest log: " .. abandon.count .. " of " .. abandon.capacity .. full,
-      secure = "questlog" }
+    rows[#rows + 1] = { kind = "meta", icon = "log", secure = "questlog",
+      text = "Quest log: " .. abandon.count .. " of " .. abandon.capacity .. (abandon.count >= abandon.capacity and C(ORANGE, "  (full)") or "") }
   end
   local used, total, free
   if QR.BagSlots then used, total, free = QR.BagSlots() end
@@ -623,9 +598,17 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
       rows[#rows + 1] = { pin = pin, kind = "meta", warn = true, iconFull = true, iconTex = "Interface\\DialogFrame\\UI-Dialog-Icon-AlertNew",
         text = C(GOLD, "Bags: ") .. C("ff3333", used .. "/" .. total) .. C(GOLD, "  - Sell junk") ..
           C(GREY, "  (" .. free .. " free)"), secure = "bags", bigger = 2 }
-    else
-      rows[#rows + 1] = { kind = "meta", icon = "bags", text = "Bags: " .. used .. "/" .. total, secure = "bags" }
     end
+    -- (with room in your bags there's nothing to say)
+  end
+  -- Gear: no card (GearScout does that better; Sam, 5 Dec). An item in your bags you can't use yet
+  -- is said once, with the route's facts.
+  for _, b in ipairs(verdict.bagLater or {}) do
+    local need = b.needs:find("^level ") and ("usable at " .. b.needs) or ("needs " .. b.needs .. ": train it at a weapon master")
+    if b.needs == "Mail" or b.needs == "Plate Mail" then need = "needs " .. b.needs .. ": learned at level 40"
+    elseif b.needs == "Shield" then need = "needs Shield: learn it from your class trainer" end
+    rows[#rows + 1] = { kind = "meta", icon = "gear", text = C(GOLD, "In your bags: ") .. b.name ..
+      C(GREY, "  (" .. QR.GSDescribe(b.pct, b.slot) .. ", " .. need .. ")"), item = b.link or (b.item and ("item:" .. b.item)) or nil }
   end
   if not st.hasDB then
     rows[#rows + 1] = { kind = "meta", warn = true, text = C(ORANGE, "Questie's database isn't loaded, so locations are unknown. Quests are grouped but not routed.") }
@@ -960,56 +943,7 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   end
 
   QR.RenderDungeons(rows, st, r, dungeons, indexReady)
-  QR.RenderAbandon(rows, abandon)
-  if QR.RenderSession then QR.RenderSession(rows) end
 
-  -- Gear: facts as tags, then the slots behind them (Sam, 5 Dec: facts, not a priority).
-  local g = st.gear
-  local rewardUps = 0
-  for _, s in ipairs(r.stops or {}) do
-    for _, it in ipairs(s.items or {}) do if it.q and it.q.reward then rewardUps = rewardUps + 1 end end
-  end
-  local gtags = {}
-  if #g.empty > 0 then gtags[#gtags + 1] = { icon = "helmet", text = #g.empty .. " empty" } end
-  if #g.poor > 0 then gtags[#gtags + 1] = { icon = "helmet", text = #g.poor .. " white/gray" } end
-  if #g.outdated > 0 then gtags[#gtags + 1] = { icon = "helmet", text = #g.outdated .. " outdated" } end
-  local bagN = #(verdict.bagUpgrades or {}) + #(verdict.bagLater or {})
-  if bagN > 0 then gtags[#gtags + 1] = { icon = "star", text = bagN .. " in your bags" } end
-  if rewardUps > 0 then gtags[#gtags + 1] = { icon = "star", text = rewardUps .. " quest reward" .. (rewardUps == 1 and "" or "s") } end
-  local gtext = {}
-  for _, t in ipairs(gtags) do gtext[#gtext + 1] = t.text end
-  CardOpen(rows, "gear", "Gear", C(GOLD, "GEAR"), #gtext > 0 and table.concat(gtext, ", ") or "nothing to note")
-  if #gtags > 0 then
-    rows[#rows + 1] = { kind = "tags", tags = gtags, text = "   " .. C(GREY, table.concat(gtext, "  |  ")) }
-  end
-  for _, s in ipairs(g.slots or {}) do
-    if s.slot == 16 and s.state == "empty" then add("   Weapon: none equipped") end
-  end
-  if #g.empty > 0 then add("   Empty: " .. table.concat(g.empty, ", ")) end
-  if #g.poor > 0 then add("   White/gray: " .. table.concat(g.poor, ", ")) end
-  if #g.outdated > 0 then add("   Outdated: " .. table.concat(g.outdated, ", ")) end
-  if rewardUps > 0 then
-    add("   " .. C(GREY, "Quest rewards on the route that are upgrades: " .. rewardUps .. " (marked on their quests)"))
-  end
-  if QR.GS and QR.GS() then
-    local okR, role = pcall(QR.GS().GetRole)
-    if not okR then role = nil end
-    add("   " .. C(GREY, "Quest rewards and dungeon gear are scored by GearScout" .. (role and (" for your " .. role .. " stats") or "") .. "."))
-  end
-  for _, b in ipairs(verdict.bagLater or {}) do
-    local need = b.needs:find("^level ") and ("usable at " .. b.needs) or ("needs " .. b.needs .. ": train it at a weapon master")
-    if b.needs == "Mail" or b.needs == "Plate Mail" then need = "needs " .. b.needs .. ": learned at level 40"
-    elseif b.needs == "Shield" then need = "needs Shield: learn it from your class trainer" end
-    rows[#rows + 1] = { kind = "note", icon = "gear", text = "   " .. C(GOLD, "In your bags: ") .. b.name ..
-      C(GREY, "  (" .. QR.GSDescribe(b.pct, b.slot) .. ", " .. need .. ")"), item = b.link or (b.item and ("item:" .. b.item)) or nil }
-  end
-  if not (QR.GS and QR.GS()) and QR.GSInstalled and QR.GSInstalled() and QR.Opt("useGearScout") ~= false then
-    add("   " .. C(GREY, "GearScout is still scanning; its scores will show here shortly."))
-  end
-  if QR.GSInstalled and QR.GSInstalled() then
-    rows[#rows + 1] = { kind = "note", icon = "gear", text = C(GOLD, "Open GearScout"),
-      onClick = function() QR.OpenGearScout() end, tip = { "GearScout", "Click: open GearScout's window (/gs ui)" } }
-  end
   CardClose(rows)
   return rows
 end

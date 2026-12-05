@@ -16,7 +16,7 @@ QR.helpText = {
     "Further stops are numbered in order; click one to open its details.",
     "\"Questing in ...\" is the zone you chose: your route stays there, and quests elsewhere are under What else. Click it to see where to level, ranked for you.",
     "When another zone becomes a better pick, a line on your route says so. Click it to switch, right-click to stay.",
-    "Cards (Route, Dungeons, Gear...) fold open and shut with a click on their header.",
+    "Cards (Route, What else, Dungeons...) fold open and shut with a click on their header.",
   } },
   { "Clicks", {
     "Open \"The rest of ...\" and click any step to make it Now. Right-click a stop: pin it, show it on the map, link its quests, or skip it.",

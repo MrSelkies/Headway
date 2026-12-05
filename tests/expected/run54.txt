@@ -1,2 +1,1 @@
-line shown: Route: ~8.3k xp (0.4 levels)  -  about 1 h 32 min
-/gs got: nil
+line shown: nil

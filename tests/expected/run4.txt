@@ -10,7 +10,7 @@ tooltip:
       Orgrimmar 75, 25
    
   Today's route
-  11 stops  -  ~1 h 21 min   |cff9e9e9e+0.4 levels|r
+  11 stops   |cff9e9e9e+0.4 levels|r
   |TInterface\AddOns\QuestRoute\Media\Icons\trend:14:14:0:0|t Level 19 at stop 6 (~23 min)
   Standard
    

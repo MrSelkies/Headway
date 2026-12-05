@@ -253,7 +253,7 @@ function QR.CheckProgress(result)
       end
     end
     if not sub then sub = first and ("Next: " .. StopName(first)) or "Route complete" end
-    QR.ShowToast(title, sub, "check", QR.Theme.gold, "stop")
+    -- (no "Stop done" toast: Sam, 5 Dec; the count still updates the route card)
     watching = nil
     -- the window was drawn from this plan a moment ago: bring the route card's count up to date
     local done, n = QR.session.stopsDone, #stops

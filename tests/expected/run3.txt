@@ -4,16 +4,6 @@ Wailing Caverns 17-24 [PIN]
 Shadowfang Keep 18-25 [PIN]
    1 quest  |  +0.2 levels + kill xp
 
-ABANDON  frees quest log space (24 of 20 used)
-   Consider abandoning:  your log is nearly full, so these help too
-   [20] Consumed by Hatred  - long grind: 0/60 Bristleback Quilboar Tusk (it's on your route: drop it only if you need the room) [CLICK]
-   Click a quest to open it in your quest log, where you can abandon it.
-
-GEAR
-   1 empty  |  2 white/gray
-   Empty: Head
-   White/gray: Shoulder (Canvas Shoulderpads), Hands (Frayed Gloves)
-
 
 --- compact ---
 Now: Rilli Greasygob  (on the way) [PIN]

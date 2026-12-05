@@ -1,5 +1,4 @@
   High priority
   Equip from your bags: Belt  (+10% for your waist, by GearScout)
   In your bags: Wood Chopper  (+27% for your main hand, needs Two-Handed Axes: train it at a weapon master)
-line shown: true
-/gs got: ui
+line shown: false
