@@ -852,7 +852,10 @@ function QR.PlanZoneOptions(result)
     -- worth listing: quests at your level, a real share of your log, or it's your zone now (a stray
     -- turn-in somewhere doesn't make it a place to level)
     local worth = e.current or e.best or e.worth >= 1 or e.log >= QR.planRules.minQuests
-    if named and worth then out[#out + 1] = e end
+    -- a zone you're past the top of isn't a place to level (Sam, 5 Dec: Durotar 1-10 at 18); your
+    -- quests there are still counted under What else
+    local outgrown = e.max and L > e.max and not e.current
+    if named and worth and not outgrown then out[#out + 1] = e end
   end
   -- When even the best is thin, say what to do: finish here, move on, or a dungeon.
   local advice, dungeon
