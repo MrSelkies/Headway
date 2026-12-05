@@ -98,3 +98,21 @@ print(rt.eval("""function()
   for i, s in ipairs(proxies) do m2[i] = (rawget(s, 'travel') and s.travel.mode or '-') .. ':' .. math.floor(s.travel and s.travel.time or 0) end
   return 'now: ' .. table.concat(modes, ' ') .. ' (' .. math.floor(t1.routeTime) .. 's) | inn after 1: ' .. table.concat(m2, ' ') .. ' (' .. math.floor(t2.routeTime) .. 's) | hearth have/ready/rem ' .. tostring(hs.have) .. '/' .. tostring(hs.ready) .. '/' .. tostring(hs.remaining) .. ' speed ' .. QR.TravelSpeed(st.level)
 end""")())
+# Same zone, far away (Sam, 5 Dec: hearth at Valley of Trials while questing from Razor Hill, both
+# in Durotar): a hearth across the zone from your quests gets the suggestion; one near them doesn't.
+print(rt.eval("""function()
+  local QR = QuestRouteCore
+  local st = QR.Gather()
+  local function S(map, x, y) local c, wx, wy = QR.ToWorld(map, x / 100, y / 100)
+    return { cont = c, x = wx, y = wy, uiMap = map, zx = x, zy = y, items = { { q = { title = 't', bucket = 'turnin' }, value = 1 } }, value = 1 } end
+  local r = { stops = { S(1413, 62, 40), S(1413, 60, 44), S(1413, 64, 45), S(1413, 61, 36) } }
+  local out = {}
+  for _, at in ipairs({ { 48, 6, 'far north of the Barrens' }, { 60, 42, 'by the quests' } }) do
+    local h = S(1413, at[1], at[2])
+    QuestRouteCharDB.hearth = { name = GetBindLocation(), cont = h.cont, x = h.x, y = h.y, uiMap = 1413, zx = at[1], zy = at[2], exact = true }
+    local tinfo = QR.AdviseLegs(r.stops, st)
+    QR.HearthTip(r, st, tinfo)
+    out[#out + 1] = 'hearth ' .. at[3] .. ': ' .. (r.hearthTip and ('suggest ' .. r.hearthTip.inn.name .. (r.hearthTip.stop and (' at stop ' .. r.hearthTip.stop) or '')) or 'no suggestion')
+  end
+  return table.concat(out, ' | ')
+end""")())
