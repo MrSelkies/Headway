@@ -249,11 +249,9 @@ function QR.CheckInLines(result)
   local lines = {}
 
   -- 1. Something to fix first: gear that's holding you back, an upgrade in your bags
-  local v = result.verdict
   local fix
   local bag = (QR.GSBagUpgrades and QR.GSBagUpgrades() or {})[1]
-  if bag then fix = "Equip " .. bag.name .. " from your bags"
-  elseif v and v.level == "high" then fix = v.advice or "Upgrade your gear" end
+  if bag then fix = "Equip " .. bag.name .. " from your bags" end
   if fix then lines[#lines + 1] = "|cffff9b30First|r  " .. fix end
 
   -- 2. The route: where, how long, how much

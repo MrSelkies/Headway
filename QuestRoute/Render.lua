@@ -523,13 +523,9 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   end
   verdict.bagUpgrades = bagUps
   verdict.bagLater = bagLater
-  if verdict.level == "high" or #bagUps > 0 then
-    local n = (verdict.level == "high" and 1 or 0) + #bagUps
+  if #bagUps > 0 then
+    local n = #bagUps
     CardOpen(rows, "priority", "High priority", C(ORANGE, "HIGH PRIORITY"), n .. (n == 1 and " thing" or " things") .. " to act on", "warn")
-    if verdict.level == "high" then
-      rows[#rows + 1] = { text = "   " .. C(GOLD, "Gear: ") .. (verdict.advice or "") .. C(GREY, "  (details in GEAR below)"),
-        kind = "item", icon = "gear" }
-    end
     for _, b in ipairs(bagUps) do
       local how = QR.GSDescribe(b.pct, b.slot)
       rows[#rows + 1] = { text = "   " .. C(GOLD, "Equip from your bags: ") .. b.name .. C(GREY, "  (" .. how .. ", by GearScout)"),
@@ -635,9 +631,6 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     rows[#rows + 1] = { kind = "meta", warn = true, text = C(ORANGE, "Questie's database isn't loaded, so locations are unknown. Quests are grouped but not routed.") }
   elseif st.player and not st.player.x then
     rows[#rows + 1] = { kind = "meta", warn = true, text = C(ORANGE, "Can't read your position here (instances hide it), so the order ignores distance.") }
-  end
-  if verdict.level == "high" then
-    rows[#rows + 1] = { kind = "meta", warn = true, text = C(ORANGE, "Gear is holding you back: see GEAR at the bottom.") }
   end
   if r.budget then
     local b = r.budget
@@ -1001,21 +994,33 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   QR.RenderAbandon(rows, abandon)
   if QR.RenderSession then QR.RenderSession(rows) end
 
-  -- Gear
+  -- Gear: facts as tags, then the slots behind them (Sam, 5 Dec: facts, not a priority).
   local g = st.gear
-  local word = verdict.level == "high" and C(ORANGE, "HIGH") or verdict.level == "medium" and C(MID, "MEDIUM") or C(GREEN, "LOW")
-  local weakN = #g.empty + #g.poor + #g.outdated
-  CardOpen(rows, "gear", "Gear", C(GOLD, "GEAR") .. "  priority: " .. word,
-    (verdict.level == "high" and "high" or verdict.level == "medium" and "medium" or "low") .. " priority" ..
-    (weakN > 0 and (" - " .. weakN .. " weak slot" .. (weakN == 1 and "" or "s")) or ""),
-    verdict.level == "high" and "warn" or nil)
-  add("   " .. verdict.advice)
-  for _, reason in ipairs(verdict.reasons) do add("   - " .. reason) end
+  local rewardUps = 0
+  for _, s in ipairs(r.stops or {}) do
+    for _, it in ipairs(s.items or {}) do if it.q and it.q.reward then rewardUps = rewardUps + 1 end end
+  end
+  local gtags = {}
+  if #g.empty > 0 then gtags[#gtags + 1] = { icon = "helmet", text = #g.empty .. " empty" } end
+  if #g.poor > 0 then gtags[#gtags + 1] = { icon = "helmet", text = #g.poor .. " white/gray" } end
+  if #g.outdated > 0 then gtags[#gtags + 1] = { icon = "helmet", text = #g.outdated .. " outdated" } end
+  local bagN = #(verdict.bagUpgrades or {}) + #(verdict.bagLater or {})
+  if bagN > 0 then gtags[#gtags + 1] = { icon = "star", text = bagN .. " in your bags" } end
+  if rewardUps > 0 then gtags[#gtags + 1] = { icon = "star", text = rewardUps .. " quest reward" .. (rewardUps == 1 and "" or "s") } end
+  local gtext = {}
+  for _, t in ipairs(gtags) do gtext[#gtext + 1] = t.text end
+  CardOpen(rows, "gear", "Gear", C(GOLD, "GEAR"), #gtext > 0 and table.concat(gtext, ", ") or "nothing to note")
+  if #gtags > 0 then
+    rows[#rows + 1] = { kind = "tags", tags = gtags, text = "   " .. C(GREY, table.concat(gtext, "  |  ")) }
+  end
+  for _, s in ipairs(g.slots or {}) do
+    if s.slot == 16 and s.state == "empty" then add("   Weapon: none equipped") end
+  end
   if #g.empty > 0 then add("   Empty: " .. table.concat(g.empty, ", ")) end
   if #g.poor > 0 then add("   White/gray: " .. table.concat(g.poor, ", ")) end
   if #g.outdated > 0 then add("   Outdated: " .. table.concat(g.outdated, ", ")) end
-  if verdict.level ~= "low" then
-    add("   " .. C(GREY, "Gold on hand: " .. QR.FormatMoney(st.money) .. ". Cheap greens are enough; the weapon matters most."))
+  if rewardUps > 0 then
+    add("   " .. C(GREY, "Quest rewards on the route that are upgrades: " .. rewardUps .. " (marked on their quests)"))
   end
   if QR.GS and QR.GS() then
     local okR, role = pcall(QR.GS().GetRole)
@@ -1216,9 +1221,6 @@ function QR.RenderCompact(st, r, tinfo, verdict, dungeons)
     rows[#rows + 1] = { kind = "note", icon = "next", text = C(GREY, "Then: ") .. Where(QR.MapName(s2.uiMap), s2.zx, s2.zy) .. how }
   end
   if #r.stops == 0 then rows[#rows + 1] = { text = "Nothing routable right now." } end
-  if verdict.level ~= "low" then
-    rows[#rows + 1] = { kind = "note", icon = "gear", text = C(GOLD, "Gear: ") .. (verdict.level == "high" and C(ORANGE, "HIGH") or C(MID, "MEDIUM")) }
-  end
   local top = dungeons and dungeons[1]
   if top and top.level == "high" and not r.dungeonRun then
     rows[#rows + 1] = { kind = "note", icon = "dungeon", text = C(GREY, "Option: ") .. top.name .. C(GREY, " with a group"), pin = top.entrance }
@@ -1310,13 +1312,6 @@ function QR.Compute()
     inRun = ok and applied or false
   end
   if not inRun and QR.ApplyExploreOnTheWay then QR.YPcall(QR.ApplyExploreOnTheWay, r, st) end
-  if not inRun and verdict.ah and verdict.ah.x and not (QR.IsSkippedKind and QR.IsSkippedKind("ah")) then
-    local ah = verdict.ah
-    table.insert(r.stops, 1, {
-      kind = "ah", cont = ah.cont, x = ah.x, y = ah.y, uiMap = ah.uiMap, zx = ah.zx, zy = ah.zy,
-      label = ah.label, items = {}, value = 0,
-    })
-  end
   local tinfo = QR.AdviseLegs(r.stops, st)
   QR.MaybeYield()
   if QR.FoldHearthStops then

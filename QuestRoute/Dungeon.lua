@@ -652,9 +652,6 @@ function QR.DungeonAnalysis(st, gearVerdict)
           local list = table.concat(shown, ", ") .. (#guildNames > 4 and (" +" .. (#guildNames - 4) .. " more") or "")
           r.reasons[#r.reasons + 1] = guildies .. " guild member" .. (guildies == 1 and "" or "s") .. " online near its level: " .. list
         end
-        if gearVerdict and gearVerdict.level == "high" and r.level ~= "wait" and r.level ~= "outgrown" then
-          r.reasons[#r.reasons + 1] = "your gear needs work, and dungeon drops would help"
-        end
 
         if info.entrance then
           local ui = QR.UiMapForArea and QR.UiMapForArea(info.entrance.area)

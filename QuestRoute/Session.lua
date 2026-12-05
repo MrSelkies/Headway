@@ -279,8 +279,6 @@ function QR.ShowSessionPicker(result)
     if s.ding then bits[#bits + 1] = "level " .. s.ding .. " in ~" .. QR.FormatTime(s.eta or 0) break end
   end
   local status = GREYC .. table.concat(bits, "  -  ") .. "|r"
-  local v = result.verdict
-  if v and v.level == "high" then status = status .. "\n" .. ORANGEC .. "Priority|r  Gear: " .. (v.advice or "") end
   for _, b in ipairs(QR.GSBagUpgrades and QR.GSBagUpgrades() or {}) do
     status = status .. "\n" .. ORANGEC .. "Priority|r  Equip " .. b.name .. " from your bags"
   end

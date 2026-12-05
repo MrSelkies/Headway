@@ -68,11 +68,8 @@ ABANDON  frees quest log space (24 of 20 used)
    [20] Consumed by Hatred  - long grind: 0/60 Bristleback Quilboar Tusk (it's on your route: drop it only if you need the room)
    Click a quest to open it in your quest log, where you can abandon it.
 
-GEAR  priority: MEDIUM
-   You're at an auction house now, so upgrading costs no travel. Worth doing before you leave.
-   - 3 weak slots (weighted score 3.0; 5.0+ means gear first)
-   - 1 hard (orange) quest on the route
+GEAR
+   1 empty  |  2 white/gray
    Empty: Head
    White/gray: Shoulder (Canvas Shoulderpads), Hands (Frayed Gloves)
-   Gold on hand: 12g 34s. Cheap greens are enough; the weapon matters most.
 
