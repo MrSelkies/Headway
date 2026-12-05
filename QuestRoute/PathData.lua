@@ -32,11 +32,11 @@ QR.pathData = {
     zephras    = { zone = "Zephras Isle", min = 1, max = 12, start = { Skyborne = true } },
 
     -- the Horde road
-    barrensN   = { zone = "The Barrens", min = 10, max = 18, hubs = "Crossroads, Ratchet", faction = "H" },
+    barrensN   = { zone = "The Barrens", label = "Northern Barrens", min = 10, max = 18, hubs = "Crossroads, Ratchet", faction = "H" },
     silverpine = { zone = "Silverpine Forest", min = 10, max = 20, hubs = "The Sepulcher", faction = "H" },
     stonetalon = { zone = "Stonetalon Mountains", min = 18, max = 22, hubs = { H = "Malaka'jin, Sun Rock Retreat", A = "Stonetalon Peak" } },
     ashenvale  = { zone = "Ashenvale", min = 22, max = 25, hubs = "Splintertree Post", faction = "H" },
-    barrensS   = { zone = "The Barrens", min = 25, max = 30, hubs = "Camp Taurajo", faction = "H" },
+    barrensS   = { zone = "The Barrens", label = "Southern Barrens", min = 25, max = 30, hubs = "Camp Taurajo", faction = "H" },
 
     -- the Alliance road
     westfall   = { zone = "Westfall", min = 10, max = 18, hubs = "Sentinel Hill", faction = "A" },
@@ -291,12 +291,19 @@ function QR.PathAround(cur, nxt, level, race, faction)
   local out = {}
   local function add(id, role)
     local s = d.stations[id]
-    out[#out + 1] = { zone = s.zone, min = s.min, max = s.max, role = role }
+    -- (label: a zone the path visits twice, at different levels, says which part)
+    out[#out + 1] = { zone = s.label or s.zone, min = s.min, max = s.max, role = role }
   end
   if here then
+    -- before: a zone you'd finish before this one starts (Ashenvale 22-25 before Thousand Needles
+    -- 25-35, not the Southern Barrens 25-30 beside it; Sam, 5 Dec), the latest of them
     local prev
+    local hs = d.stations[here]
     for _, p in ipairs(from[here] or {}) do
-      if not prev or d.stations[p].max > d.stations[prev].max then prev = p end
+      local ps = d.stations[p]
+      local fits = ps.max <= hs.min
+      local pf = prev and d.stations[prev].max <= hs.min
+      if not prev or (fits and not pf) or (fits == pf and ps.max > d.stations[prev].max) then prev = p end
     end
     if prev then add(prev, "before") end
     add(here, "now")
