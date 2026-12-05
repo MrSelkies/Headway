@@ -10,7 +10,7 @@ Headway is read-only and suggestion-only: it never moves, clicks, accepts, turns
 
 <p align="center">
   <img src="docs/screenshots/main-window.png" width="400" alt="The Headway window">
-  <img src="docs/screenshots/session-picker.png" width="420" alt="The session picker at login">
+  <img src="docs/screenshots/where-to-level.png" width="420" alt="Where to level: every zone ranked for you">
 </p>
 
 ## Install
@@ -31,16 +31,15 @@ Even better with [GearScout](https://github.com/Sixyn/GearScout) (gear scored fo
 
 - Orders your quests by distance and value, and plans each quest's **turn-in** after its objectives, so times and XP cover the full trip.
 - Tells you how to travel each leg (**walk, fly or hearth**), with your hearth planned across the route and advice on where to set it.
-- Walks you through real passes, lifts and bridges between zones, and learns city gates and zone crossings as you play.
 - Adds nearby quests to pick up, trainer, repair and vendor stops, and new flight paths you're passing.
 - **Route styles:** Standard (recommended), Chill (no long grinds or hard quests), Group (elites go on the route) or Dungeon Run (pick a dungeon from a short list, best first with why; the route leads you there: its quests to pick up, then the entrance; your usual style comes back once you've been in and out). Start a run from the style menu, the session picker, or any dungeon in the Dungeons card. **Time budget:** 30–120 minutes, keeping the stops worth the most XP per minute.
 - Quest chains, zone advice ("this zone is running dry"), the level where you'll ding, and when you'll be due new spells.
 
-### 🧭 Leads the way
+### 🧭 One thing at a time
 
-<img src="docs/screenshots/arrow.png" alt="The compass arrow"> <img src="docs/screenshots/minimap-tooltip.png" width="300" alt="Minimap button tooltip">
+<img src="docs/screenshots/now-step.png" width="400" alt="Now and Then in Brill">
 
-- A **compass arrow** at the top of the screen, which points to the flight master first when the plan flies.
+- The top of your route is **Now**: one person to talk to or one objective, pinned on the game's own map. **Then** says who's next; open "The rest of ..." to pick any step yourself. Do things in any order: Now follows you.
 - Your **route drawn on the world map** (works with OpenMap) and a dotted **trail on the minimap**.
 - **"You're here"** checklist when you reach a stop, ticked off as you go.
 - Notes on **NPC tooltips** ("turn in 2 here, +3,150 xp") and a bar under the **quest log** saying what the route plans for each quest.
@@ -57,7 +56,7 @@ Even better with [GearScout](https://github.com/Sixyn/GearScout) (gear scored fo
 
 ### ⚔️ Gear and dungeons
 
-<img src="docs/screenshots/dungeon-run.png" width="460" alt="Choosing a dungeon for a Dungeon Run"> <img src="docs/screenshots/cards.png" width="360" alt="Abandon, session and gear cards">
+<img src="docs/screenshots/dungeons.png" width="420" alt="Dungeon Run: pick a dungeon"> <img src="docs/screenshots/dungeon-run.png" width="400" alt="A Dungeon Run to Wailing Caverns">
 
 - Rates each dungeon as an option if you can get a group: your quests, level, gear, and which guildmates are online.
 - Flags weak gear and quest rewards that are real upgrades. With **GearScout**, upgrades are scored for your spec, dungeons list the bosses that drop them, and upgrades sitting in your bags are pointed out.
@@ -89,7 +88,6 @@ Even better with [GearScout](https://github.com/Sixyn/GearScout) (gear scored fo
 | `/hw help` · `/hw tour` | The guide, and the first-run tour again |
 | `/hw options` | Settings (also in Esc → Options → AddOns) |
 | `/hw lines` | Map lines on or off (or middle-click the minimap button) |
-| `/hw arrow` | Quest arrow on or off (or Alt-click the minimap button) |
 | `/hw mark` | Save a spot for the quest selected in your quest log |
 | `/hw copy` · `/hw alts` · `/hw errors` | Copy for Claude, your characters, problems this session |
 
