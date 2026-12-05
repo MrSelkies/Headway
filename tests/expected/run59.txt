@@ -4,6 +4,7 @@ spelunker: Deadmines -> Novice Spelunker, Wailing Caverns -> nil, Ragefire -> ni
 class point at 25: Novice Warlock, at 20: nil
 standard in Durotar: 12 stops: Stolen Booty > The Guns of Northwatch > Consumed by Hatred > The Angry Scytheclaws > Miner's Fortune > Hezrul Bloodmark ...
    card route: Quest route | 12 stops
+   row:    1 subzone left [click]
    card legacy: Legacy | Explorer 1/43 zones
    row:    Explorer: 1 of 43 zones explored  (Eastern Kingdoms 0/23, Kalimdor 1/20)
    row:      Durotar: 1 subzone left (Drygulch Ravine)  - click to explore [click]
@@ -44,6 +45,7 @@ standard in the Barrens, explore on the way: 18 stops: Miner's Fortune > Stolen 
    row:    EXPLORE  > Camp Taurajo  - walk in to reveal it (on the way: Legacy Explorer)
    row:    EXPLORE  > The Mor'shan Rampart  - walk in to reveal it (on the way: Legacy Explorer)
    row:    EXPLORE  > Dreadmist Peak  - walk in to reveal it (on the way: Legacy Explorer)
+   row:    13 subzones left [click]
    card legacy: Legacy | Explorer 2/43 zones
    row:    Explorer: 2 of 43 zones explored  (Eastern Kingdoms 0/23, Kalimdor 2/20)
    row:      The Barrens: 13 subzones left (Bael Modan, Field of Giants, Dreadmist Peak, ...)  - click to explore [click]
@@ -52,6 +54,7 @@ standard in the Barrens, explore on the way: 18 stops: Miner's Fortune > Stolen 
    row:    Novice Warlock: reach level 25  (7 to go)
 standard in the Barrens, off: 13 stops: Miner's Fortune > Stolen Booty > The Guns of Northwatch > Consumed by Hatred > The Angry Scytheclaws > Stolen Booty ...
    card route: Quest route | 13 stops
+   row:    13 subzones left [click]
    card legacy: Legacy | Explorer 2/43 zones
    row:    Explorer: 2 of 43 zones explored  (Eastern Kingdoms 0/23, Kalimdor 2/20)
    row:      The Barrens: 13 subzones left (Bael Modan, Field of Giants, Dreadmist Peak, ...)  - click to explore [click]
@@ -74,9 +77,7 @@ LEGACY leveling in the Barrens: 21 stops: Miner's Fortune > Stolen Booty > The G
    row:    TURN IN  [19] Report to Kadrak  +900 xp  Legacy: reveals The Mor'shan Rampart  > Kadrak
    row:    EXPLORE  > The Mor'shan Rampart  - walk in to reveal it (on the way: Legacy Explorer)
    row:    EXPLORE  > Dreadmist Peak  - walk in to reveal it (on the way: Legacy Explorer)
-   row:    TURN IN  [21] Ziz Fizziks  Legacy: reveals Webwinder Path  > Turn in to Ziz Fizziks  [Stonetalon Mountains]
-   row:    TURN IN  [17] The Spirits of Stonetalon  Legacy: reveals Sun Rock Retreat  > Turn in to Tsunaman  [Stonetalon Mountains]
-   row:    [20] Deepmoss Spider Eggs  Legacy: reveals Sishir Canyon  > 0/15 Deepmoss Egg  [Stonetalon Mountains]
+   row:    13 subzones left [click]
    card legacy: Legacy | Explorer 2/43 zones
    row:    Explorer: 2 of 43 zones explored  (Eastern Kingdoms 0/23, Kalimdor 2/20)
    row:      The Barrens: 13 subzones left (Bael Modan, Field of Giants, Dreadmist Peak, ...)  - click to explore [click]

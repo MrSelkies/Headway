@@ -14,7 +14,7 @@ QR.helpText = {
     "The top of your route is Now: the one person to talk to or objective to finish, pinned on the map. Then says who's next.",
     "Do things in any order: Now is always the best next move from where you are. Steps with no known spot say so.",
     "Further stops are numbered in order; click one to open its details.",
-    "\"Questing in ...\" is the zone you chose: your route stays there, and quests elsewhere wait under Other quests. Click it to see where to level, ranked for you.",
+    "\"Questing in ...\" is the zone you chose: your route stays there, and quests elsewhere are under What else. Click it to see where to level, ranked for you.",
     "When another zone becomes a better pick, a line on your route says so. Click it to switch, right-click to stay.",
     "Cards (Route, Dungeons, Gear...) fold open and shut with a click on their header.",
   } },
@@ -205,7 +205,7 @@ QR.whatsNew = {
   version = 7,
   title = "What's new in Headway 4.0: Take the Helm",
   lines = {
-    { "Your zone, your route", "Pick where you level and the route stays there. Quests elsewhere wait under Other quests; turn-ins you pass still come along." },
+    { "Your zone, your route", "Pick where you level and the route stays there. Quests elsewhere are under What else; turn-ins you pass still come along." },
     { "Where to level", "Click \"Questing in ...\" for zones ranked for you: Best pick, Good pick, Fair, Not now. It follows your leveling path, checked against current guides, for every race." },
     { "One thing at a time", "The top of your route is Now: who to talk to or what to do next, pinned on the spot. Do things in any order; it keeps up." },
     { "Your route, your way", "Right-click a quest to skip it or hide it. The bar at the bottom shows your changes, with undo." },
