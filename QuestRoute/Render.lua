@@ -1061,7 +1061,7 @@ function QR.RenderWhatElse(rows, st, r, dungeons)
   -- A quest's planned turn-in isn't counted: the quest is counted where its work is.
   local planZone = Zone(st.plan and st.plan.uiMap)
   local byZone, zones, more = {}, {}, {}
-  local function Ready(q) return q.complete and q.objectives and #q.objectives > 0 end
+  local function Ready(q) return q.complete and QR.QuestHasWork and QR.QuestHasWork(q.id) end
   local function addStop(s)
     local z, name = Zone(s.uiMap)
     if not z then return end

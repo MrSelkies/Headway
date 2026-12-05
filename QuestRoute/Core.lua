@@ -879,6 +879,17 @@ local function ObjectiveSources(qid)
   return srcs
 end
 
+-- Does the quest have work out in the world (kill, collect, use, explore)? Questie lists it; a
+-- quest that only sends you to talk to someone has none, though the game shows it with one
+-- objective, already done (Sam, 5 Dec: Letter to Jin'Zil counted as "ready to turn in").
+function QR.QuestHasWork(qid)
+  if not qid then return false end
+  if #ObjectiveSources(qid) > 0 then return true end
+  local obj = dbGet("Quest", qid, "objectives")
+  if type(obj) == "table" and (type(obj[4]) == "table" or type(obj[6]) == "table") then return true end
+  return false
+end
+
 local function SourcePoints(src, list, ctx)
   local cap = QR.config.maxDropSources
   if src.kind == "Npc" then
