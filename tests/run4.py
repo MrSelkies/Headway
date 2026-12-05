@@ -37,8 +37,9 @@ G = None
 rt = setup(True); G = rt.globals(); QR = G.QuestRouteCore
 print("LibDBIcon path: registered =", G.DBI_REG, "| own button created =", G.QuestRouteMinimapButton is not None)
 obj = G.LDB_OBJ
-obj.OnClick(None, "LeftButton"); print("left-click opens full window:", rt.eval("QuestRouteFrame and QuestRouteFrame:IsShown()"))
-obj.OnClick(None, "RightButton"); print("right-click opens compact:", rt.eval("QuestRouteCompact and QuestRouteCompact:IsShown()"))
+print("tracker shown at login:", rt.eval("QuestRouteCompact ~= nil and QuestRouteCompact:IsShown()"))
+obj.OnClick(None, "LeftButton"); print("left-click hides the tracker:", rt.eval("not QuestRouteCompact:IsShown()"))
+obj.OnClick(None, "RightButton"); print("right-click opens the full window:", rt.eval("QuestRouteFrame ~= nil and QuestRouteFrame:IsShown()"))
 obj.OnClick(None, "MiddleButton")
 print("middle-click opens options:", rt.eval("QuestRouteOptions and QuestRouteOptions:IsShown()"), "| copy window:", rt.eval("QuestRouteCopy and QuestRouteCopy:IsShown()"))
 lines = []
@@ -53,6 +54,6 @@ print("\nOwn-button path: created =", b is not None)
 rt.execute("local b = QuestRouteMinimapButton; b.scripts.OnDragStart(b); b.scripts.OnUpdate(b); b.scripts.OnDragStop(b)")
 print("dragged to angle:", G.QuestRouteDB.minimap.minimapPos)
 rt.execute("QuestRouteMinimapButton.scripts.OnClick(QuestRouteMinimapButton, 'LeftButton')")
-print("click opens full window:", rt.eval("QuestRouteFrame:IsShown()"))
+print("click hides the tracker:", rt.eval("not QuestRouteCompact:IsShown()"))
 rt.execute("QuestRouteMinimapButton.scripts.OnClick(QuestRouteMinimapButton, 'LeftButton')")
-print("click again closes it:", not rt.eval("QuestRouteFrame:IsShown()"))
+print("click again shows it:", rt.eval("QuestRouteCompact:IsShown()"))

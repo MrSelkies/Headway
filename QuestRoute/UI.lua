@@ -1106,7 +1106,7 @@ local function BuildCompact()
   logo:SetTexture("Interface\\AddOns\\QuestRoute\\Media\\logo")
   local title = compact:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   title:SetPoint("LEFT", logo, "RIGHT", 5, 0)
-  title:SetText("Next stop")
+  title:SetText("Headway")
   local prev = compact.closeBtn
   local function add(icon, tip, fn)
     local b = QR.IconButton(compact, icon, tip, fn, 15)
@@ -1275,7 +1275,7 @@ local function HideAll()
   if main then main:Hide() end
   if compact then compact:Hide() end
   QuestRouteDB = QuestRouteDB or {}
-  QuestRouteDB.mode = nil
+  QuestRouteDB.mode = "none"
 end
 
 ------------------------------------------------------------------------------------------
@@ -1463,7 +1463,7 @@ SlashCmdList.QUESTROUTE = function(msg)
   elseif msg == "help" then
     Say("/hw (toggle)  /hw compact  /hw full  /hw copy  /hw alts  /hw options  /hw budget 45  /hw killxp  /hw mark  /hw session  /hw checkin  /hw talents  /hw tour  /hw help  /hw errors  /hw lines  /hw maproute  /hw trail  /hw minimap  /hw refresh  /hw reset")
   else
-    if AnyShown() then HideAll() else QR.ShowMain() end
+    if AnyShown() then HideAll() else QR.ShowCompact() end
   end
 end
 
@@ -1564,8 +1564,9 @@ events:SetScript("OnEvent", function(_, event, ...)
     pcall(QR.SetupRouteDrawing)
     UpdateTicker()
     C_Timer.After(2, Refresh)
-    if QuestRouteDB.mode == "compact" then QR.ShowCompact()
-    elseif QuestRouteDB.mode == "full" then QR.ShowMain() end
+    -- The tracker is Headway's main view (Sam, 5 Dec): it opens unless you closed Headway with /hw.
+    if QuestRouteDB.mode == "full" then QR.ShowMain()
+    elseif QuestRouteDB.mode ~= "none" then QR.ShowCompact() end
     return
   elseif event == "TAXIMAP_OPENED" then
     pcall(QR.LearnTaxiMap)

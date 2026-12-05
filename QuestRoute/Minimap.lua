@@ -18,9 +18,9 @@ local function OnClick(button)
   if button == "MiddleButton" then
     QR.ShowOptions()
   elseif button == "RightButton" then
-    QR.ToggleCompact()
-  else
     QR.ToggleMain()
+  else
+    QR.ToggleCompact() -- (the tracker is Headway's main view; the full window is a right-click away)
   end
 end
 
@@ -141,8 +141,8 @@ local function FillTooltip(tooltip)
   -- what the clicks do
   tt:AddLine(" ")
   local keys = {
-    { "Left-click", "Open Headway" },
-    { "Right-click", "Compact tracker" },
+    { "Left-click", "Show or hide the tracker" },
+    { "Right-click", "Full window" },
     { "Middle-click", "Options" },
     { "Drag", "Move this button" },
   }

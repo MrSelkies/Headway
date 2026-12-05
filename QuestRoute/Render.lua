@@ -1317,9 +1317,14 @@ function QR.RenderAbandon(rows, ab)
 end
 
 -- The compact tracker: the next two stops and the gear priority if it matters.
+-- The compact tracker, Headway's main view (Sam, 5 Dec): what to do now, the stop after, the
+-- things not to miss while you're here, and the next level-up. No cards, no settings.
+QR.trackerRules = { near = 200, dontMiss = 3, quests = 3 }
+
 function QR.RenderCompact(st, r, tinfo, verdict, dungeons)
   UsePalette()
   local rows = {}
+  local rules = QR.trackerRules
   local pausedIn = QR.InstancePaused and QR.InstancePaused()
   if pausedIn then
     rows[#rows + 1] = { kind = "note", icon = "clock", text = C(GOLD, "Route paused") .. C(GREY, " - " .. pausedIn) }
@@ -1327,11 +1332,44 @@ function QR.RenderCompact(st, r, tinfo, verdict, dungeons)
     if s1 then rows[#rows + 1] = { kind = "note", icon = "next", text = C(GREY, "Afterwards: ") .. Where(QR.MapName(s1.uiMap), s1.zx, s1.zy) } end
     return rows
   end
+  local p = st.player
+  local function Near(x)
+    if not (p and p.x and x and x.x and x.cont == p.cont) then return nil end
+    local d = QR.Dist(p, x)
+    return d and d <= rules.near and d or nil
+  end
+
+  -- 1. Now: the stop, then what you do there (each quest and its progress)
   local here = QR.ArrivalChecklist and QR.ArrivalChecklist()
-  if r.now and r.stops[1] then NowRows(rows, r.stops[1], r, st, verdict, st.bind, true)
-  elseif here then
-    HereRows(rows, here, r.stops[1])
-  elseif r.stops[1] then StopRows(rows, r.stops[1], "1. ", true, verdict, st.bind) end
+  local s1 = r.stops[1]
+  if r.now and s1 then NowRows(rows, s1, r, st, verdict, st.bind, true)
+  elseif here then HereRows(rows, here, s1)
+  elseif s1 then StopRows(rows, s1, "1. ", true, verdict, st.bind) end
+  -- (the step you're on is already said above: the rest of this stop's quests, with their progress)
+  if s1 and r.now and not here and not s1.kind then
+    local inStep = {}
+    for _, it in ipairs(r.now.items or {}) do inStep[it.q or it] = true end
+    local items = {}
+    for _, it in ipairs(s1.items or {}) do if it.q and not inStep[it.q] then items[#items + 1] = it end end
+    for i, it in ipairs(items) do
+      if i > rules.quests then
+        rows[#rows + 1] = { kind = "note", text = "      " .. C(GREY, "+" .. (#items - rules.quests) .. " more here") }
+        break
+      end
+      local q = it.q
+      local what
+      if q.bucket == "turnin" then what = C(GREEN, "turn in")
+      elseif q.bucket == "pickup" then what = C(GOLD, "pick up")
+      else
+        local rem = Remaining(q)
+        what = rem ~= "" and C(GREY, rem) or nil
+      end
+      rows[#rows + 1] = { kind = "note", icon = q.bucket == "turnin" and "turnin" or q.bucket == "pickup" and "pickup" or "objective",
+        quest = { id = q.id, title = q.title }, text = "   " .. (q.title or "?") .. (what and ("  " .. what) or "") }
+    end
+  end
+
+  -- 2. Then: the stop after
   local s2 = r.stops[2]
   if s2 and not rows.nowThen then
     local mode = s2.travel and s2.travel.mode or "walk"
@@ -1339,9 +1377,49 @@ function QR.RenderCompact(st, r, tinfo, verdict, dungeons)
     rows[#rows + 1] = { kind = "note", icon = "next", text = C(GREY, "Then: ") .. Where(QR.MapName(s2.uiMap), s2.zx, s2.zy) .. how }
   end
   if #r.stops == 0 then rows[#rows + 1] = { text = "Nothing routable right now." } end
-  local top = dungeons and dungeons[1]
-  if top and top.level == "high" and not r.dungeonRun then
-    rows[#rows + 1] = { kind = "note", icon = "dungeon", text = C(GREY, "Option: ") .. top.name .. C(GREY, " with a group"), pin = top.entrance }
+
+  -- 3. Don't miss: only what you can act on here and now
+  local miss = {}
+  local function Miss(icon, text, pin, onClick) if #miss < rules.dontMiss then miss[#miss + 1] = { icon = icon, text = text, pin = pin, onClick = onClick } end end
+  local bag = (QR.GSBagUpgrades and QR.GSBagUpgrades() or {})[1]
+  if bag then Miss("gear", "Equip " .. bag.name .. C(GREY, " from your bags")) end
+  -- quests to pick up nearby that come later on the route
+  local more = 0
+  for k = 2, #r.stops do
+    local s = r.stops[k]
+    if Near(s) then for _, it in ipairs(s.items or {}) do if it.q and it.q.bucket == "pickup" then more = more + 1 end end end
+  end
+  if more > 0 then Miss("pickup", more .. " more quest" .. (more == 1 and "" or "s") .. " to pick up nearby") end
+  for _, s in ipairs(r.stops) do
+    local f = s.fpTip
+    local d = f and f.fm and Near(f.fm)
+    if d then Miss("fly", "New flight path: " .. (f.name or "flight master") .. C(GREY, ", " .. Yards(d))); break end
+  end
+  local h = r.hearthTip
+  local hd = h and h.inn and Near(h.inn)
+  if hd then Miss("hearth", "Suggestion: set your hearth here" .. C(GREY, ", " .. (h.inn.name or "innkeeper") .. " " .. Yards(hd))) end
+  if IsResting and IsResting() then
+    local tn = QR.TrainingNotice and select(2, pcall(QR.TrainingNotice, st.level)) or nil
+    if type(tn) == "table" then Miss("star", tn.text, nil, function() QR.ToggleTrainerStop() end) end
+  end
+  if QR.BagSlots then
+    local used, total, free = QR.BagSlots()
+    if used and free <= (QR.serviceRules.bagsWarnAt or 5) then
+      local v = QR.NearestVendor and QR.NearestVendor(st)
+      local pin = v and v.uiMap and { uiMap = v.uiMap, zx = v.zx, zy = v.zy, label = (v.name or "Vendor") .. " (sell junk)" } or nil
+      Miss("bags", "Bags nearly full" .. C(GREY, " (" .. free .. " free)" .. (v and v.distance and (": vendor " .. Yards(v.distance)) or "")), pin)
+    end
+  end
+  for _, m in ipairs(miss) do
+    rows[#rows + 1] = { kind = "note", icon = m.icon, text = m.text, pin = m.pin, onClick = m.onClick }
+  end
+
+  -- 4. The next level-up
+  for k, s in ipairs(r.stops) do
+    if s.ding then
+      rows[#rows + 1] = { kind = "note", icon = "trend", text = C(GREEN, "Level " .. s.ding) .. C(GREY, k == 1 and " at this stop" or (" around stop " .. k)) }
+      break
+    end
   end
   return rows
 end

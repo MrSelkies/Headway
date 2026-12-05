@@ -38,7 +38,7 @@ QR.helpText = {
     "Class quests that matter (forms, pets, stances, totems, poisons) move up the route; optional ones wait in the Class quests card.",
   } },
   { "Commands", {
-    "/hw  open or close   -   /hw compact  small tracker   -   /hw session  choose today's session   -   /hw checkin  today's summary",
+    "/hw  show or hide the tracker   -   /hw full  the full window   -   /hw session  choose today's session   -   /hw checkin  today's summary",
     "/hw changes  your skips and hides   -   /hw plan reset  let Headway pick your zone again   -   /hw talents  your leveling build",
     "/hw tour  this tour again   -   /hw mark  save a spot for the selected quest   -   /hw lines  map lines",
     "/hw options  settings (also in Esc > Options > AddOns)   -   /hw errors  anything that went wrong",

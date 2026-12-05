@@ -25,6 +25,8 @@ rt.execute('QuestRouteCore.legacySync = true')
 rt.execute('QuestRouteCore.realDungeonQuestXP = QuestRouteCore.dungeonQuestXP; QuestRouteCore.dungeonQuestXP = {}')
 rt.execute("""
   QuestRouteCharDB = { taxi = {}, deaths = {}, lastTrained = 16 }
+  -- (the tests open the windows they look at themselves: no tracker at login; run4 checks that)
+  QuestRouteDB = QuestRouteDB or {}; QuestRouteDB.mode = QuestRouteDB.mode or "none"
   for _, f in ipairs(ALL_FRAMES) do
     local s = rawget(f, 'scripts'); local e = rawget(f, 'evts')
     if e and e.PLAYER_LOGIN and s.OnEvent then s.OnEvent(f, 'PLAYER_LOGIN') end
