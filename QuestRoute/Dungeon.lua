@@ -553,8 +553,8 @@ function QR.DungeonAnalysis(st, gearVerdict)
               r.advice = "Not much left for you there: its quests are too easy now."
             end
           else
-            r.advice = "Only if a group invites you; otherwise keep questing" ..
-              (#logQuests > 0 and " and consider abandoning these." or ".")
+            -- (no "consider abandoning these": the Abandon card says so when you need the room)
+            r.advice = "Only if a group invites you; otherwise keep questing."
           end
         end
 

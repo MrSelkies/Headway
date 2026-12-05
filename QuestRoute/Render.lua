@@ -1128,7 +1128,12 @@ function QR.RenderDungeons(rows, st, r, dungeons, indexReady)
 end
 
 function QR.RenderAbandon(rows, ab)
-  if not ab or (#ab.entries == 0 and not ab.overflow) then return end
+  if not ab then return end
+  -- Suggestions to drop quests only when you need the room: your log nearly full (fullShare), or
+  -- the route's pick-ups won't fit. With half a 40-quest log free, the card second-guessed the
+  -- player for nothing (Sam, 5 Dec).
+  if not (ab.nearlyFull or ab.overflow) then return end
+  if #ab.entries == 0 and not ab.overflow then return end
   local function add(text, quest) rows[#rows + 1] = { text = text or "", quest = quest, kind = quest and "item" or nil, icon = quest and "abandon" or nil } end
   local nA = 0
   for _, e in ipairs(ab.entries) do if e.tier == "abandon" then nA = nA + 1 end end

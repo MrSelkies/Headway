@@ -1,5 +1,0 @@
-ABANDON  frees quest log space (27 of 40 used)
-   Abandon these:
-   [8] Lazy Peons (trivial)  - gray: almost no XP left in it [CLICK]
-   [19] The Warsong Reports  - it only points you to Warsong Supplies, which you have already done [CLICK]
-   Click a quest to open it in your quest log, where you can abandon it.
