@@ -46,7 +46,7 @@ rt.execute("""
   for _, c in ipairs(cs) do if c.title.text:find('Dungeon') then c.scripts.OnClick(c) end end
   for _, f in ipairs(ALL_FRAMES) do
     local st = f.stats and QR.StripColors(f.stats.text or '') or ''
-    if f.shown and f.title and rawget(f, 'chips') and st == 'GOOD' then f.scripts.OnClick(f) break end
+    if f.shown and f.title and rawget(f, 'chips') and (st == 'GOOD FIT' or st == 'FITS') then f.scripts.OnClick(f) break end
   end
   QR.SetWaypoint = sw
   tl('picked the dungeon: style ' .. QR.Opt('routeStyle') .. ', budget ' .. QR.Opt('budget') .. ', pinned ' .. tostring(pinned) .. ', Dungeons card open ' .. tostring(QuestRouteDB.cards.dungeons == false))

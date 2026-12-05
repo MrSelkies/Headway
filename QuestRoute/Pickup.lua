@@ -85,6 +85,8 @@ local function RecoveredQuests()
   return recovered
 end
 
+QR.RecoveredQuests = function() return RecoveredQuests() end
+
 local starterCache = {}
 local starterPatrol = {}
 -- The quest giver walks a path (see QR.AddNpcPoints): its name, or nil.

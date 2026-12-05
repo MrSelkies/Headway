@@ -50,6 +50,17 @@ function QR.QuestXP(qid, level)
   return value or nil
 end
 
+-- A quest's XP for you at `level`, or an estimate when Questie has no figure for it: about 1/11
+-- of a level of its own level (Classic's quests run about 10-12 to a level), scaled the way the game scales quest XP by level difference.
+function QR.QuestXPOr(qid, level, qLevel)
+  local x = QR.QuestXP(qid, level)
+  if x then return x end
+  qLevel = qLevel or (qid and QR.dbGet and QR.dbGet("Quest", qid, "questLevel"))
+  if not (qLevel and qLevel > 0) then return 0 end
+  local need = (QR.xpToLevel and QR.xpToLevel[qLevel]) or qLevel * 1000
+  return Adjust(need / 11, qLevel, level)
+end
+
 function QR.FormatNumber(n)
   n = floor(n + 0.5)
   local s = tostring(n)

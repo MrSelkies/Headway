@@ -60,7 +60,21 @@ function QR.QuestForMe(qid)
   if not (npcs and next(npcs)) then return true end
   for _, npc in pairs(npcs) do
     local fr = QR.dbGet("Npc", npc, "friendlyToFaction")
-    if fr == "AH" or fr == myFaction then return true end -- (QuestieDB: nil means hostile to both)
+    if fr == myFaction then return true end -- (QuestieDB: nil means hostile to both)
+    if fr == "AH" then
+      -- Friendly to both, but standing only in the other faction's towns: not for you. Questie
+      -- has In Search of Thaelrid (Dawnwatcher Shaedlass, Darnassus) with no race requirement,
+      -- so a Horde druid was offered it for Blackfathom Deeps (Sam, 5 Dec).
+      local spawns = QR.dbGet("Npc", npc, "spawns")
+      local any, allEnemy = false, true
+      if type(spawns) == "table" then
+        for area in pairs(spawns) do
+          any = true
+          if not QR.IsEnemyZone(area) then allEnemy = false break end
+        end
+      end
+      if not (any and allEnemy) then return true end
+    end
   end
   return false
 end
