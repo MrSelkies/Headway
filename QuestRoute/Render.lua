@@ -1021,7 +1021,8 @@ function QR.RenderDungeons(rows, st, r, dungeons, indexReady)
     local open = QuestRouteDB.dungeonOpen[name]
     local rec = d.recommended and C(GREEN, "Recommended") or nil
     local tipLines = QR.DungeonTipLines and QR.DungeonTipLines(d) or { d.name }
-    tipLines[#tipLines + 1] = open and "Click: hide its quests" or "Click: show its quests and Start a Dungeon Run"
+    tipLines[#tipLines + 1] = ""
+    tipLines[#tipLines + 1] = { open and "Click: hide its quests" or "Click: show its quests and Start a Dungeon Run" }
     local toggle = function() QuestRouteDB.dungeonOpen[name] = not QuestRouteDB.dungeonOpen[name] or nil; if QR.Relayout then QR.Relayout() end end
     rows[#rows + 1] = { text = string.format("%s %d-%d", d.name, d.minL, d.maxL) .. (rec and ("  " .. rec) or ""), pin = d.entrance,
       kind = "stop", title = string.format("%s  %d-%d", d.name, d.minL, d.maxL), right = rec, icon = "dungeon",

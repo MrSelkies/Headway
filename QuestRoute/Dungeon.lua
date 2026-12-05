@@ -697,17 +697,22 @@ function QR.DungeonTags(d)
   return tags
 end
 
--- Everything else about a dungeon, for its tooltip: levels in detail, its quests and where they
--- start, gear bosses, guild members near its level.
+-- A dungeon's tooltip: a few facts, label and value (Sam, 5 Dec: no quest list, no guild, no
+-- sentences). Lines: the title, "" for a gap, { left, right } for a fact.
 function QR.DungeonTipLines(d)
-  local lines = { d.name .. "  " .. d.minL .. "-" .. d.maxL }
-  if d.advice and d.advice ~= "" then lines[#lines + 1] = d.advice end
-  for _, reason in ipairs(d.reasons or {}) do lines[#lines + 1] = (reason:gsub("^%l", string.upper)) end
-  for _, q in ipairs(d.log or {}) do lines[#lines + 1] = "In your log: [" .. (q.level or "?") .. "] " .. (q.title or "?") end
-  for _, a in ipairs(d.avail or {}) do
-    lines[#lines + 1] = (a.notYet and "Next level: [" or "Pick up: [") .. a.level .. "] " .. a.title ..
-      (a.starter and a.starter.name and (" - " .. a.starter.name) or "")
+  local lines = { d.name .. "  " .. d.minL .. "-" .. d.maxL, "" }
+  if d.level == "wait" then lines[#lines + 1] = { left = "Level", right = "from " .. (d.minL - 1) } return lines end
+  if d.level == "outgrown" then lines[#lines + 1] = { left = "Level", right = "past its range" } return lines end
+  if (d.nQuests or 0) > 0 then lines[#lines + 1] = { left = "Quests", right = tostring(d.nQuests) } end
+  if d.worth and d.worth >= 0.05 and d.reach then
+    lines[#lines + 1] = { left = "Levels", right = string.format("%.1f to %.1f  (+%.1f%s)", d.reach - d.worth, d.reach, d.worth,
+      d.killsMeasured and "" or " + kills") }
   end
+  if d.gear and d.gear.slots and d.gear.slots > 0 then
+    lines[#lines + 1] = { left = "Gear", right = d.gear.slots .. " upgrade" .. (d.gear.slots == 1 and "" or "s") }
+  end
+  if d.spelunker then lines[#lines + 1] = { left = "Legacy", right = d.spelunker } end
+  if #lines == 2 then lines[#lines + 1] = { left = "Nothing for you here", right = "" } end
   return lines
 end
 
