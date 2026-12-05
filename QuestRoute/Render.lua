@@ -1265,6 +1265,8 @@ function QR.ExportText(st, r, tinfo, verdict, rows)
   end
   add("")
 
+  if QR.KillXPLine then add(QR.KillXPLine()); add("") end
+
   add("== Headway's plan ==")
   for _, row in ipairs(rows) do add(QR.StripColors(row.text)) end
   return table.concat(L, "\n")

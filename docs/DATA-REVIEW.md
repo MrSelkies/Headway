@@ -27,6 +27,14 @@ reagents, flight paths and talent trees (read from the game at run time).
 
 ## Review log
 
+### 5 December 2026 (dungeon XP)
+- `DungeonXP.lua`: each dungeon quest's Forever XP (tools/gen_dungeon_xp.py). QuestieDB's Forever traces
+  first, then Wowhead's Forever figure where it differs from Classic, then Classic x 1.96. Wowhead
+  still has Classic XP for many dungeon quests (Smart Drinks 1491 and Trouble at the Docks 959: 1350
+  there, 2650 in game, read with GetQuestLogRewardXP). Measured ratios: 2650/1350, 3100/1600 (Deviate
+  Hides, PC Gamer), 3300/1650 (Blackfathom Villainy, Wowhead).
+- `DungeonKillXP.lua`: kill XP per dungeon run, as players measure it (`/hw killxp`). No source lists it
+  (Method: dungeon mob XP "around 55% below Classic", no per-dungeon figures). Empty so far.
 ### 5 December 2026 (druid feral build)
 - Method's druid guide now shows its talent builds (rendered by script, so a plain page fetch shows
   none). The feral build follows Method's "Damage-focused Feral Leveling Build" point by point: Furor

@@ -1363,6 +1363,9 @@ SlashCmdList.QUESTROUTE = function(msg)
     QR.ShowMain()
   elseif msg == "copy" or msg == "export" then
     ShowCopy()
+  elseif msg == "killxp" then
+    -- your measured dungeon kill XP, one line to send in (DungeonKillXP.lua)
+    ShowCopy(QR.KillXPLine and QR.KillXPLine() or "")
   elseif msg:match("^budget") then
     local arg = msg:match("^budget%s+(%S+)")
     local n = tonumber(arg or "")
@@ -1458,7 +1461,7 @@ SlashCmdList.QUESTROUTE = function(msg)
   elseif msg == "minimap" then
     if QR.ToggleMinimapButton then QR.ToggleMinimapButton() end
   elseif msg == "help" then
-    Say("/hw (toggle)  /hw compact  /hw full  /hw copy  /hw alts  /hw options  /hw budget 45  /hw mark  /hw session  /hw checkin  /hw talents  /hw tour  /hw help  /hw errors  /hw lines  /hw maproute  /hw trail  /hw minimap  /hw refresh  /hw reset")
+    Say("/hw (toggle)  /hw compact  /hw full  /hw copy  /hw alts  /hw options  /hw budget 45  /hw killxp  /hw mark  /hw session  /hw checkin  /hw talents  /hw tour  /hw help  /hw errors  /hw lines  /hw maproute  /hw trail  /hw minimap  /hw refresh  /hw reset")
   else
     if AnyShown() then HideAll() else QR.ShowMain() end
   end

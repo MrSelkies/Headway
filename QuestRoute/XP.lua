@@ -150,11 +150,31 @@ function QR.NoteDungeonXP(gained, max)
   end
 end
 
--- Kill XP measured in a dungeon (by name), as levels, when it was measured near your level.
+-- Kill XP of a dungeon run (by name), as levels, when measured near your level: your own
+-- measurement first, then what players have measured (DungeonKillXP.lua), the nearest level.
 function QR.DungeonKillLevels(name, level)
   local m = QuestRouteDB and QuestRouteDB.dungeonKillXP and QuestRouteDB.dungeonKillXP[name]
   if m and math.abs((m.level or 0) - level) <= 3 and m.levels and m.levels > 0.02 then return m.levels end
-  return nil
+  local best, gap
+  for _, e in ipairs(QR.dungeonKillXPShipped and QR.dungeonKillXPShipped[name] or {}) do
+    local g = math.abs(e[1] - level)
+    if g <= 3 and e[2] and e[2] > 0.02 and (not gap or g < gap) then best, gap = e[2], g end
+  end
+  return best
+end
+
+-- Your measurements as one line to send in (/hw killxp), for DungeonKillXP.lua.
+function QR.KillXPLine()
+  local parts = {}
+  local names = {}
+  for name in pairs(QuestRouteDB and QuestRouteDB.dungeonKillXP or {}) do names[#names + 1] = name end
+  table.sort(names)
+  for _, name in ipairs(names) do
+    local m = QuestRouteDB.dungeonKillXP[name]
+    if m.levels and m.levels > 0.02 then parts[#parts + 1] = string.format("%s @%d %.2f", name, m.level or 0, m.levels) end
+  end
+  if #parts == 0 then return "Headway kill xp: nothing measured yet (run a dungeon with Headway on, then try again)" end
+  return "Headway kill xp: " .. table.concat(parts, " | ")
 end
 
 function QR.Pace()
