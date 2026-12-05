@@ -127,12 +127,8 @@ function QR.AbandonAnalysis(st, route, dungeons)
       suggest(it.q, "consider", "on another continent")
     end
   end
-  local grouped = IsInGroup and IsInGroup() or false
-  for _, q in ipairs((route.buckets or {}).group or {}) do
-    if not grouped and (q.color == "orange" or q.color == "red") then
-      suggest(q, "consider", "elite and above your level: only worth it with a group")
-    end
-  end
+  -- (No "elite and above your level: only worth it with a group": whether a group quest is too hard
+  -- is the player's call. Sam, 5 Dec.)
 
   -- Will the route's pick-ups fit? Walk the route: each stop's turn-ins free a slot first,
   -- then its pick-ups take one.

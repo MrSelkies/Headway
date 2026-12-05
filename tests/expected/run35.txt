@@ -20,7 +20,7 @@ row:    Dungeon Run under way: the route leads here
 row:    Start a Dungeon Run: quests to pick up, then the entrance
 card: Group and elite | 2 quests
 card: No location yet | 1 quest
-card: Abandon | 2 to consider - log 24/20
+card: Abandon | 1 to consider - log 24/20
 card: Gear | medium priority - 3 weak slots
 Standard preview during the run: 12 stops; style still dungeon
 back out: style chill, 11 stops, toast: Welcome back | Back to Chill questing.
