@@ -1,8 +1,8 @@
 on open: Nothing new to train right now.
 a moment later:
   Worth training  4s
-  Divine Protection 1  new spell
-  Holy Strike 1  new spell
+  Divine Protection  new spell
+  Holy Strike  new spell
   Holy Light 2  upgrade
-  Seal of the Crusader 1  new spell
+  Seal of the Crusader  new spell
 filters after: true true false

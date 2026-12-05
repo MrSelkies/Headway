@@ -134,8 +134,9 @@ end
 function QR.NeedsTraining(level)
   local db = QR.CharDB and QR.CharDB()
   if not db then return false end
-  -- once a trainer's list is recorded: only when something there is worth training
-  if db.trainer and QR.TrainingAdvice then
+  -- once a trainer's list is recorded, or your spellbook lists spells you haven't learned:
+  -- only when something there is worth training
+  if QR.TrainingAdvice then
     local now = UnitLevel and UnitLevel("player") or level
     local ok, adv = pcall(QR.TrainingAdvice, level, level > now)
     if ok and adv and adv.known then return #adv.train > 0 end

@@ -58,7 +58,8 @@ end
 
 -- The spellbook only changes when you learn something, so it's read once and kept until then.
 local knownCache
-function QR.ClearKnownSpells() knownCache = nil end
+local bookCache -- the spellbook's spells you haven't learned yet (BookSpells below)
+function QR.ClearKnownSpells() knownCache, bookCache = nil, nil end
 -- The spellbook also lists spells you haven't learned yet (greyed out, "future" spells): those
 -- aren't known, or a spell the trainer offers right now would look already learned.
 local function Future(i, bank)
@@ -116,6 +117,73 @@ local function KnownRanks()
   knownCache = known
   return known
 end
+
+-- The spellbook also lists your class's spells you haven't learned yet, each with the level it's
+-- learned at. That's enough to know a new spell is waiting before Headway has ever seen your
+-- trainer's list: Sam's druid reached 24 with Rake and Ferocious Bite waiting and no trainer list
+-- recorded, and Headway said nothing (4 Dec). New ranks aren't listed this way; the trainer's list
+-- still covers those.
+local function BookSpellID(i, bank)
+  if C_SpellBook and C_SpellBook.GetSpellBookItemInfo then
+    local ok, info = pcall(C_SpellBook.GetSpellBookItemInfo, i, bank)
+    if ok and type(info) == "table" then return info.spellID or info.actionID end
+  end
+  if GetSpellBookItemInfo then
+    local ok, _, id = pcall(GetSpellBookItemInfo, i, type(bank) == "string" and bank or (BOOKTYPE_SPELL or "spell"))
+    if ok then return id end
+  end
+end
+
+local function LevelLearned(id)
+  if not id then return nil end
+  -- (three places it may live; ipairs would stop at the first missing one, so each is tried in turn)
+  local fns = { C_Spell and C_Spell.GetSpellLevelLearned or false, C_SpellBook and C_SpellBook.GetSpellLevelLearned or false,
+    rawget(_G, "GetSpellLevelLearned") or false }
+  for _, f in ipairs(fns) do
+    if f then
+      local ok, lvl = pcall(f, id)
+      if ok and tonumber(lvl) and tonumber(lvl) > 0 then return tonumber(lvl) end
+    end
+  end
+end
+
+local function BookSpells()
+  if bookCache then return bookCache end
+  local list = {}
+  local function add(i, bank, name, sub)
+    if name and Future(i, bank) then
+      local lvl = LevelLearned(BookSpellID(i, bank))
+      if lvl then list[#list + 1] = { name = name, rank = RankNum(sub), req = lvl, cost = 0, book = true } end
+    end
+  end
+  if C_SpellBook and C_SpellBook.GetNumSpellBookSkillLines and C_SpellBook.GetSpellBookItemName then
+    local bank = Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player or 0
+    local okN, lines = pcall(C_SpellBook.GetNumSpellBookSkillLines)
+    for l = 1, (okN and lines or 0) do
+      local okL, info = pcall(C_SpellBook.GetSpellBookSkillLineInfo, l)
+      if okL and type(info) == "table" and info.itemIndexOffset and info.numSpellBookItems then
+        for i = info.itemIndexOffset + 1, info.itemIndexOffset + info.numSpellBookItems do
+          local ok, name, sub = pcall(C_SpellBook.GetSpellBookItemName, i, bank)
+          if ok then add(i, bank, name, sub) end
+        end
+      end
+    end
+  elseif GetNumSpellTabs and GetSpellTabInfo then
+    local getName = GetSpellBookItemName or GetSpellName
+    for tab = 1, (GetNumSpellTabs() or 0) do
+      local ok, _, _, offset, num = pcall(GetSpellTabInfo, tab)
+      if ok and offset and num then
+        for i = offset + 1, offset + num do
+          local okN, name, sub = pcall(getName, i, BOOKTYPE_SPELL or "spell")
+          if okN then add(i, BOOKTYPE_SPELL or "spell", name, sub) end
+        end
+      end
+    end
+  end
+  bookCache = list
+  return list
+end
+QR.BookSpells = BookSpells
 
 ------------------------------------------------------------------------------------------
 -- The trainer's list
@@ -202,6 +270,9 @@ function QR.TrainerDump()
   for _, e in ipairs(t and t.list or {}) do
     add(string.format("  %s rank %d req %d cost %d  known rank %s", e.name, e.rank, e.req, e.cost, tostring(known[e.name])))
   end
+  local book = BookSpells()
+  add("spellbook, not learned yet: " .. #book)
+  for _, e in ipairs(book) do add(string.format("  %s rank %d at level %d", e.name, e.rank, e.req)) end
   local adv = QR.TrainingAdvice()
   add("advice: train " .. #adv.train .. ", skip " .. #adv.skip .. ", casts recorded " .. tostring(db.casts and db.casts.total))
   add("spellbook API: " .. ((C_SpellBook and C_SpellBook.GetNumSpellBookSkillLines) and "C_SpellBook" or "classic") ..
@@ -223,13 +294,21 @@ end
 function QR.TrainingAdvice(level, exact)
   local db = DB()
   local t = db.trainer
-  local out = { train = {}, skip = {}, cost = 0, known = t ~= nil }
-  if not t then return out end
   level = level or (UnitLevel and UnitLevel("player")) or 1
+  -- the trainer's list, plus new spells from your spellbook that it doesn't have (or all of
+  -- them, before you've opened a trainer with Headway running)
+  local list, listed = {}, {}
+  for _, e in ipairs(t and t.list or {}) do list[#list + 1] = e; listed[e.name .. "#" .. e.rank] = true end
+  local book = BookSpells()
+  for _, e in ipairs(book) do
+    if not listed[e.name .. "#" .. e.rank] and not listed[e.name .. "#1"] and not listed[e.name .. "#0"] then list[#list + 1] = e end
+  end
+  local out = { train = {}, skip = {}, cost = 0, known = t ~= nil or #book > 0, fromBook = not t or nil }
+  if not out.known then return out end
   local known = KnownRanks()
   local casts = db.casts
   local enough = (casts.total or 0) >= QR.trainingRules.minCasts
-  for _, e in ipairs(t.list) do
+  for _, e in ipairs(list) do
     local have = known[e.name] or 0
     local rank = e.rank > 0 and e.rank or 1 -- spells without ranks count as rank 1
     local due = exact and e.req == level or (not exact and e.req <= level)
@@ -298,7 +377,8 @@ function QR.FormatMoney(copper)
   return c .. "c"
 end
 
-local function Label(e) return e.name .. (e.rank > 0 and (" " .. e.rank) or "") end
+-- "Shadow Bolt 4"; a new spell is just its name ("Rake", not "Rake 1").
+local function Label(e) return e.name .. ((e.rank > 1 or (e.rank == 1 and e.why ~= "new")) and (" " .. e.rank) or "") end
 
 -- "Shadow Bolt 4, Corruption 3 and 1 more (1g 20s)" or nil. Short of money: "Train 2 now (2s):
 -- Shadow Bolt 4, Corruption 3. The rest when you have 1s 40c more".

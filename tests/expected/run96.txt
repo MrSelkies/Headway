@@ -1,0 +1,4 @@
+worth training at 24: Rake, Ferocious Bite (from the spellbook: true)
+a trainer stop is due: true
+on the route: Zevrost: worth training: Rake, Ferocious Bite
+at 23, a stop is due: false
