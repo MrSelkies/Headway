@@ -196,6 +196,16 @@ function QR.PickupCandidates(st, items)
     end
     return with
   end
+  -- The zone you're leveling in, when none of your quests are there yet (you just chose it in the
+  -- zone chooser): its givers lead you there, or the route never goes. Picking Thousand Needles
+  -- from the Barrens changed nothing, and the plan fell back to the Barrens (Sam, 5 Dec).
+  local planZone = QuestRouteCharDB and QuestRouteCharDB.plan and QuestRouteCharDB.plan.uiMap
+  if planZone and QR.ZoneMapOf then
+    for _, it in ipairs(items or {}) do
+      if it.spot and it.spot.uiMap and QR.ZoneMapOf(it.spot.uiMap) == planZone then planZone = nil break end
+    end
+  end
+  local planCands = {}
   local skipPvP = QR.Opt("skipPvP")
   for qid in pairs(set) do
     QR.MaybeYield() -- many quests can be available: let the frame go on between them
@@ -231,19 +241,33 @@ function QR.PickupCandidates(st, items)
               workWith = WorkHere(qid, best)
               if workWith then near = true end
             end
-            if near then
+            local inPlan = not near and planZone and best.uiMap and QR.ZoneMapOf(best.uiMap) == planZone
+            if near or inPlan then
               local q = {
                 id = qid, title = QR.dbGet("Quest", qid, "name") or ("Quest " .. qid), level = qLevel,
                 complete = false, objectives = {}, pickup = true, color = color, npc = s.name,
               }
-              out[#out + 1] = {
+              local c = {
                 q = q, spot = { cont = best.cont, x = best.x, y = best.y, uiMap = best.uiMap, zx = best.zx, zy = best.zy },
                 dist = bd or 0, before = workWith, -- before: field work this pick-up must come ahead of
               }
+              if near then out[#out + 1] = c else planCands[#planCands + 1] = c end
             end
           end
         end
       end
+    end
+  end
+  -- The new zone's first hub: the giver there nearest you, and the others around it.
+  if #planCands > 0 then
+    local hub
+    for _, c in ipairs(planCands) do
+      if c.dist > 0 and (not hub or c.dist < hub.dist) then hub = c end
+    end
+    hub = hub or planCands[1]
+    for _, c in ipairs(planCands) do
+      local dx, dy = (c.spot.x or 0) - (hub.spot.x or 0), (c.spot.y or 0) - (hub.spot.y or 0)
+      if c.spot.cont == hub.spot.cont and dx * dx + dy * dy <= rules.nextArea * rules.nextArea then c.planHub = true; out[#out + 1] = c end
     end
   end
   return out

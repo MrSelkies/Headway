@@ -152,7 +152,14 @@ function QR.PlanSplit(items, st)
   local plan = db.plan
   -- No plan yet, or nothing left there for you (its quests done or abandoned, nothing to pick up):
   -- choose again, quietly. A zone you chose with only quests to pick up is still a plan.
-  if not plan or not plan.uiMap or ((count[plan.uiMap] or 0) + (pickups[plan.uiMap] or 0)) == 0 then
+  -- A zone that still has quests for you (the chooser's count) stays the plan even before any of
+  -- them is in your log or on the route.
+  local left = 0
+  if plan and plan.uiMap and ((count[plan.uiMap] or 0) + (pickups[plan.uiMap] or 0)) == 0 and QR.ZoneQuestsForYou then
+    local ok, good, green, soon = pcall(QR.ZoneQuestsForYou, plan.uiMap, st)
+    if ok then left = (good or 0) + (green or 0) + (soon or 0) end
+  end
+  if not plan or not plan.uiMap or ((count[plan.uiMap] or 0) + (pickups[plan.uiMap] or 0) + left) == 0 then
     local z = ChooseZone(count, st, pickups)
     -- (the same zone again, say an empty one you're standing in: leave it, don't reset it every refresh)
     if z and not (plan and plan.uiMap == z) then SetPlan(z, false) end
