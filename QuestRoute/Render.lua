@@ -29,13 +29,8 @@ QR.CardOpen, QR.CardClose = CardOpen, CardClose
 
 local function QuestLabel(q, extras)
   local words = {}
-  if q.bucket ~= "turnin" then
-    if q.color == "red" and q.level and q.level > 0 then
-      -- (orange from 4 levels below its level: when it's reasonable to do)
-      words[#words + 1] = "too high now, best at " .. (q.level - 4)
-    elseif QR.colorWord[q.color or "yellow"] and QR.colorWord[q.color or "yellow"] ~= "" then
-      words[#words + 1] = QR.colorWord[q.color or "yellow"]
-    end
+  if q.bucket ~= "turnin" and QR.colorWord[q.color or "yellow"] and QR.colorWord[q.color or "yellow"] ~= "" then
+    words[#words + 1] = QR.colorWord[q.color or "yellow"]
   end
   -- a group quest: "[29+]" and "group", like the game's quest log
   if q.elite and not q.dungeon then words[#words + 1] = "group" end
@@ -173,9 +168,6 @@ local function StopRows(rows, s, prefix, withTravel, verdict, bind)
   if s.passBy then brief = brief .. "  " .. C(GREY, "- on the way") ; head = head .. "  (on the way)" end
   rows[#rows + 1] = { text = head, pin = pin, kind = "stop", num = num, title = where, right = right,
     highlight = num == 1, stop = s, brief = brief }
-  if s.gate then
-    rows[#rows + 1] = { kind = "note", icon = "trend", text = "   " .. C(GREY, "After you reach " .. s.gate .. ": too high until then") }
-  end
   if s.ding then
     local lp = QR.LegacyLevelPoint and QR.LegacyLevelPoint(s.ding)
     rows[#rows + 1] = { kind = "note", icon = "trend", text = "   " .. C(GREEN, "Level " .. s.ding .. " around here") ..
@@ -839,13 +831,8 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     rows[n0 + 1].stopIndex = i
     for j = n0 + 2, #rows do rows[j].detailOf = i; rows[j].detailSig = s.sig; rows[j].ownerStop = s end
   end
-  -- The rest of your quests in this zone, named at the end of the route, never in a card of their
-  -- own: too high until a level this route doesn't reach, or left out by the Chill style.
+  -- Quests the Chill style leaves out, named at the end of the route, never in a card of their own.
   if not (run or xrun) then
-    for _, it in ipairs(r.laterHere or {}) do
-      rows[#rows + 1] = { kind = "item", icon = "trend", q = it.q, text = "   " .. C(GREY, "After you reach " .. it.gate .. ": ") ..
-        QuestLabel(it.q, true) .. C(GREY, "  - " .. (QR.MapName(it.spot.uiMap) or "")) }
-    end
     for _, q in ipairs(r.held or {}) do
       rows[#rows + 1] = { kind = "item", icon = "skip", q = q, text = "   " .. C(GREY, "Left out by Chill (" .. (q.styleHeld or "hard") .. "): ") ..
         QuestLabel(q, true) }
@@ -1114,7 +1101,6 @@ function QR.RenderDungeons(rows, st, r, dungeons, indexReady)
         shown = shown + 1
         local label = C(QR.colorHex[a.color] or "ffffff", "[" .. a.level .. "] " .. a.title)
         local word = QR.colorWord[a.color] or ""
-        if a.color == "red" and a.level and a.level > 0 then word = "too high now, best at " .. (a.level - 4) end
         if word ~= "" then label = label .. " (" .. word .. ")" end
         local from = a.starter and a.starter.name or "unknown"
         local pin = a.starter and a.starter.uiMap and a.starter.zx and
@@ -1304,10 +1290,6 @@ function QR.Compute()
   end
   if QR.MarkLevelUps then
     local ok, added = QR.YPcall(QR.MarkLevelUps, r, st)
-    if ok and added then tinfo = QR.AdviseLegs(r.stops, st) end
-  end
-  if QR.PlaceGated and not inRun then
-    local ok, added = QR.YPcall(QR.PlaceGated, r, st)
     if ok and added then tinfo = QR.AdviseLegs(r.stops, st) end
   end
   -- neighbouring stops are one place (Steps.lua), with the trainer or turn-in next door in it

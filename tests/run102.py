@@ -1,33 +1,13 @@
 exec(open("run20.py").read().split('if sc == "route":')[0])
-# No Later card (Sam, 5 Dec): a quest too high for you now goes on the route right after the stop
-# where you reach the level it fits (its level - 4), or is named at the end of the route when the
-# route doesn't get you there. Red quests are pick-ups too, labelled with when they fit, and group
-# quests read "[29+] ... (group)".
+# No Later card, and no "too high" call (Sam, 5 Dec): how hard is too hard is the player's call. Red
+# quests are pick-ups and route stops like any other, labelled "very hard"; group quests read
+# "[29+] ... (group)".
 rt.execute("""
   TL = {}
   local function tl(s) TL[#TL+1] = s end
   local ok, e = pcall(function()
   local QR = QuestRouteCore
-  local function item(id, title, level, x)
-    return { q = { id = id, title = title, level = level, color = 'red', bucket = 'active', objectives = {} },
-      spot = { cont = 1, x = x, y = 0, uiMap = 1413, zx = 50, zy = 50 }, value = 1, gate = level - 4 }
-  end
-  local r = { stops = {
-      { label = 'A', items = {}, cont = 1, x = 0, y = 0, uiMap = 1413, zx = 10, zy = 10 },
-      { label = 'B', items = {}, cont = 1, x = 0, y = 0, uiMap = 1413, zx = 20, zy = 20, ding = 26 },
-      { label = 'C', items = {}, cont = 1, x = 0, y = 0, uiMap = 1413, zx = 30, zy = 30 },
-    },
-    gated = { item(901, 'Stop the Screeching', 30, 1), item(902, 'Steelsnap', 30, 2), item(903, 'Far Too High', 33, 3) } }
-  QR.PlaceGated(r, { level = 25 })
-  local order = {}
-  for _, s in ipairs(r.stops) do
-    order[#order + 1] = s.label or ((s.items[1] and s.items[1].q.title or '?') .. ' (after ' .. tostring(s.gate) .. ')')
-  end
-  tl('route: ' .. table.concat(order, ' > '))
-  local later = {}
-  for _, it in ipairs(r.laterHere) do later[#later + 1] = it.q.title .. ' at ' .. it.gate end
-  tl('named at the end: ' .. table.concat(later, ', '))
-  -- pick-ups: a red quest is listed (it says when it fits), and a group quest says so
+  -- pick-ups: a red quest is listed, and a group quest says so
   local Q = {
     [810] = { name = "Stop the Screeching", requiredLevel = 15, questLevel = 30, startedBy = { { 9010 } } },
     [811] = { name = "WANTED: Arnak Grimtotem", requiredLevel = 15, questLevel = 20, startedBy = { { 9010 } } },
