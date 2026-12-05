@@ -145,7 +145,7 @@ local function StopRows(rows, s, prefix, withTravel, verdict, bind)
   if s.ding then head = head .. "  [LEVEL " .. s.ding .. " AROUND HERE]" end
   local names = {}
   if s.kind then
-    names[1] = (s.kind == "trainer" and "Class trainer") or (s.kind == "repair" and "Repair") or (s.kind == "vendor" and "Sell junk")
+    names[1] = (s.kind == "trainer" and ("Class trainer" .. (s.brief and (": " .. s.brief) or ""))) or (s.kind == "repair" and "Repair") or (s.kind == "vendor" and "Sell junk")
       or (s.kind == "ah" and "Auction house") or (s.kind == "dungeon" and ((s.label or "Dungeon") .. " entrance"))
       or (s.kind == "explore" and ("explore " .. (s.label or "subzone"))) or s.kind
   else

@@ -1,6 +1,7 @@
 worth training at 24: Rake, Ferocious Bite (from the spellbook: true)
 a trainer stop is due: true
-on the route: Zevrost: worth training: Rake, Ferocious Bite
+on the route, stop 2 of 12: Zevrost: worth training: Rake, Ferocious Bite
+   row:    CLASS TRAINER  > Zevrost  - worth training: Rake, Ferocious Bite
 at 23, a stop is due: false
 nothing in the spellbook, level 23: no stop
 nothing in the spellbook, level 24: new spells are likely; open the trainer once so Headway can tell you what's worth it

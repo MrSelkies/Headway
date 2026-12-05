@@ -1448,6 +1448,28 @@ function QR.BuildRoute(st)
     end
   end
 
+  -- A trainer stop with new spells comes early: in the first few stops, where it costs the least
+  -- walking (after the quest givers where you're standing). Placed by distance like any errand,
+  -- it was 6th of 8 for Sam's druid with Rake and Ferocious Bite waiting (4 Dec).
+  do
+    local soon
+    for i, s in ipairs(ordered) do if s.soon then soon = tremove(ordered, i) break end end
+    if not soon then for i, s in ipairs(outOfWay) do if s.soon then soon = tremove(outOfWay, i) break end end end
+    if soon then
+      local first = 1
+      while ordered[first] and ordered[first].hereFirst do first = first + 1 end
+      local bestI, bestCost
+      for i = first, math.min(first + 2, #ordered + 1) do
+        local prev, nxt = ordered[i - 1] or start, ordered[i]
+        local d1 = prev and Dist(prev, soon) or 0
+        local d2 = nxt and Dist(soon, nxt) or 0
+        local d3 = (prev and nxt) and Dist(prev, nxt) or 0
+        local cost = (d1 or 1e6) + (d2 or 1e6) - (d3 or 0)
+        if not bestCost or cost < bestCost then bestI, bestCost = i, cost end
+      end
+      tinsert(ordered, bestI or first, soon)
+    end
+  end
   QR.PruneOrphanTurnins(ordered, outOfWay)
   if QR.PlanKeepWhole and #ordered > 0 then otherZones = QR.PlanKeepWhole(ordered, outOfWay, otherZones) end
   for _, s in ipairs(elsewhere) do

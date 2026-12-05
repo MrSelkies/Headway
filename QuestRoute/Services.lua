@@ -175,14 +175,22 @@ function QR.ServiceStops(st, items)
   end
   if QR.NeedsTraining(st.level) then
     local db = QR.CharDB and QR.CharDB()
-    local why = (db and not db.trainer and not db.lastTrained) and
-      "new spells are likely; open the trainer once so Headway can tell you what's worth it" or "new spell ranks to learn"
+    local unseen = db and not db.trainer and not db.lastTrained
+    local why = unseen and "new spells are likely; open the trainer once so Headway can tell you what's worth it"
+      or "new spell ranks to learn"
+    local brief = unseen and "new spells likely" or "new ranks"
+    -- New spells change how you play (Sam's druid at 24: Rake and Ferocious Bite), so that stop
+    -- comes early in the route (BuildRoute); new ranks of spells you have fit in wherever.
+    local soon = unseen
     if QR.TrainingAdvice then
       local ok, adv = pcall(QR.TrainingAdvice, st.level)
       local text = ok and adv and QR.TrainingText(adv, 2)
-      if text then why = "worth training: " .. text end
+      if text then why, brief = "worth training: " .. text, "train " .. text end
+      for _, e in ipairs(ok and adv and adv.train or {}) do if e.why == "new" then soon = true end end
     end
     add("trainer", "Class Trainer", why, 2.0)
+    local s = stops[#stops]
+    if s and s.kind == "trainer" then s.brief, s.soon = brief, soon or nil end
   end
   local dur = QR.LowestDurability()
   local free = QR.FreeBagSlots()

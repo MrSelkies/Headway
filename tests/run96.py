@@ -28,7 +28,8 @@ rt.execute("""
   tl('worth training at 24: ' .. tostring(QR.TrainingText(adv, 3)) .. ' (from the spellbook: ' .. tostring(adv.fromBook) .. ')')
   tl('a trainer stop is due: ' .. tostring(QR.NeedsTraining(level)))
   local r = QR.Compute()
-  for _, s in ipairs(r.route.stops or {}) do if s.kind == 'trainer' then tl('on the route: ' .. tostring(s.label) .. ': ' .. tostring(s.why)) end end
+  for i, s in ipairs(r.route.stops or {}) do if s.kind == 'trainer' then tl('on the route, stop ' .. i .. ' of ' .. #r.route.stops .. ': ' .. tostring(s.label) .. ': ' .. tostring(s.why)) end end
+  for _, row in ipairs(r.rows) do local t = QR.StripColors(row.text or '') if t:find('Class trainer') or t:find('TRAIN') then tl('   row: ' .. t) end end
   level = 23; QR.ClearKnownSpells()
   tl('at 23, a stop is due: ' .. tostring(QR.NeedsTraining(level)))
   -- a spellbook that doesn't list unlearned spells (WoW Forever's, it turns out): at even levels,
