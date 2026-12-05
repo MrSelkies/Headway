@@ -27,6 +27,14 @@ reagents, flight paths and talent trees (read from the game at run time).
 
 ## Review log
 
+### 5 December 2026 (druid feral build)
+- Method's druid guide now shows its talent builds (rendered by script, so a plain page fetch shows
+  none). The feral build follows Method's "Damage-focused Feral Leveling Build" point by point: Furor
+  at 15-17, no Feral Instinct, no Lacerate, no Primal Bite.
+- Before, the build mixed in Icy Veins' picks (Feral Instinct at 15-17, Lacerate at 25, Primal Bite at
+  40). Icy Veins still takes Feral Instinct; shown as the alternative. Method's "Hybrid" build (bear
+  and cat) also takes Feral Instinct and Lacerate.
+- Balance not re-checked against Method's balance build yet.
 ### 5 December 2026 (class spells, druid)
 - Druid spells 1-60 from Method's "All class spells" page, cross-checked with ConquestCapped's druid
   abilities guide. Agrees on levels; ConquestCapped gives no prices.
