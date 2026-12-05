@@ -270,6 +270,35 @@ function QR.TrainerDump()
   for _, e in ipairs(t and t.list or {}) do
     add(string.format("  %s rank %d req %d cost %d  known rank %s", e.name, e.rank, e.req, e.cost, tostring(known[e.name])))
   end
+  -- what the spellbook holds, by item type, with the first few that aren't plain spells
+  if C_SpellBook and C_SpellBook.GetNumSpellBookSkillLines then
+    local bank = Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player or 0
+    local okN, lines = pcall(C_SpellBook.GetNumSpellBookSkillLines)
+    local kinds, shown = {}, 0
+    for l = 1, (okN and lines or 0) do
+      local okL, info = pcall(C_SpellBook.GetSpellBookSkillLineInfo, l)
+      if okL and type(info) == "table" and info.itemIndexOffset and info.numSpellBookItems then
+        add(string.format("  line %d %s: %d items", l, tostring(info.name), info.numSpellBookItems))
+        for i = info.itemIndexOffset + 1, info.itemIndexOffset + info.numSpellBookItems do
+          local okI, it = pcall(C_SpellBook.GetSpellBookItemInfo, i, bank)
+          local kind = okI and type(it) == "table" and tostring(it.itemType) or "?"
+          kinds[kind] = (kinds[kind] or 0) + 1
+          if kind ~= "1" and shown < 8 then
+            shown = shown + 1
+            local id = okI and type(it) == "table" and (it.spellID or it.actionID)
+            add(string.format("    %s type %s id %s learned at %s/%s/%s", tostring(okI and type(it) == "table" and it.name),
+              kind, tostring(id), call(C_Spell and C_Spell.GetSpellLevelLearned, id),
+              call(C_SpellBook.GetSpellLevelLearned, id), call(rawget(_G, "GetSpellLevelLearned"), id)))
+          end
+        end
+      end
+    end
+    local k = {}
+    for kind, n in pairs(kinds) do k[#k + 1] = kind .. "=" .. n end
+    table.sort(k)
+    add("  item types: " .. table.concat(k, ", ") .. "  (" .. tostring(Enum and Enum.SpellBookItemType and
+      ("Spell " .. tostring(Enum.SpellBookItemType.Spell) .. ", Future " .. tostring(Enum.SpellBookItemType.FutureSpell))) .. ")")
+  end
   local book = BookSpells()
   add("spellbook, not learned yet: " .. #book)
   for _, e in ipairs(book) do add(string.format("  %s rank %d at level %d", e.name, e.rank, e.req)) end

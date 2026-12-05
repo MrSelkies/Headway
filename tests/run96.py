@@ -31,6 +31,16 @@ rt.execute("""
   for _, s in ipairs(r.route.stops or {}) do if s.kind == 'trainer' then tl('on the route: ' .. tostring(s.label) .. ': ' .. tostring(s.why)) end end
   level = 23; QR.ClearKnownSpells()
   tl('at 23, a stop is due: ' .. tostring(QR.NeedsTraining(level)))
+  -- a spellbook that doesn't list unlearned spells (WoW Forever's, it turns out): at even levels,
+  -- a stop that asks you to open the trainer once
+  book = { { "Claw", "Rank 3", "SPELL", 1 }, { "Rip", "Rank 2", "SPELL", 2 } }
+  for _, lv in ipairs({ 23, 24 }) do
+    level = lv; QR.ClearKnownSpells()
+    local r2 = QR.Compute()
+    local why = 'no stop'
+    for _, s in ipairs(r2.route.stops or {}) do if s.kind == 'trainer' then why = s.why end end
+    tl('nothing in the spellbook, level ' .. lv .. ': ' .. tostring(why))
+  end
   end)
   if not ok then TL[#TL+1] = 'ERROR: ' .. tostring(e) end
 """)

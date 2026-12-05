@@ -41,6 +41,6 @@ GEAR  priority: MEDIUM
 --- compact ---
 Now: Rilli Greasygob  (on the way) [PIN]
    turn in Rilli Greasygob
-Then: Orgrimmar 48, 70
+Then: Orgrimmar 48, 46
 Gear: MEDIUM
 Option: Wailing Caverns with a group [PIN]

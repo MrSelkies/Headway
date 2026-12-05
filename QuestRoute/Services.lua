@@ -143,9 +143,11 @@ function QR.NeedsTraining(level)
   end
   local last = db.lastTrained
   if not last then
-    -- A brand-new character has never trained: remind at level 2. Older characters stay quiet
-    -- until their first trainer visit, since we can't know when they last trained.
-    return level >= 2 and level <= 3
+    -- Never seen you train, and no trainer list yet. A brand-new character: remind at level 2.
+    -- Later, at each even level (when most classes get new spells and ranks): one visit records
+    -- the trainer's list, and from then on the advice is exact. Staying quiet until then left
+    -- Sam's druid at 24 with Rake and Ferocious Bite waiting and no word (4 Dec).
+    return (level >= 2 and level <= 3) or level % 2 == 0
   end
   return level >= last + QR.serviceRules.trainEvery
 end
@@ -172,7 +174,9 @@ function QR.ServiceStops(st, items)
     end
   end
   if QR.NeedsTraining(st.level) then
-    local why = "new spell ranks to learn"
+    local db = QR.CharDB and QR.CharDB()
+    local why = (db and not db.trainer and not db.lastTrained) and
+      "new spells are likely; open the trainer once so Headway can tell you what's worth it" or "new spell ranks to learn"
     if QR.TrainingAdvice then
       local ok, adv = pcall(QR.TrainingAdvice, st.level)
       local text = ok and adv and QR.TrainingText(adv, 2)
