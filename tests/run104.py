@@ -34,6 +34,17 @@ rt.execute("""
   tl('tags, gear only: ' .. tags({ level = 'medium', nQuests = 0, worth = 0, gear = { slots = 1 }, minL = 13 }))
   tl('tags, nothing: ' .. tags({ level = 'low', nQuests = 0, worth = 0, minL = 13 }))
   tl('tags, too low: ' .. tags({ level = 'wait', minL = 23 }))
+  -- the tooltip: a few facts, label and value
+  local function tip(d)
+    local t = {}
+    for _, l in ipairs(QR.DungeonTipLines(d)) do
+      t[#t + 1] = type(l) == 'table' and (l.left .. ': ' .. (l.right or '')) or (l == '' and '-' or l)
+    end
+    return table.concat(t, ' / ')
+  end
+  tl('tooltip: ' .. tip({ name = 'Shadowfang Keep', minL = 18, maxL = 25, level = 'high', nQuests = 3, worth = 0.9, reach = 19.7,
+    gear = { slots = 5 }, spelunker = 'Novice Spelunker' }))
+  tl('tooltip, too low: ' .. tip({ name = 'Razorfen Kraul', minL = 24, maxL = 32, level = 'wait' }))
   end)
   if not ok then TL[#TL+1] = 'ERROR: ' .. tostring(e) end
 """)

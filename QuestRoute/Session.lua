@@ -499,8 +499,12 @@ function QR.ShowDungeonPicker(result, fromSession)
       self.hl:Show()
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
       for k, l in ipairs(tipLines) do
-        if k == 1 then GameTooltip:AddLine(l, 1, 0.82, 0) else GameTooltip:AddLine(l, 1, 1, 1, true) end
+        if k == 1 then GameTooltip:AddLine(l, 1, 0.82, 0)
+        elseif l == "" then GameTooltip:AddLine(" ")
+        elseif type(l) == "table" then GameTooltip:AddDoubleLine(l.left, l.right or "", 0.6, 0.6, 0.6, 1, 1, 1)
+        else GameTooltip:AddLine(l, 1, 1, 1, true) end
       end
+      GameTooltip:AddLine(" ")
       GameTooltip:AddLine("Click: start a Dungeon Run here", 0.6, 0.6, 0.6)
       GameTooltip:Show()
     end)

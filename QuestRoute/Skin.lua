@@ -275,6 +275,9 @@ local function NewRow(parent)
       for k, line in ipairs(self.tip) do
         if k == 1 then GameTooltip:AddLine(line)
         elseif line == "" then GameTooltip:AddLine(" ")
+        elseif type(line) == "table" and line.left then
+          -- a label and its value, in two columns (a dungeon's facts)
+          GameTooltip:AddDoubleLine(line.left, line.right or "", 0.6, 0.6, 0.6, 1, 1, 1)
         elseif type(line) == "table" then GameTooltip:AddLine(line[1], 0.6, 0.6, 0.6, true)
         else GameTooltip:AddLine(line, 0.9, 0.9, 0.9, true) end
       end
