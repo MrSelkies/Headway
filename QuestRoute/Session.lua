@@ -1,7 +1,7 @@
 -- Headway: the session picker. At login, a dialog asks what kind of session you want today:
 -- efficient leveling, chill questing, a dungeon, or a short session. Each choice shows a live
 -- preview, and picking one sets the route up for it. Read-only: it changes Headway's own
--- settings, a map pin and a chat line you can copy, never anything about your character.
+-- settings and a map pin, never anything about your character.
 
 local _, ns = ...
 local QR = ns.QR
@@ -143,90 +143,6 @@ end
 -- The best dungeon to suggest, if any is worth it.
 local function DungeonPick(result)
   return QR.DungeonRunPick and QR.DungeonRunPick(result.dungeons) or nil
-end
-
-------------------------------------------------------------------------------------------
--- A ready-to-copy line for the LookingForGroup channel (you paste and send it yourself)
-------------------------------------------------------------------------------------------
-
--- Classes that can only deal damage: saying "DPS" for them adds nothing.
-local DPS_ONLY = { WARLOCK = true, MAGE = true, HUNTER = true, ROGUE = true }
-
--- The talent tree with the most points, by class, to the role it plays. nil = can't tell.
-local TREE_ROLE = {
-  WARRIOR = { "DPS", "DPS", "tank" },        -- Arms, Fury, Protection
-  PALADIN = { "healer", "tank", "DPS" },     -- Holy, Protection, Retribution
-  PRIEST = { "healer", "healer", "DPS" },    -- Discipline, Holy, Shadow
-  SHAMAN = { "DPS", "DPS", "healer" },       -- Elemental, Enhancement, Restoration
-  DRUID = { "DPS", nil, "healer" },          -- Balance, Feral (tank or DPS), Restoration
-}
-
--- tank / healer / DPS for classes that have a choice; nil when it isn't worth saying or can't be told.
-function QR.GroupRole()
-  local classFile = UnitClass and select(2, UnitClass("player"))
-  if not classFile or DPS_ONLY[classFile] then return nil end
-  -- GearScout knows the spec you've set up for
-  local api = QR.GS and QR.GS()
-  if api then
-    local ok, r = pcall(api.GetRole)
-    if ok and r then
-      if r == "tank" then return "tank" elseif r == "healer" then return "healer" else return "DPS" end
-    end
-  end
-  -- otherwise, the talent tree with the most points
-  -- (Forever keeps talents in the Traits system; QR.TalentTreePoints reads either kind)
-  local okP, pts3 = pcall(function() return QR.TalentTreePoints and QR.TalentTreePoints() end)
-  if okP and type(pts3) == "table" then
-    local best, bestPts = nil, 0
-    for tab = 1, 3 do
-      local pts = pts3[tab]
-      if type(pts) == "number" and pts > bestPts then best, bestPts = tab, pts end
-    end
-    if best and bestPts >= 5 then
-      local roles = TREE_ROLE[classFile]
-      return roles and roles[best] or nil
-    end
-  end
-  return nil
-end
-
-function QR.LFGLine(d)
-  local st = QR.last and QR.last.st or {}
-  local names = {}
-  for _, q in ipairs(d.log or {}) do if #names < 3 then names[#names + 1] = q.title end end
-  local okR, role = pcall(QR.GroupRole)
-  role = okR and role or nil
-  return "LFG " .. d.name .. ", level " .. (st.level or "?") .. " " .. (st.class or "") .. (role and (" " .. role) or "") ..
-    (#names > 0 and (", have quests: " .. table.concat(names, ", ")) or "")
-end
-
-local copyBox
-function QR.ShowLFGLine(text)
-  if not copyBox then
-    copyBox = CreateFrame("Frame", "QuestRouteLFG", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-    copyBox:SetSize(520, 78)
-    copyBox:SetPoint("TOP", UIParent, "TOP", 0, -260)
-    copyBox:SetFrameStrata("DIALOG")
-    QR.SkinFlat(copyBox, QR.Theme.winBg, QR.Theme.winBorder, 0.97)
-    copyBox.title = copyBox:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    copyBox.title:SetPoint("TOPLEFT", 12, -9)
-    copyBox.title:SetText("Find a group: copy this line (Ctrl+C), then paste it in the LookingForGroup channel")
-    copyBox.edit = CreateFrame("EditBox", nil, copyBox, "InputBoxTemplate")
-    copyBox.edit:SetSize(490, 22)
-    copyBox.edit:SetPoint("TOPLEFT", 16, -32)
-    copyBox.edit:SetAutoFocus(true)
-    copyBox.edit:SetScript("OnEscapePressed", function() copyBox:Hide() end)
-    copyBox.edit:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
-    local close = QR.IconButton(copyBox, "close", "Close", function() copyBox:Hide() end, 12)
-    close:SetPoint("TOPRIGHT", -6, -6)
-    copyBox.hint = copyBox:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    copyBox.hint:SetPoint("BOTTOMLEFT", 14, 8)
-    copyBox.hint:SetText("Type /4 (or the channel's number) in chat, paste, and press Enter. Esc closes this.")
-  end
-  copyBox.edit:SetText(text or "")
-  copyBox:Show()
-  copyBox.edit:SetFocus()
-  copyBox.edit:HighlightText()
 end
 
 ------------------------------------------------------------------------------------------
@@ -472,7 +388,7 @@ end
 -- Choosing the dungeon for a Dungeon Run: every dungeon in your range, best first, with why.
 ------------------------------------------------------------------------------------------
 
--- Starts a run to `d`: the route, the entrance pinned, the LFG line to copy.
+-- Starts a run to `d`: the route, with the entrance pinned.
 function QR.BeginDungeonRun(d)
   if not d then return end
   QR.SetOpt("budget", 0)
@@ -482,7 +398,6 @@ function QR.BeginDungeonRun(d)
   QuestRouteDB.cards = QuestRouteDB.cards or {}
   QuestRouteDB.cards.dungeons = false -- open the Dungeons card
   if d.entrance and QR.SetWaypoint then pcall(QR.SetWaypoint, d.entrance) end
-  if QR.ShowLFGLine and QR.LFGLine then QR.ShowLFGLine(QR.LFGLine(d)) end
   if QR.ShowToast then
     QR.ShowToast("Dungeon Run: " .. d.name, "The route leads you there. Your questing route waits.", "check", QR.Theme.gold, "stop")
   end
@@ -600,6 +515,231 @@ function QR.ShowDungeonPicker(result, fromSession)
   ddlg:Show()
   if QR.FadeTo then QR.FadeTo(ddlg, 1, 0.25) else ddlg:SetAlpha(1) end
   QR.UISound("open")
+end
+
+------------------------------------------------------------------------------------------
+-- Choosing where to level (4.0's plan): "Show my best route", then the zones that fit, best first,
+-- each with why. Picking one makes it the plan.
+------------------------------------------------------------------------------------------
+
+local zdlg
+local zcards = {}
+QR.zoneChooserCards = zcards -- for the tests
+function QR.zoneChooserShown() return zdlg and zdlg:IsShown() or false end
+
+function QR.ShowZoneChooser(result)
+  result = result or QR.last or {}
+  local list, advice, dungeon = {}, nil, nil
+  if QR.PlanZoneOptions then
+    local l, _, a, d = QR.PlanZoneOptions(result)
+    list, advice, dungeon = l or {}, a, d
+  end
+  local T = QR.Theme
+  if not zdlg then
+    zdlg = CreateFrame("Frame", "QuestRouteZoneChooser", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    zdlg:SetWidth(516)
+    zdlg:SetPoint("TOP", UIParent, "TOP", 0, -120)
+    zdlg:SetFrameStrata("DIALOG")
+    zdlg:SetMovable(true); zdlg:EnableMouse(true); zdlg:RegisterForDrag("LeftButton")
+    zdlg:SetScript("OnDragStart", zdlg.StartMoving)
+    zdlg:SetScript("OnDragStop", zdlg.StopMovingOrSizing)
+    zdlg.icon = zdlg:CreateTexture(nil, "ARTWORK")
+    zdlg.icon:SetSize(30, 30); zdlg.icon:SetPoint("TOPLEFT", 14, -14)
+    zdlg.title = zdlg:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    zdlg.title:SetPoint("TOPLEFT", zdlg.icon, "TOPRIGHT", 10, -1); zdlg.title:SetJustifyH("LEFT")
+    zdlg.title:SetText("Where to level")
+    zdlg.sub = zdlg:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    zdlg.sub:SetPoint("TOPLEFT", zdlg.title, "BOTTOMLEFT", 0, -4); zdlg.sub:SetJustifyH("LEFT")
+    zdlg.sub:SetWidth(440)
+    if zdlg.sub.SetWordWrap then zdlg.sub:SetWordWrap(true) end
+    zdlg.close = QR.IconButton(zdlg, "close", "Close", function() zdlg:Hide() end, 14)
+    zdlg.close:SetPoint("TOPRIGHT", -8, -8)
+    zdlg.later = CreateFrame("Button", nil, zdlg, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    zdlg.later:SetSize(90, 20)
+    QR.SkinFlat(zdlg.later, T.bar, T.cardBorder)
+    zdlg.later.text = zdlg.later:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    zdlg.later.text:SetPoint("CENTER"); zdlg.later.text:SetText("Close")
+    zdlg.later:SetScript("OnClick", function() QR.UISound("click"); zdlg:Hide() end)
+    tinsert(UISpecialFrames, "QuestRouteZoneChooser")
+  end
+  QR.SkinFlat(zdlg, T.winBg, T.gold, 0.97)
+  QR.SetIcon(zdlg.icon, "zone")
+  local st = result.st or {}
+  zdlg.sub:SetText("Level " .. (st.level or "?") .. ". Your route stays in the zone you pick, wherever you are; " ..
+    "quests elsewhere wait under Other zones." .. (advice and ("\n|cffffd100" .. advice .. "|r") or ""))
+
+  local y = -14 - 30 - 8 - math.max(12, zdlg.sub:GetStringHeight() or 24) - 10
+  local function place(i, iconKey, title, desc, right, border, onClick)
+    local c = Card(zdlg, i, zcards)
+    c:ClearAllPoints()
+    c:SetPoint("TOPLEFT", 16, y)
+    QR.SetIcon(c.icon, iconKey)
+    c.title:SetText(title)
+    c.desc:SetText(desc)
+    c.stats:SetText(right or "")
+    c:SetBackdropBorderColor(border[1], border[2], border[3], 1)
+    for _, chip in ipairs(c.chips) do chip:Hide() end
+    c:SetScript("OnClick", function() QR.UISound("click"); zdlg:Hide(); onClick() end)
+    local rightW = c.stats:GetStringWidth() or 0
+    c.desc:SetWidth(math.max(160, 484 - 50 - 12 - rightW - 16))
+    c.title:SetWidth(math.max(160, 484 - 50 - 12 - rightW - 16))
+    local h = math.max(46, (c.title:GetStringHeight() or 14) + 3 + (c.desc:GetStringHeight() or 12) + 18)
+    c:SetHeight(h)
+    c:Show()
+    y = y - h - 6
+  end
+  -- (The best zone is first, marked Best pick: choosing it is "show my best route".)
+  local n = 0
+  for _, e in ipairs(list) do
+    n = n + 1
+    local tags = (e.best and "  |cff7fd97fRecommended|r" or "") .. (e.current and "  |cffffd100Your zone now|r" or "")
+    local hex = (QR.colorHex and QR.colorHex[e.rangeColor or "yellow"]) or "9a9484"
+    if e.rangeColor == "yellow" then hex = "ffd100" end -- the game's own yellow reads better than pure yellow here
+    local range = e.min and ("|cff" .. hex .. "  " .. e.min .. "-" .. e.max .. "|r") or ""
+    local target = e.uiMap
+    place(n, "zone", e.name .. range .. tags, (e.why ~= "" and (e.why:gsub("^%l", string.upper) .. ".") or ""),
+      RatingColor(e.verdictLevel) .. e.verdict .. "|r", e.best and T.gold or T.cardBorder, function() QR.SetPlanZone(target) end)
+  end
+  -- a dungeon, when the zones are thin and one's worth it
+  if dungeon then
+    n = n + 1
+    local d = dungeon
+    place(n, "dungeon", "Run " .. d.name .. "|cff9a9484  " .. (d.minL or "") .. "-" .. (d.maxL or "") .. "|r",
+      "A Dungeon Run: its quests to pick up, then the entrance. Your questing route waits until you're back out.",
+      nil, T.cardBorder, function() if QR.BeginDungeonRun then QR.BeginDungeonRun(d) end end)
+  end
+  for i = n + 1, #zcards do zcards[i]:Hide() end
+  y = y - 6
+  zdlg.later:ClearAllPoints(); zdlg.later:SetPoint("TOPRIGHT", -16, y)
+  zdlg:SetHeight(-y + 34)
+  local base = (QR.UIScale and QR.UIScale()) or 1
+  zdlg:SetScale(base * (QR.checkInScale or 1.3) * 0.85)
+  zdlg:SetAlpha(0)
+  zdlg:Show()
+  if QR.FadeTo then QR.FadeTo(zdlg, 1, 0.25) else zdlg:SetAlpha(1) end
+  QR.UISound("open")
+end
+
+------------------------------------------------------------------------------------------
+-- Your changes (4.0): what you skipped, hid or chose, each with an undo; reset the route.
+------------------------------------------------------------------------------------------
+
+local cdlg
+local ccards = {}
+QR.changesCards = ccards -- for the tests
+
+local function FlatButton(parent, label, w)
+  local T = QR.Theme
+  local b = CreateFrame("Button", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  b:SetSize(w or 100, 20)
+  QR.SkinFlat(b, T.bar, T.cardBorder)
+  b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  b.text:SetPoint("CENTER"); b.text:SetText(label)
+  return b
+end
+
+function QR.ShowYourChanges()
+  local T = QR.Theme
+  if not cdlg then
+    cdlg = CreateFrame("Frame", "QuestRouteYourChanges", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    cdlg:SetWidth(516)
+    cdlg:SetPoint("TOP", UIParent, "TOP", 0, -120)
+    cdlg:SetFrameStrata("DIALOG")
+    cdlg:SetMovable(true); cdlg:EnableMouse(true); cdlg:RegisterForDrag("LeftButton")
+    cdlg:SetScript("OnDragStart", cdlg.StartMoving)
+    cdlg:SetScript("OnDragStop", cdlg.StopMovingOrSizing)
+    cdlg.icon = cdlg:CreateTexture(nil, "ARTWORK")
+    cdlg.icon:SetSize(30, 30); cdlg.icon:SetPoint("TOPLEFT", 14, -14)
+    cdlg.title = cdlg:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    cdlg.title:SetPoint("TOPLEFT", cdlg.icon, "TOPRIGHT", 10, -1); cdlg.title:SetJustifyH("LEFT")
+    cdlg.title:SetText("Your changes")
+    cdlg.sub = cdlg:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    cdlg.sub:SetPoint("TOPLEFT", cdlg.title, "BOTTOMLEFT", 0, -4); cdlg.sub:SetJustifyH("LEFT")
+    cdlg.sub:SetWidth(440)
+    if cdlg.sub.SetWordWrap then cdlg.sub:SetWordWrap(true) end
+    cdlg.close = QR.IconButton(cdlg, "close", "Close", function() cdlg:Hide() end, 14)
+    cdlg.close:SetPoint("TOPRIGHT", -8, -8)
+    cdlg.done = FlatButton(cdlg, "Close", 90)
+    cdlg.done:SetScript("OnClick", function() QR.UISound("click"); cdlg:Hide() end)
+    -- Reset asks once more before it clears anything (it can undo a lot at once).
+    cdlg.reset = FlatButton(cdlg, "Reset route", 120)
+    cdlg.reset:SetScript("OnClick", function(self)
+      QR.UISound("click")
+      if not self.armed then
+        self.armed = true
+        self.text:SetText("Click again to reset")
+        return
+      end
+      self.armed = nil
+      if QR.UnskipAll then QR.UnskipAll() end
+      local plan = QuestRouteCharDB and QuestRouteCharDB.plan
+      if plan and plan.chosen and QR.BestPlan then QR.BestPlan() end
+      QR.ShowYourChanges()
+    end)
+    cdlg.unhide = FlatButton(cdlg, "Unhide all", 100)
+    cdlg.unhide:SetScript("OnClick", function() QR.UISound("click"); if QR.UnhideAll then QR.UnhideAll() end; QR.ShowYourChanges() end)
+    tinsert(UISpecialFrames, "QuestRouteYourChanges")
+  end
+  QR.SkinFlat(cdlg, T.winBg, T.gold, 0.97)
+  QR.SetIcon(cdlg.icon, "next")
+  cdlg.reset.armed = nil
+  cdlg.reset.text:SetText("Reset route")
+
+  local list = QR.YourChanges and QR.YourChanges() or {}
+  local plan = QuestRouteCharDB and QuestRouteCharDB.plan
+  local entries = {}
+  if plan and plan.chosen then
+    entries[#entries + 1] = { title = "Your zone: " .. (plan.name or "?"), desc = "You chose it. Click to go back to Headway's best pick.",
+      undo = function() if QR.BestPlan then QR.BestPlan() end end }
+  end
+  local hidden = 0
+  for _, c in ipairs(list) do
+    if c.kind == "hide" then
+      hidden = hidden + 1
+      entries[#entries + 1] = { title = "Hidden: " .. c.title, desc = "Off the route until you unhide it. Click to unhide.", undo = c.undo }
+    else
+      entries[#entries + 1] = { title = "Skipped: " .. c.title, desc = "Off the route until you log out. Click to bring it back.", undo = c.undo }
+    end
+  end
+  cdlg.sub:SetText(#entries == 0 and "Nothing changed: this is Headway's recommended route." or
+    "Click any of these to undo it. Reset route brings back everything you skipped and Headway's own zone pick; hidden quests stay hidden.")
+
+  local y = -14 - 30 - 8 - math.max(12, cdlg.sub:GetStringHeight() or 24) - 10
+  for i, e in ipairs(entries) do
+    local c = Card(cdlg, i, ccards)
+    c:ClearAllPoints()
+    c:SetPoint("TOPLEFT", 16, y)
+    QR.SetIcon(c.icon, e.title:find("^Hidden") and "abandon" or e.title:find("^Your zone") and "zone" or "next")
+    c.title:SetText(e.title)
+    c.desc:SetText(e.desc)
+    c.stats:SetText("|cff9a9484Undo|r")
+    c:SetBackdropBorderColor(T.cardBorder[1], T.cardBorder[2], T.cardBorder[3], 1)
+    for _, chip in ipairs(c.chips) do chip:Hide() end
+    local undo = e.undo
+    c:SetScript("OnClick", function() QR.UISound("click"); undo(); QR.ShowYourChanges() end)
+    c.desc:SetWidth(400); c.title:SetWidth(400)
+    local h = math.max(42, (c.title:GetStringHeight() or 14) + 3 + (c.desc:GetStringHeight() or 12) + 16)
+    c:SetHeight(h)
+    c:Show()
+    y = y - h - 6
+  end
+  for i = #entries + 1, #ccards do ccards[i]:Hide() end
+  y = y - 6
+  cdlg.done:ClearAllPoints(); cdlg.done:SetPoint("TOPRIGHT", -16, y)
+  cdlg.reset:ClearAllPoints(); cdlg.reset:SetPoint("TOPLEFT", 16, y)
+  if #entries > hidden then cdlg.reset:Show() else cdlg.reset:Hide() end
+  cdlg.unhide:ClearAllPoints(); cdlg.unhide:SetPoint("LEFT", cdlg.reset, "RIGHT", 8, 0)
+  if hidden >= 2 then cdlg.unhide:Show() else cdlg.unhide:Hide() end
+  if not cdlg.reset:IsShown() then cdlg.unhide:ClearAllPoints(); cdlg.unhide:SetPoint("TOPLEFT", 16, y) end
+  cdlg:SetHeight(-y + 34)
+  local base = (QR.UIScale and QR.UIScale()) or 1
+  cdlg:SetScale(base * (QR.checkInScale or 1.3) * 0.85)
+  if not cdlg:IsShown() then
+    cdlg:SetAlpha(0)
+    cdlg:Show()
+    if QR.FadeTo then QR.FadeTo(cdlg, 1, 0.25) else cdlg:SetAlpha(1) end
+    QR.UISound("open")
+  end
 end
 
 ------------------------------------------------------------------------------------------

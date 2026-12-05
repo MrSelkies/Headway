@@ -23,10 +23,13 @@ rt.execute("""
     for _, it in ipairs(s.items or {}) do for _, it0 in ipairs(s1.items or {}) do if it.q.id == it0.q.id then still = true end end end
   end
   tlog('right-click skipped "' .. desc .. '": stops ' .. n0 .. ' -> ' .. #r2.stops .. ', gone from route: ' .. tostring(not still) .. ', skipped count ' .. QR.skipped.count)
-  local skipRow
-  for _, row in ipairs(QR.last.rows) do if row.onClick and row.text:find('skipped') then skipRow = row end end
-  tlog('skipped row: ' .. tostring(skipRow and QR.StripColors(skipRow.text)))
-  skipRow.onClick()
+  if QR.UpdateFooter then QR.UpdateFooter(QR.last) end
+  local foot = QuestRouteFooter
+  tlog('footer: ' .. tostring(foot and foot.shown and QR.StripColors(rawget(foot.text, 'text') or '?')))
+  foot.scripts.OnClick(foot) -- opens Your changes; clicking a change undoes it
+  local card = QR.changesCards[1]
+  tlog('your changes: ' .. tostring(card and QR.StripColors(rawget(card.title, 'text') or '?')))
+  card.scripts.OnClick(card)
   tlog('after bring-back: stops ' .. #QR.last.route.stops .. ', skipped count ' .. QR.skipped.count)
 
   -- tooltip details for a turn-in stop

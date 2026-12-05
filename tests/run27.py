@@ -90,7 +90,7 @@ rt.execute("""
   -- check-in line, level toast, minimap tooltip
   QR.Compute()
   local lines = QR.CheckInLines(QR.last)
-  for _, l in ipairs(lines) do if l:find('Talents') then tl('check-in: ' .. QR.StripColors(l)) end end
+  for _, l in ipairs(lines) do tl('check-in: ' .. QR.StripColors(l)) end
   local toast
   local st = QR.ShowToast
   QR.ShowToast = function(t, s) toast = t .. ' | ' .. QR.StripColors(s):gsub('\\n', ' / ') end
@@ -139,12 +139,10 @@ rt.execute("""
   tl('hidden with the talent window: ' .. tostring(not tp.shown))
   QR.SetTalentBuild(nil)
 
-  -- the role for the LFG line (warlock: no role word)
-  tl('group role (warlock): ' .. tostring((QR.GroupRole())))
   UnitClass = function() return "Paladin", "PALADIN" end
   talents[2][4] = 0; talents[15][4] = 0; talents[16][4] = 0; talents[11+7][4] = 5
   QR.ClearTalentCache()
-  tl('paladin tree points ' .. table.concat(QR.TalentTreePoints(), '/') .. ' -> role ' .. tostring((QR.GroupRole())) .. '; builds for class: ' .. (type((QR.ClassBuilds())) == 'table' and 'a list' or 'none'))
+  tl('paladin tree points ' .. table.concat(QR.TalentTreePoints(), '/') .. '; builds for class: ' .. (type((QR.ClassBuilds())) == 'table' and 'a list' or 'none'))
   -- every class's build: 51 points, and advice works by points spent
   C_Traits = nil; UnitCharacterPoints = function() return 3 end; UnitLevel = function() return 30 end
   for cls, builds in pairs(QR.talentBuilds) do

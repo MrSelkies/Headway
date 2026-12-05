@@ -89,6 +89,8 @@ jobs:
           META=$(jq -n --rawfile log notes.md --arg name "Headway $V" --argjson ids "$IDS" \
                  '{changelog: $log, changelogType: "markdown", displayName: $name, gameVersions: $ids, releaseType: "release",
                    relations: {projects: [{slug: "questie", type: "requiredDependency"},
+                                          {slug: "gearscout-upgrade-finder", type: "optionalDependency"},
+                                          {slug: "shortest-path-forever", type: "optionalDependency"},
                                           {slug: "openmap", type: "optionalDependency"}]}}')
           curl -sf -H "X-Api-Token: $CF_API_KEY" \
                --form-string "metadata=$META" -F "file=@QuestRoute-$V.zip" \

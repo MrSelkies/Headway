@@ -1,0 +1,9 @@
+1g: Shadow Bolt 4, Corruption 3, Health Funnel 2 and 1 more (69s)
+40s: Train 2 now (33s): Ritual of Summoning, Shadow Bolt 4. The rest when you have 29s more
+   panel: Train now  33s of your 40s
+   panel: Ritual of Summoning  new spell
+   panel: Shadow Bolt 4  you use it
+   panel: When you have 29s more
+   panel: Corruption 3  18s
+   panel: Health Funnel 2  18s
+10s: Nothing you can afford yet: 59s more for Ritual of Summoning and 3 more

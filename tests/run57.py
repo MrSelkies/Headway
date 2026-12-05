@@ -1,27 +1,48 @@
+# Dungeon Run chains, from Questie alone (no other addon): Serpentbloom (31) opens after
+# "Fetch the Herb" (80, from Mebok) then "Report to Ebru" (81). 81 names 80 only through 80's
+# nextQuestInChain (the reverse link); 31 names 81 in preQuestSingle. A third, longer chain
+# (Leaders' 3-step test quest 34) is offered, not added. A short chain near you is on by
+# default; clicking takes it off and puts it back.
 exec(open("run20.py").read().split('if sc == "route":')[0].replace('exec(open("run6.py")', 'exec(open("run6.py")'))
 rt.execute("""
   TL = {}
   local function tl(s) TL[#TL+1] = s end
   local ok, e = pcall(function()
   local QR = QuestRouteCore
-  -- Serpentbloom (31) is locked behind a two-step chain: 80 (from Mebok, Barrens) then 81
-  local EXTRA = { [80] = { name = 'Fetch the Herb', zoneOrSort = 17, requiredLevel = 12, questLevel = 16, startedBy = { { 212 } } },
-                  [81] = { name = 'Report to Ebru', zoneOrSort = 17, requiredLevel = 12, questLevel = 16, startedBy = { { 211 } } } }
+  local EXTRA = {
+    [80] = { name = 'Fetch the Herb', zoneOrSort = 17, requiredLevel = 12, questLevel = 16, startedBy = { { 212 } }, nextQuestInChain = 81 },
+    [81] = { name = 'Report to Ebru', zoneOrSort = 17, requiredLevel = 12, questLevel = 16, startedBy = { { 211 } } },
+    [34] = { name = 'Fang Lore', zoneOrSort = 718, requiredLevel = 15, questLevel = 19, startedBy = { { 211 } }, preQuestGroup = { 92 } },
+    [90] = { name = 'Far Away One', zoneOrSort = 17, requiredLevel = 12, questLevel = 16, startedBy = { { 213 } } },
+    [91] = { name = 'Far Away Two', zoneOrSort = 17, requiredLevel = 12, questLevel = 16, startedBy = { { 213 } }, preQuestSingle = { 90 } },
+    [92] = { name = 'Far Away Three', zoneOrSort = 17, requiredLevel = 12, questLevel = 16, startedBy = { { 213 } }, preQuestSingle = { 91 } },
+  }
   local qGet = LibQuestieDB.Quest.Get
-  LibQuestieDB.Quest.Get = function(id, key) if EXTRA[id] then return EXTRA[id][key] end return qGet(id, key) end
-  local nGet = LibQuestieDB.Npc.Get
-  LibQuestieDB.Npc.Get = function(id, key) if key == 'friendlyToFaction' and (id == 211 or id == 212) then return 'AH' end return nGet(id, key) end
+  LibQuestieDB.Quest.Get = function(id, key)
+    if EXTRA[id] then return EXTRA[id][key] end
+    if id == 31 and key == 'preQuestSingle' then return { 81 } end
+    return qGet(id, key)
+  end
+  local all = LibQuestieDB.Quest.GetAllIds
+  LibQuestieDB.Quest.GetAllIds = function() local t = all() for id in pairs(EXTRA) do t[#t+1] = id end return t end
   local qdb = QuestieLoader:ImportModule('QuestieDB')
   local DONE = {}
-  qdb.IsDoable = function(id) if id == 31 then return DONE[81] or false end if id == 81 then return DONE[80] or false end return not COMPLETED[id] and not DONE[id] end
+  local NEEDS = { [31] = 81, [81] = 80, [34] = 92, [92] = 91, [91] = 90 }
+  qdb.IsDoable = function(id)
+    if DONE[id] or COMPLETED[id] then return false end
+    if NEEDS[id] then return DONE[NEEDS[id]] or false end
+    return true
+  end
   C_QuestLog = C_QuestLog or {}
   C_QuestLog.IsQuestFlaggedCompleted = function(id) return DONE[id] or COMPLETED[id] or false end
-  ForeverDungeonJournal_NS = { QUEST_PREREQ_CHAINS = { [31] = { { id = 80, name = 'Fetch the Herb' }, { id = 81, name = 'Report to Ebru' } } } }
+  QR.ResetDungeonIndex(); QR.BuildDungeonIndex(); QR.ClearDbCache()
   QR.Compute()
   SlashCmdList.QUESTROUTE("full"); QR.Refresh()
   local sw = QR.SetWaypoint; QR.SetWaypoint = function() end
   local d
   for _, x in ipairs(QR.last.dungeons or {}) do if x.name == 'Wailing Caverns' then d = x end end
+  tl('chain for Serpentbloom: ' .. table.concat(QR.DungeonChain(31), ' > '))
+  tl('chain for Fang Lore: ' .. table.concat(QR.DungeonChain(34), ' > '))
   QR.SetRouteStyle('dungeon', d, true)
   QR.SetWaypoint = sw
   local function show(label)
@@ -32,14 +53,20 @@ rt.execute("""
       t[#t+1] = (s.kind or table.concat(w, '+')) end return t end)(), ' > '))
     for _, row in ipairs(QR.last.rows) do
       local t = QR.StripColors(row.text or '')
-      if t:find('chain') then tl('   row: ' .. t .. (row.onClick and ' [click]' or '')) end
+      if t:find('chain') or t:find('steps?,') then tl('   row: ' .. t .. (row.onClick and ' [click]' or '')) end
     end
     return QR.last.rows
   end
-  for _, x in ipairs(QR.Compute().dungeons or {}) do if x.name == 'Wailing Caverns' then tl('dbg locked ' .. #(x.locked or {}) .. ' avail ' .. #x.avail .. ' dj ' .. tostring(QR.DJInstalled()) .. ' chain ' .. tostring(QR.DJChain(31) ~= nil) .. ' forme ' .. tostring(QR.QuestForMe(31))) end end
-  local rows = show('run, chain not added')
-  for _, row in ipairs(rows) do if row.onClick and QR.StripColors(row.text or ''):find('Serpentbloom') then row.onClick() end end
-  show('chain added')
+  local function click(rows, what)
+    for _, row in ipairs(rows) do if row.onClick and QR.StripColors(row.text or ''):find(what) then row.onClick() return end end
+  end
+  local rows = show('run starts')
+  click(rows, 'Serpentbloom')
+  rows = show('Serpentbloom taken off')
+  click(rows, 'Serpentbloom')
+  rows = show('put back')
+  click(rows, 'Fang Lore')
+  show('Fang Lore added')
   DONE[80] = true
   show('step 1 done')
   DONE[81] = true

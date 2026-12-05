@@ -13,7 +13,8 @@ local ICONS = "Interface\\AddOns\\QuestRoute\\Media\\Icons\\"
 ------------------------------------------------------------------------------------------
 
 -- How long each kind of toast stays up (seconds). Hovering a toast pauses it; X closes it.
-QR.toastTimes = { goal = 60, recap = 45, town = 30, level = 15, stop = 10, default = 12 }
+-- 3 seconds for every kind: longer ones felt like they hung around (Sam, 3 Dec).
+QR.toastTimes = { goal = 3, recap = 3, town = 3, level = 3, stop = 3, default = 3 }
 local MAX_TOASTS = 3
 local toasts = {} -- visible, newest first
 local pool = {}
@@ -65,7 +66,7 @@ local function NewToast()
     dt = math.min(dt or 0, 0.1)
     if self.hover then self:SetAlpha(1) return end
     self.t = (self.t or 0) + dt
-    local t, life = self.t, self.life or 12
+    local t, life = self.t, self.life or 3
     if t < 0.25 then self:SetAlpha(t / 0.25)
     elseif t < life - 0.8 then self:SetAlpha(1)
     elseif t < life then self:SetAlpha((life - t) / 0.8)

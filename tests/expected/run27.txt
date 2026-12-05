@@ -17,7 +17,9 @@ demo missing: Master Summoner, Improved Voidwalker, Demonic Brand, Fel Dominatio
 chosen -> Affliction (chosen)
 off -> nil, reminder nil
 no tree: Affliction, checked false, unspent 2, next Improved Corruption (2 points, rank 5), then Grim Reach (rank 1)
-check-in: Talents  4 talent points to spend: Fel Vitality (3 points, 3/3), then Suppression (4 points, 4/5)
+check-in: Route  The Barrens, 12 stops, ~1 h 27 min  (+8,250 xp)
+check-in: Next level  in ~1 h 18 min (stop 10)
+check-in: Also  Train new spells, spend 4 talent points
 level toast: Level 19! | New spells at your class trainer / Talent: Fel Vitality (1/3)
 tooltip: |TInterface\AddOns\QuestRoute\Media\Icons\alert:14:14:0:0|t 4 talent points to spend: Fel Vitality (3 points, 3/3), then Suppression (4 points, 4/5)
 slash: Headway: Demonology leveling build (matches your talents)
@@ -45,8 +47,7 @@ talent panel shown true, build button "Demonology"
   tp: Not in your tree, skipped: Master Summoner, Improved Voidwalker, Demonic Brand, Fel Domination, Demonic Sacrifice, Soul Link, Demonic Knowledge, Demonic Aegis, Master Demonologist, Demonic Pact.
 build menu: Automatic / Affliction / Demonology / Destruction / Off -> now Affliction
 hidden with the talent window: true
-group role (warlock): nil
-paladin tree points 0/0/5 -> role DPS; builds for class: a list
+paladin tree points 0/0/5; builds for class: a list
 HUNTER beastmastery: 51 points; at 30 with 3 unspent -> Ferocity (2 points, rank 2), then Intimidation (rank 1)
 WARRIOR arms: 51 points; at 30 with 3 unspent -> Two-Handed Weapon Specialization (rank 3), then Deep Wounds (rank 3)
 WARRIOR protection: 51 points; at 30 with 3 unspent -> Improved Sunder Armor (rank 3), then Defiance (rank 2)

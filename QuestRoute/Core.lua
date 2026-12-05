@@ -795,7 +795,47 @@ end
 
 QR.AddSpawnPoints = AddSpawnPoints
 
+-- An NPC that walks a path (Questie's `waypoints`): a named NPC (three spawns or fewer) whose path is
+-- known. Its path's points count as places to find it, so the route aims at the nearest point of the
+-- path, and the quest is marked "Patrols" (4.0, #32). Questie draws the path on the map; Headway
+-- doesn't. `ctx.patrol` gets the NPC's name.
+local function AddNpcPoints(list, npc, label, ctx)
+  -- where you found them yourself, when Questie had them 30+ yards off or nowhere (Learn.lua)
+  local learned = QR.LearnedNpcSpot and QR.LearnedNpcSpot(npc)
+  if learned then
+    list[#list + 1] = { uiMap = learned.uiMap, zx = learned.zx, zy = learned.zy, label = label, learnedNpc = true }
+    return
+  end
+  local spawns = dbGet("Npc", npc, "spawns")
+  AddSpawnPoints(list, spawns, label)
+  local wp = dbGet("Npc", npc, "waypoints")
+  if type(wp) ~= "table" or next(wp) == nil then return end
+  local n = 0
+  if type(spawns) == "table" then
+    for _, coords in pairs(spawns) do if type(coords) == "table" then for _ in pairs(coords) do n = n + 1 end end end
+  end
+  if n > 3 then return end
+  local before = #list
+  for areaId, paths in pairs(wp) do
+    if type(paths) == "table" then
+      for _, path in pairs(paths) do
+        if type(path) == "table" and type(path[1]) == "number" then path = { path } end -- (one point, not a path)
+        if type(path) == "table" then
+          for _, c in pairs(path) do
+            if type(c) == "table" and type(c[1]) == "number" and type(c[2]) == "number" and c[1] >= 0 and c[2] >= 0 then
+              list[#list + 1] = { area = areaId, zx = c[1], zy = c[2], label = label }
+            end
+          end
+        end
+      end
+    end
+  end
+  if #list > before and ctx then ctx.patrol = ctx.patrol or label or dbGet("Npc", npc, "name") end
+end
+QR.AddNpcPoints = AddNpcPoints
+
 local function NameOf(kind, id) return dbGet(kind, id, "name") end
+local finCache -- (QR.FinisherSpots' cache, below)
 
 local function ObjectiveSources(qid)
   local srcs = {}
@@ -823,10 +863,10 @@ local function ObjectiveSources(qid)
   return srcs
 end
 
-local function SourcePoints(src, list)
+local function SourcePoints(src, list, ctx)
   local cap = QR.config.maxDropSources
   if src.kind == "Npc" then
-    AddSpawnPoints(list, dbGet("Npc", src.id, "spawns"), src.name)
+    AddNpcPoints(list, src.id, src.name, ctx)
   elseif src.kind == "Object" then
     AddSpawnPoints(list, dbGet("Object", src.id, "spawns"), src.name)
   elseif src.kind == "Item" then
@@ -843,7 +883,7 @@ local function SourcePoints(src, list)
       AddSpawnPoints(list, dbGet("Object", ob, "spawns"), src.name)
     end
   elseif src.kind == "Credit" then
-    if src.root then AddSpawnPoints(list, dbGet("Npc", src.root, "spawns"), src.name) end
+    if src.root then AddNpcPoints(list, src.root, src.name, ctx) end
     local n = 0
     for _, id in pairs(src.ids or {}) do
       n = n + 1
@@ -865,14 +905,14 @@ local function ObjectiveDone(src, logObjs)
   return false
 end
 
-local function FinisherPoints(qid, list)
+local function FinisherPoints(qid, list, ctx)
   local fb = dbGet("Quest", qid, "finishedBy")
   if type(fb) ~= "table" then return nil end
   local first
   for _, npc in pairs(fb[1] or {}) do
     local nm = NameOf("Npc", npc)
     first = first or nm
-    AddSpawnPoints(list, dbGet("Npc", npc, "spawns"), nm)
+    AddNpcPoints(list, npc, nm, ctx)
   end
   for _, ob in pairs(fb[2] or {}) do
     local nm = NameOf("Object", ob)
@@ -890,7 +930,7 @@ local function Finalize(raw)
   local i = 1
   while i <= count do
     local r = raw[floor(i)]
-    local ui = UiMapForArea(r.area)
+    local ui = r.uiMap or UiMapForArea(r.area) -- (a learned spot comes by map, not area)
     local cont, wx, wy = ToWorld(ui, r.zx / 100, r.zy / 100)
     out[#out + 1] = { area = r.area, uiMap = ui, zx = r.zx, zy = r.zy, cont = cont, x = wx, y = wy, label = r.label }
     i = i + step
@@ -909,11 +949,12 @@ function QR.QuestPoints(q)
   if c and c.sig == sig and c.ready then return c.points, c.npc, c.learnedOnly end
 
   local raw, npc = {}, nil
+  local ctx = {}
   if q.complete then
-    npc = FinisherPoints(q.id, raw)
+    npc = FinisherPoints(q.id, raw, ctx)
   else
     for _, s in ipairs(ObjectiveSources(q.id)) do
-      if not ObjectiveDone(s, q.objectives) then SourcePoints(s, raw) end
+      if not ObjectiveDone(s, q.objectives) then SourcePoints(s, raw, ctx) end
     end
   end
   local pts = Finalize(raw)
@@ -927,24 +968,37 @@ function QR.QuestPoints(q)
     end
   end
   local ready = LQ() ~= nil and (#pts == 0 or pts[1].x ~= nil)
-  QR.locCache[q.id] = { sig = sig, points = pts, npc = npc, ready = ready, learnedOnly = learnedOnly }
+  QR.locCache[q.id] = { sig = sig, points = pts, npc = npc, ready = ready, learnedOnly = learnedOnly, patrol = ctx.patrol }
   return pts, npc, learnedOnly
 end
 
+-- The NPC this quest needs right now walks a path: its name, or nil.
+function QR.QuestPatrol(q)
+  if not (q and q.id) then return nil end
+  if q.projected then
+    local f = finCache and finCache[q.id]
+    return f and f.patrol or nil
+  end
+  if q.pickup and QR.StarterPatrol then return QR.StarterPatrol(q.id) end
+  local c = QR.locCache[q.id]
+  return c and c.patrol or nil
+end
+
 -- Where an unfinished quest will be turned in (for planning the turn-in ahead).
-local finCache = {}
+finCache = {}
 function QR.FinisherSpots(q)
   if not q.id then return nil end
   local c = finCache[q.id]
   if c and c.ready then return c.points, c.npc end
   local raw = {}
-  local npc = FinisherPoints(q.id, raw)
+  local ctx = {}
+  local npc = FinisherPoints(q.id, raw, ctx)
   local pts = Finalize(raw)
   if #pts == 0 and QR.LearnedPoints then
     local lp = QR.LearnedPoints(q.id, true)
     if lp then pts = lp; npc = npc or "turn-in spot (learned)" end
   end
-  finCache[q.id] = { points = pts, npc = npc, ready = LQ() ~= nil and (#pts == 0 or pts[1].x ~= nil) }
+  finCache[q.id] = { points = pts, npc = npc, ready = LQ() ~= nil and (#pts == 0 or pts[1].x ~= nil), patrol = ctx.patrol }
   return pts, npc
 end
 function QR.ClearFinisherCache() finCache = {} end
@@ -1136,7 +1190,11 @@ function QR.BuildRoute(st)
       local pts, npc, learned = QR.QuestPoints(q)
       q.npc = npc
       q.learned = learned or nil
-      local spot = QR.PickSpot(pts, st.player)
+      -- (a turn-in is a person in one spot: the nearest of their spawns, never an average, so
+      -- the pin lands on them; work keeps the densest spot near you)
+      local spot
+      if (b == "turnin" or q.complete) and QR.PickNearest then spot = QR.PickNearest(pts, st.player) or QR.PickSpot(pts, st.player)
+      else spot = QR.PickSpot(pts, st.player) end
       if QR.RewardUpgrade then q.reward = QR.RewardUpgrade(q.id, st) end
       if spot and spot.x then
         -- For quest work (kill, collect), keep where its mobs and objects actually are, so the route
@@ -1175,6 +1233,9 @@ function QR.BuildRoute(st)
       local cq = st.classQuests or { core = {}, optional = {} }
       st.classQuests = cq
       local core, rest = {}, {}
+      for i = #cands, 1, -1 do -- skipped and hidden quests aren't suggested (before the limit)
+        if QR.IsSkippedQuest and QR.IsSkippedQuest(cands[i].q) then tremove(cands, i) end
+      end
       for _, cnd in ipairs(cands) do
         cnd.q.bucket = "pickup"
         if QR.RewardUpgrade then cnd.q.reward = QR.RewardUpgrade(cnd.q.id, st) end
@@ -1214,7 +1275,7 @@ function QR.BuildRoute(st)
       local q = it.q
       if q.bucket == "active" and q.id and it.spot and it.spot.x and not (QR.IsSkippedQuest and QR.IsSkippedQuest(q)) then
         local fpts, fnpc = QR.FinisherSpots(q)
-        local fs = fpts and #fpts > 0 and QR.PickSpot(fpts, it.spot) or nil
+        local fs = fpts and #fpts > 0 and ((QR.PickNearest and QR.PickNearest(fpts, it.spot)) or QR.PickSpot(fpts, it.spot)) or nil
         if fs and fs.x and fs.cont == it.spot.cont then
           q.turninPlanned = true
           planned[#planned + 1] = {
@@ -1235,7 +1296,17 @@ function QR.BuildRoute(st)
     end
   end
 
+  -- The plan: the route is about the zone you're leveling in; other zones'
+  -- quests get their own list. ZonePlan.lua.
+  local otherItems = {}
+  if QR.PlanSplit then
+    local ok, mine, other = pcall(QR.PlanSplit, items, st)
+    if ok and mine then items, otherItems = mine, other or {}
+    elseif not ok and QR.LogError then QR.LogError("plan", mine) end
+  end
+
   tsort(items, function(a, b) return a.value > b.value end)
+  tsort(otherItems, function(a, b) return a.value > b.value end)
 
   -- Quests whose spots are close share a stop. Quest-giver visits (turn-ins, pick-ups) and quest
   -- work out in the field (kill, collect) only share one when they're right next to each other:
@@ -1257,8 +1328,9 @@ function QR.BuildRoute(st)
     if kind == "later" or s.kinds.later then return nil end
     return mixR
   end
+  local function Cluster(list)
   local stops = {}
-  for _, it in ipairs(items) do
+  for _, it in ipairs(list) do
     local placed = false
     local kind = Kind(it)
     for _, s in ipairs(stops) do
@@ -1282,6 +1354,10 @@ function QR.BuildRoute(st)
       }
     end
   end
+  return stops
+  end
+  local stops = Cluster(items)
+  local otherZones = Cluster(otherItems)
 
   -- Trainer, repair and vendor stops are routed like any other stop.
   if QR.ServiceStops then
@@ -1296,6 +1372,12 @@ function QR.BuildRoute(st)
   -- Stops on another continent go to their own list instead of dragging the route across an ocean.
   local start = (st.player and st.player.x) and st.player or nil
   local homeCont = start and start.cont
+  -- With a plan, the route is on the plan's continent, ordered from where you are when you're on
+  -- it (or from where you left off when you're not).
+  if st.plan and QR.PlanStart then
+    local cont, from = QR.PlanStart(st)
+    if cont then homeCont, start = cont, from end
+  end
   if not homeCont then
     local count = {}
     for _, s in ipairs(stops) do count[s.cont] = (count[s.cont] or 0) + 1 end
@@ -1337,6 +1419,11 @@ function QR.BuildRoute(st)
     end
   end
 
+  -- The plan's route never runs past something worth doing in another zone (a city turn-in, a quest
+  -- giver just over the border): those close to the route go on it, where they cost least. The rest
+  -- wait under Other zones; pick-ups there are dropped (they were only suggestions).
+  if #otherZones > 0 and QR.PlanPassBy then otherZones = QR.PlanPassBy(ordered, otherZones, start, homeCont, st.player) end
+
   -- Drop low-value stops that cost a long detour; list them separately.
   local outOfWay = {}
   local changed = true
@@ -1362,6 +1449,7 @@ function QR.BuildRoute(st)
   end
 
   QR.PruneOrphanTurnins(ordered, outOfWay)
+  if QR.PlanKeepWhole and #ordered > 0 then otherZones = QR.PlanKeepWhole(ordered, outOfWay, otherZones) end
   for _, s in ipairs(elsewhere) do
     for i = #(s.items or {}), 1, -1 do if s.items[i].q.projected then tremove(s.items, i) end end
   end
@@ -1383,10 +1471,17 @@ function QR.BuildRoute(st)
   finish(ordered, start)
   finish(outOfWay, nil)
   finish(elsewhere, nil)
+  for i = #otherZones, 1, -1 do
+    local s = otherZones[i]
+    for j = #(s.items or {}), 1, -1 do if s.items[j].q.projected then tremove(s.items, j) end end
+    if #s.items == 0 then tremove(otherZones, i) end
+  end
+  finish(otherZones, nil)
   for _, s in ipairs(outOfWay) do s.leg = nil end -- not on the route, so no leg distance
   for _, s in ipairs(elsewhere) do s.leg = nil end
+  for _, s in ipairs(otherZones) do s.leg = nil end
 
-  return { stops = ordered, outOfWay = outOfWay, elsewhere = elsewhere, buckets = buckets }
+  return { stops = ordered, outOfWay = outOfWay, elsewhere = elsewhere, otherZones = otherZones, buckets = buckets }
 end
 
 -- A planned turn-in only makes sense if the stop where you finish that quest is still on the route

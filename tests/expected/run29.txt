@@ -2,4 +2,3 @@ shaman: out of Ankh (for Reincarnation)
 shaman with ankhs: nil
 warlock: out of Soul Shard (Drain Soul as a mob dies)
 hunter: low on ammo (35 left)
-check-in: Supplies  low on ammo (35 left)

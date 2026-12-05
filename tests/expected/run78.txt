@@ -1,0 +1,4 @@
+route: 1. Crossroads | 2. Turn-in beside the road (on the way) | 3. Lushwater Oasis | 4. Ratchet
+other zones: Thunder Bluff turn-in
+city on the route (Orgrimmar a city: true): 1. Turn-in across Orgrimmar | 2. Trainer in Orgrimmar | 3. Crossroads
+another continent: stays under other zones true

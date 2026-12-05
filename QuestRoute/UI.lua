@@ -44,10 +44,6 @@ end
 
 function QR.ClearWaypoint(silent)
   local a = QR.activePin
-  if a and a.via == "tomtom" and TomTom and TomTom.RemoveWaypoint and QR.tomUid then
-    pcall(TomTom.RemoveWaypoint, TomTom, QR.tomUid)
-    QR.tomUid = nil
-  end
   if C_Map and C_Map.ClearUserWaypoint and (not a or a.via == "map") then
     pcall(C_Map.ClearUserWaypoint)
   end
@@ -81,21 +77,15 @@ function QR.TogglePin(pin, button)
   end
 end
 
+-- Pins are the game's own map pin, nothing else. (Headway used to send them to TomTom when a global
+-- TomTom existed; Shortest Path Forever defines one when TomTom isn't installed, so pins started its
+-- journeys and said "TomTom arrow set" to players without TomTom. TomTom was never part of Headway:
+-- removed, Sam 4 Dec. Shortest Path Forever still plans a journey to the game's map pin by itself,
+-- with its "Route to your map pin" setting.)
 SetWaypointRaw = function(pin, quiet)
   local Say = quiet and function() end or Say
   local x, y = pin.zx / 100, pin.zy / 100
   local where = string.format("%s %.0f, %.0f", QR.MapName(pin.uiMap) or "?", pin.zx, pin.zy)
-
-  if TomTom and TomTom.AddWaypoint then
-    if QR.tomUid and TomTom.RemoveWaypoint then pcall(TomTom.RemoveWaypoint, TomTom, QR.tomUid) end
-    local ok, uid = pcall(TomTom.AddWaypoint, TomTom, pin.uiMap, x, y,
-      { title = pin.label or "Headway", crazy = true, from = "Headway" })
-    if ok then
-      QR.tomUid = uid
-      Say("TomTom arrow set: " .. where .. ". Click Unpin (or right-click Pin) to remove it.")
-      return "tomtom"
-    end
-  end
 
   if TryUserWaypoint(pin.uiMap, x, y) then
     Say("Map pin set: " .. where .. ". Click Unpin (or right-click Pin) to remove it.")
@@ -179,6 +169,32 @@ function QR.CheckAutoPin(result)
     local ok, has = pcall(C_Map.HasUserWaypoint)
     if ok and has then return true end -- a map waypoint of your own
   end
+  -- The step that's Now (Steps.lua): its own spot, so the pin is on the person or the mobs, and it
+  -- moves on by itself as you finish each step. A step with no known spot gets no pin.
+  local now = result.route and result.route.now
+  if now and QR.StepSpot then
+    local sp = QR.StepSpot(now, result.st and result.st.player)
+    if not (sp and sp.uiMap and sp.zx) then
+      if a then QR.ClearWaypoint(true) end
+      QR.autoPinKey = "none:" .. tostring(now.key)
+      return true
+    end
+    local key = "step:" .. tostring(now.key)
+    if key == QR.autoPinKey then return true end -- pinned already, or you unpinned it
+    local ids = {}
+    for _, it in ipairs(now.items or {}) do if it.q and it.q.id then ids[it.q.id] = true end end
+    QR.SetWaypoint({ uiMap = sp.uiMap, zx = sp.zx, zy = sp.zy, label = now.name, ids = ids, step = now.key }, true, true)
+    -- Remembered only once the pin is really there: the game can refuse a map pin for a moment
+    -- (a new character's first seconds, a loading screen), and then the next refresh tries again.
+    -- (A fresh Human's first step wasn't pinned until clicked; Sam, 4 Dec.)
+    if QR.activePin then QR.autoPinKey = key end
+    QuestRouteDB = QuestRouteDB or {}
+    if QR.activePin and not QuestRouteDB.autoPinNoted and QR.ShowToast then
+      QuestRouteDB.autoPinNoted = true
+      pcall(QR.ShowToast, "Your next step is pinned", "Headway pins each step as you go. Turn this off in Options, under Map.", "pin", QR.Theme.gold)
+    end
+    return true
+  end
   local s
   for _, st in ipairs(result.route and result.route.stops or {}) do
     if st.uiMap and st.zx then s = st break end
@@ -190,8 +206,8 @@ function QR.CheckAutoPin(result)
   end
   local key = StopKey(s)
   if key == QR.autoPinKey then return true end -- pinned already, or you unpinned it
-  QR.autoPinKey = key
   QR.SetWaypoint(StopPin(s), true, true)
+  if QR.activePin then QR.autoPinKey = key end -- (as above: try again next time if it didn't take)
   -- Once per account, the first time it happens: say what's going on and how to turn it off.
   QuestRouteDB = QuestRouteDB or {}
   if QR.activePin and not QuestRouteDB.autoPinNoted and QR.ShowToast then
@@ -374,6 +390,12 @@ local SECURE = {
   bags = { attrs = { type = "click", clickbutton = "MainMenuBarBackpackButton" },
     tip = function() return "Bags", "Click: open your backpack" end },
 }
+-- the route's hearth line ("HEARTH to Splintertree Post, then..."): the same button, a second copy
+SECURE.hearthLeg = { attrs = SECURE.hearth.attrs, tip = function(info)
+  info = info or {}
+  return "Hearthstone" .. (info.bind and (": " .. info.bind) or ""),
+    info.ready and "Click to hearth" or ("On cooldown" .. (info.remaining and (": " .. QR.FormatTime(info.remaining)) or ""))
+end }
 local secureBtns = {}
 
 -- A quest item to use ("use:<itemID>"): a secure item button, like the Hearth line. Your click
@@ -396,8 +418,12 @@ local function SecureButton(key)
   local ok, b = pcall(CreateFrame, "Button", "QuestRouteSecure_" .. key:gsub(":", "_"), UIParent, "SecureActionButtonTemplate")
   if not ok or not b then return nil end
   b:RegisterForClicks("AnyUp", "AnyDown")
+  -- Left-click only ("type1", not "type", which answers every mouse button): a right-click on the
+  -- row it covers must never use an item or the hearthstone.
   for k, v in pairs(a) do
-    if k == "clickbutton" then b:SetAttribute(k, rawget(_G, v)) else b:SetAttribute(k, v) end
+    if k == "clickbutton" then b:SetAttribute(k, rawget(_G, v))
+    elseif k == "type" then b:SetAttribute("type1", v)
+    else b:SetAttribute(k, v) end
   end
   b:Hide()
   b:SetScript("OnEnter", function(self)
@@ -566,6 +592,31 @@ local function ProfileStop()
 end
 QR.ProfileStart, QR.ProfileStop = ProfileStart, ProfileStop
 
+-- The footer's text, and room for it under the route (see the window's construction).
+function QR.UpdateFooter(result)
+  local foot = main and main.footer
+  if not foot then return end
+  if QR.RecountChanges then QR.RecountChanges() end
+  local nskip, nhide = QR.skipped and QR.skipped.count or 0, QR.hiddenCount or 0
+  local st = result and result.st
+  local chose = st and st.plan and st.plan.chosen
+  local parts = {}
+  if nskip > 0 then parts[#parts + 1] = nskip .. " skipped" end
+  if nhide > 0 then parts[#parts + 1] = nhide .. " hidden" end
+  if chose then parts[#parts + 1] = "your zone choice" end
+  mainScroll:ClearAllPoints()
+  mainScroll:SetPoint("TOPLEFT", 10, -34)
+  if #parts > 0 then
+    foot.text:SetText("|cffffd100Your changes:|r " .. table.concat(parts, ", "))
+    foot.text:SetPoint("RIGHT", foot.btn, "LEFT", -8, 0)
+    foot:Show()
+    mainScroll:SetPoint("BOTTOMRIGHT", -28, 10 + 24)
+  else
+    foot:Hide()
+    mainScroll:SetPoint("BOTTOMRIGHT", -28, 10)
+  end
+end
+
 local function Apply(result)
   QR.last = result
   QR.updateFailed = nil
@@ -580,6 +631,7 @@ local function Apply(result)
   if main and main:IsShown() then
     mainStatus:SetText("") -- the title bar stays clean
   end
+  Timed("footer", QR.UpdateFooter, result)
   Timed("window layout", QR.Relayout)
   QR.perf.lastApplyMs = QR.perf.apply.total
 end
@@ -880,8 +932,9 @@ local function BuildMain()
     btn.text:ClearAllPoints(); btn.text:SetPoint("CENTER", -5, 0)
   end
 
-  -- What kind of session: one button that names it ("Questing: Standard", "Dungeon: Wailing
-  -- Caverns", "Explore") and opens the session picker, where every choice lives.
+  -- "Choose session": opens the session picker, where you tell Headway what you want to do
+  -- today. It doesn't name the current session: the first card's title already does (Sam, 4 Dec).
+  -- The tooltip still says which one you're on.
   local styleBtn = CreateFrame("Button", nil, main, BackdropTemplateMixin and "BackdropTemplate" or nil)
   styleBtn:SetSize(120, 16)
   styleBtn:SetPoint("RIGHT", prev, "LEFT", -9, 0)
@@ -892,7 +945,7 @@ local function BuildMain()
   chevron(styleBtn)
   local function label()
     styleBtn.text:SetWidth(0)
-    styleBtn.text:SetText(QR.SessionLabel())
+    styleBtn.text:SetText("Choose session")
     -- at most 120 wide: at the window's narrowest that's what's left beside the title
     local w = math.min(120, math.max(70, (styleBtn.text:GetStringWidth() or 90) + 20))
     styleBtn:SetWidth(w)
@@ -906,8 +959,9 @@ local function BuildMain()
   end)
   styleBtn:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-    GameTooltip:AddLine("Your session: " .. QR.SessionLabel())
-    GameTooltip:AddLine("Click to change it: questing (Standard, Chill, Group or Legacy leveling), a short session, a Dungeon Run, or exploring.", 0.8, 0.8, 0.8, true)
+    GameTooltip:AddLine("Choose session")
+    GameTooltip:AddLine("Now: " .. QR.SessionLabel(), 1, 1, 1)
+    GameTooltip:AddLine("Tell Headway what you want to do: questing (Standard, Chill, Group or Legacy leveling), a short session, a Dungeon Run, or exploring.", 0.8, 0.8, 0.8, true)
     GameTooltip:Show()
   end)
   styleBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -916,6 +970,55 @@ local function BuildMain()
   mainScroll = CreateFrame("ScrollFrame", "QuestRouteScroll", main, "UIPanelScrollFrameTemplate")
   mainScroll:SetPoint("TOPLEFT", 10, -34)
   mainScroll:SetPoint("BOTTOMRIGHT", -28, 10)
+
+  -- The footer: a bar along the bottom, like the title bar, that shows what you've changed about
+  -- the route (skipped, hidden, your zone choice) with a way back. Only there when there's anything.
+  do
+    local T = QR.Theme
+    local foot = CreateFrame("Button", "QuestRouteFooter", main)
+    foot:SetPoint("BOTTOMLEFT", 1, 1)
+    foot:SetPoint("BOTTOMRIGHT", -1, 1)
+    foot:SetHeight(24)
+    local bg = foot:CreateTexture(nil, "BACKGROUND", nil, 1)
+    bg:SetAllPoints()
+    bg:SetColorTexture(T.bar[1], T.bar[2], T.bar[3], 1)
+    local line = foot:CreateTexture(nil, "BORDER")
+    line:SetPoint("BOTTOMLEFT", foot, "TOPLEFT")
+    line:SetPoint("BOTTOMRIGHT", foot, "TOPRIGHT")
+    line:SetHeight(1)
+    line:SetColorTexture(0.24, 0.2, 0.12, 1)
+    foot.icon = foot:CreateTexture(nil, "ARTWORK")
+    foot.icon:SetSize(14, 14)
+    foot.icon:SetPoint("LEFT", 9, 0)
+    if QR.SetIcon then QR.SetIcon(foot.icon, "next") end
+    foot.text = foot:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    foot.text:SetPoint("LEFT", foot.icon, "RIGHT", 6, 0)
+    foot.text:SetJustifyH("LEFT")
+    if foot.text.SetWordWrap then foot.text:SetWordWrap(false) end
+    -- the button sits left of the resize grip
+    foot.btn = CreateFrame("Button", nil, foot, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    foot.btn:SetSize(96, 18)
+    foot.btn:SetPoint("RIGHT", -22, 0)
+    QR.SkinFlat(foot.btn, T.cardBg, T.gold)
+    foot.btn.text = foot.btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    foot.btn.text:SetPoint("CENTER")
+    foot.btn.text:SetText("See and undo")
+    local function open() QR.UISound("click"); if QR.ShowYourChanges then QR.ShowYourChanges() end end
+    foot.btn:SetScript("OnClick", open)
+    foot:SetScript("OnClick", open)
+    foot:SetScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_TOP")
+      GameTooltip:AddLine("Your changes")
+      GameTooltip:AddLine("Skipped: off the route until you log out.", 0.9, 0.9, 0.9)
+      GameTooltip:AddLine("Hidden: off the route until you unhide it.", 0.9, 0.9, 0.9)
+      GameTooltip:AddLine(" ")
+      GameTooltip:AddLine("Click to undo any of them, or reset the route.", 0.6, 0.6, 0.6)
+      GameTooltip:Show()
+    end)
+    foot:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    foot:Hide()
+    main.footer = foot
+  end
   mainChild = CreateFrame("Frame", nil, mainScroll)
   mainChild:SetSize(MainWidth() + 6, 10)
   mainScroll:SetScrollChild(mainChild)
@@ -1258,6 +1361,11 @@ SlashCmdList.QUESTROUTE = function(msg)
     if QR.TalentsCommand then QR.TalentsCommand(msg:match("^talents%s+(%S+)")) end
   elseif msg == "legacy" then
     if QR.LegacyDump then QR.ShowCopy(QR.LegacyDump()) end
+  elseif msg == "changes" then
+    if QR.ShowYourChanges then QR.ShowYourChanges() end
+  elseif msg == "plan reset" then
+    if QR.BestPlan then QR.BestPlan() elseif QR.ResetPlan then QR.ResetPlan() end
+    Say("Plan reset: Headway picked the best zone for you again.")
   elseif msg == "trainer" then
     if QR.TrainerDump then QR.ShowCopy(QR.TrainerDump()) end
   elseif msg == "profile startup" then
@@ -1411,6 +1519,7 @@ events:SetScript("OnEvent", function(_, event, ...)
         if QR.BuildDungeonIndex then pcall(QR.BuildDungeonIndex, RequestRefresh) end
         if QR.BuildRewardIndex then pcall(QR.BuildRewardIndex, RequestRefresh) end
         if QR.BuildChainIndex then pcall(QR.BuildChainIndex, function() QR.ClearCache(); if QR.ClearZoneCache then QR.ClearZoneCache() end; RequestRefresh() end) end
+        if QR.BuildZoneQuestIndex then pcall(QR.BuildZoneQuestIndex) end
         RequestRefresh()
         pcall(QR.PartyRequest)
       end)

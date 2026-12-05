@@ -12,7 +12,7 @@ rt.execute("""
   SlashCmdList.QUESTROUTE("full"); QuestRouteDB.cards = QuestRouteDB.cards or {}; QuestRouteDB.cards.zones = false; QR.Refresh(); QR.Relayout()
   local line
   for _, f in ipairs(ALL_FRAMES) do
-    if f.shown and rawget(f, 'text') and type(f.text) == 'table' and type(f.text.text) == 'string' and QR.StripColors(f.text.text):find('you.re here') then line = f end
+    if f.shown and rawget(f, 'text') and type(f.text) == 'table' and type(f.text.text) == 'string' and QR.StripColors(f.text.text):find('^Route: ') then line = f end
   end
   tl('line shown: ' .. tostring(line and QR.StripColors(line.text.text)))
   if line then line.scripts.OnClick(line, 'LeftButton'); tl('/gs got: ' .. tostring(got)) end

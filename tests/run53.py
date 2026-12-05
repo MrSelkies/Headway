@@ -12,6 +12,7 @@ rt.execute("""
   QR.MapName = function(m) return NAME[m] end
   QR.ToWorld = function(m) return CONT[m], 0, 0 end
   QR.cities = {}
+  if QR.ClearUiMapByName then QR.ClearUiMapByName() end -- (built earlier from the test world's maps)
   QR.IsEnemyZone = function() return false end
   C_Map = C_Map or {}
   C_Map.GetMapInfo = function(id) return NAME[id] and { name = NAME[id], mapType = 3 } or nil end

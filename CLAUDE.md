@@ -45,7 +45,9 @@ Related lessons:
 4. Open a pull request: what changed, why, how it was tested, and any test result that changed on purpose.
 5. Another contributor reviews; Sam merges. Agents can't talk to each other: write pull requests and
    issues so the next agent can pick them up cold.
-6. **Releases are Sam's call** ("ship it"): bump `## Version:` in `QuestRoute/QuestRoute.toc`, add a
+6. **Before a major release (x.0):** check Headway's own guide data against current leveling guides
+   (`docs/DATA-REVIEW.md`: what to check, sources, last dates) and log the review there.
+7. **Releases are Sam's call** ("ship it"): bump `## Version:` in `QuestRoute/QuestRoute.toc`, add a
    section at the top of `CHANGELOG.md`, update `QR.whatsNew` in `Help.lua` for big features, merge to
    `main`. The release workflow builds `QuestRoute-<version>.zip`, publishes the GitHub release and
    uploads to CurseForge (project "quest-route-forever"). Merging without a version change ships nothing.
@@ -88,7 +90,7 @@ once to save its expected result, and check that result by eye.
 | Pickup.lua | Which quests to pick up (on the way, hub first) |
 | Learn.lua | Learning quest locations Questie lacks |
 | Chains.lua, ClassQuests.lua | Quest chains; class quests (core vs optional) |
-| Dungeon.lua | Dungeon analysis, Dungeon Run, DungeonJournal chains, route styles (`QR.SetRouteStyle`) |
+| Dungeon.lua | Dungeon analysis, Dungeon Run (givers, chains and outside work, all from Questie), route styles (`QR.SetRouteStyle`) |
 | Abandon.lua, Zones.lua | What to abandon; when to change zones (zone level table `QR.levelZones`) |
 | LegacyData.lua | **Generated** from Wayfaring: community subzone positions (fallback) |
 | Legacy.lua | Legacy challenges: Explorer / Spelunker / class points, Explore route, explore-while-questing, Legacy leveling |
@@ -109,7 +111,6 @@ once to save its expected result, and check that result by eye.
 
 Questie / QuestieDB (quests, NPCs, objects, townsfolk); OpenMap (MIT: flight network, explore spots;
 keep its notice in MapData.lua); Wayfaring by Remedyxz (subzone positions, being merged into Headway);
-DungeonJournal (read at runtime: dungeon quest chains; don't copy its data without permission);
 GearScout (read-only API).
 
 **No live pathing, no arrow.** Headway is a companion and planner, not a guide that finds the way: map

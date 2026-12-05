@@ -16,6 +16,7 @@ rt.execute("""
   QR.QuestForMe = function() return true end
   if QR.ClearPickupCache then QR.ClearPickupCache() end
   if QR.ClearDbCache then QR.ClearDbCache() end
+  QuestRouteCharDB.plan = nil -- (a hub test in town: no zone plan left over from the test world's route)
   local st = QR.Gather()
   local G = QR.PickupCandidates(st, {})[1].spot -- where the giver stands
   local c = G.cont

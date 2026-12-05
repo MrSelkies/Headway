@@ -1,13 +1,13 @@
 dialog shown: true
   Good to see you, Burnin
-  Level 18 Warlock  -  71% through it  -  61% rested  -  level 19 in ~1 h 55 min
+  Level 18 Warlock  -  71% through it  -  61% rested  -  level 19 in ~1 h 31 min
   What kind of session?
   [Questing  Recommended] Level up with quests: Standard (the most XP for your time), Chill, Group. Pick one next.  |cff9a9484now:|r
 Standard
   [Dungeon Run] Pick a dungeon and the route leads you there: its quests to pick up, then the entrance. Recommended: Wailing Caverns.  
   [Short on time?] Standard, keeping the stops worth the most XP per minute.    30 min / 45 min / 60 min
 picked Chill: style efficient, dialog shown true | toast: nil
-picked 45 min: style efficient, budget 45 | toast: 45-minute session | 9 stops  -  ~33 min  -  +8.2k xp  -  +0.4 levels (19.1 by the end)
+picked 45 min: style efficient, budget 45 | toast: 45-minute session | 10 stops  -  ~39 min  -  +8.2k xp  -  +0.4 levels (19.1 by the end)
 picked the dungeon: style dungeon, budget 0, pinned Wailing Caverns entrance, Dungeons card open true
-LFG line: LFG Wailing Caverns, level 18 Warlock, have quests: Smart Drinks, Trouble at the Docks
+no LFG line pops up: true
 at login the picker opens: true

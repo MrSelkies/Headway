@@ -8,4 +8,4 @@ train: Shadow Bolt 4, Health Funnel 2 (30s) | skip: Curse of Weakness 3
 needs training now: true, at 20: true, at 22: false, at 24: true
 level 24 toast: Level 24! | Worth training: Corruption 3 (30s) / Talent: Suppression (rank 1)
 trainer stop: worth training: Shadow Bolt 4, Health Funnel 2 (30s)
-check-in: Training  worth training now: Shadow Bolt 4, Health Funnel 2 (30s)
+check-in: Also  Train new spells

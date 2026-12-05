@@ -1,0 +1,6 @@
+Questie: misplaced mage at 50.0, 50.0
+talked to him 10 yd away: kept? false, now at 50.0, 50.0
+talked to him 2% east (~80 yd): kept? true, now at 52.0, 50.0
+nowhere man in Questie: nowhere
+talked to him: kept? true, now at 40.0, 40.0
+talked to the mage where Questie has him: kept? false, now at 50.0, 50.0

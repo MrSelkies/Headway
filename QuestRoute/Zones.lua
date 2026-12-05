@@ -29,9 +29,11 @@ end
 
 local function Enemy(z) return QR.IsEnemyZone and QR.IsEnemyZone(z) end
 
--- Where players actually level: each questing zone's level range (WoW Forever guides), and whose
+-- Where players actually level: each questing zone's level range (WoW Forever guides: Icy Veins'
+-- "Every zone from 1 to 60", Nov 2026; checked 4 Dec 2026, see docs/DATA-REVIEW.md), and whose
 -- it is. A starting zone ("start") is only for its own races, never a place to travel to; a
 -- faction's own zones ("H"/"A") are never suggested to the other side. Keyed by the map's name.
+QR.levelZonesAsOf = "2026-12-04"
 QR.levelZones = {
   -- starting zones
   ["Durotar"] = { 1, 10, "H", start = true }, ["Mulgore"] = { 1, 10, "H", start = true },
@@ -51,7 +53,8 @@ QR.levelZones = {
   ["The Hinterlands"] = { 40, 50 }, ["Searing Gorge"] = { 45, 50 }, ["Blasted Lands"] = { 45, 55 },
   ["Azshara"] = { 45, 55 }, ["Felwood"] = { 48, 55 }, ["Un'Goro Crater"] = { 48, 55 },
   ["Burning Steppes"] = { 50, 58 }, ["Western Plaguelands"] = { 51, 58 }, ["Eastern Plaguelands"] = { 53, 60 },
-  ["Silithus"] = { 55, 60 }, ["Winterspring"] = { 55, 60 },
+  ["Silithus"] = { 55, 60 }, ["Winterspring"] = { 55, 60 }, ["Deadwind Pass"] = { 50, 60 },
+  ["Mount Hyjal"] = { 60, 60 },
 }
 
 local function ZoneInfo(name) return name and QR.levelZones[name] or nil end
@@ -69,6 +72,7 @@ QR.ZoneForMe = ZoneForMe
 
 -- A zone's map ID from its name (once, from the game's map list).
 local byName
+function QR.ClearUiMapByName() byName = nil end -- (tests: their map list changes)
 function QR.UiMapByName(name)
   if not byName then
     byName = {}
@@ -98,7 +102,7 @@ end
 local cached, cachedAt, cachedKey
 function QR.ZoneAdvice(st)
   local now = GetTime and GetTime() or 0
-  local key = st.level .. ":" .. #st.quests .. ":" .. ((st.player and st.player.mapID) or 0)
+  local key = st.level .. ":" .. #st.quests .. ":" .. ((st.plan and st.plan.uiMap) or (st.player and st.player.mapID) or 0)
   if cached and cachedKey == key and now - cachedAt < QR.zoneRules.cacheSeconds then return cached end
 
   local rules = QR.zoneRules
@@ -140,9 +144,9 @@ function QR.ZoneAdvice(st)
     end
   end
 
-  -- Which zone are you in?
+  -- Which zone are you in? With a plan (4.0), the zone you're leveling in, wherever you're standing.
   local current
-  local here = st.player and st.player.mapID
+  local here = (st.plan and st.plan.uiMap) or (st.player and st.player.mapID)
   for _, e in pairs(zones) do
     e.score = e.good + rules.greenWeight * e.green
     if here and e.uiMap == here then current = e end
@@ -226,7 +230,18 @@ function QR.ZoneAdvice(st)
     end
   end
 
-  cached = { current = current, next = nextZones, advice = advice, moveOn = (moveOn and nextZones[1]) and true or false,
+  -- Every zone you could sensibly quest in at your level (the zone chooser lists them).
+  local all = {}
+  for _, e in pairs(zones) do
+    local zi = ZoneInfo(e.name)
+    if zi and e.uiMap and ZoneForMe(e.name, st, current and current.name) and zi[1] <= L + 2 and zi[2] >= L
+      and not (QR.cities and QR.cities[e.uiMap]) and not Enemy(e.area) then
+      e.min, e.max = zi[1], zi[2]
+      all[#all + 1] = e
+    end
+  end
+
+  cached = { current = current, next = nextZones, advice = advice, moveOn = (moveOn and nextZones[1]) and true or false, all = all,
     upcoming = upcoming, upcomingAt = upcomingAt, nearTop = nearTop and not moveOn }
   cachedAt, cachedKey = now, key
   return cached

@@ -249,7 +249,45 @@ function QR.TrainingAdvice(level, exact)
   end
   table.sort(out.train, function(a, b) return a.req < b.req end)
   for _, e in ipairs(out.train) do out.cost = out.cost + e.cost end
+  QR.TrainingBudget(out, GetMoney and GetMoney() or nil, casts)
   return out
+end
+
+-- Training on a budget (4.0, #33): when you can't afford everything worth training, what to train
+-- now. New spells first (oldest first), then new ranks of the spells you cast most, each one you can
+-- still afford with what's left. Sets adv.now, adv.nowCost, adv.later, adv.short (copper you still
+-- need for the rest). Without your money, or with enough of it, adv.now is nil.
+function QR.TrainingBudget(adv, money, casts)
+  adv.now, adv.nowCost, adv.later, adv.short = nil, nil, nil, nil
+  if not money or #adv.train == 0 or money >= adv.cost then return adv end
+  local by = casts and casts.by or {}
+  local order = {}
+  for i, e in ipairs(adv.train) do order[i] = e end
+  table.sort(order, function(a, b)
+    local an, bn = a.why == "new", b.why == "new"
+    if an ~= bn then return an end
+    if an then
+      if a.req ~= b.req then return a.req < b.req end
+      return a.name < b.name
+    end
+    local ac, bc = by[a.name] or 0, by[b.name] or 0
+    if ac ~= bc then return ac > bc end
+    if a.req ~= b.req then return a.req < b.req end
+    return a.name < b.name
+  end)
+  local now, later, left, spent, rest = {}, {}, money, 0, 0
+  for _, e in ipairs(order) do
+    if e.cost <= left then
+      now[#now + 1] = e
+      left, spent = left - e.cost, spent + e.cost
+    else
+      later[#later + 1] = e
+      rest = rest + e.cost
+    end
+  end
+  adv.now, adv.nowCost, adv.later, adv.money = now, spent, later, money
+  adv.short = math.max(0, rest - left)
+  return adv
 end
 
 function QR.FormatMoney(copper)
@@ -262,10 +300,22 @@ end
 
 local function Label(e) return e.name .. (e.rank > 0 and (" " .. e.rank) or "") end
 
--- "Shadow Bolt 4, Corruption 3 and 1 more (1g 20s)" or nil
+-- "Shadow Bolt 4, Corruption 3 and 1 more (1g 20s)" or nil. Short of money: "Train 2 now (2s):
+-- Shadow Bolt 4, Corruption 3. The rest when you have 1s 40c more".
 function QR.TrainingText(adv, count)
   if not adv or #adv.train == 0 then return nil end
   count = count or 3
+  if adv.now then
+    if #adv.now == 0 then
+      return "Nothing you can afford yet: " .. QR.FormatMoney(adv.short) .. " more for " .. Label(adv.later[1]) ..
+        (#adv.later > 1 and (" and " .. (#adv.later - 1) .. " more") or "")
+    end
+    local names = {}
+    for i = 1, math.min(count, #adv.now) do names[i] = Label(adv.now[i]) end
+    local more = #adv.now - #names
+    return "Train " .. #adv.now .. " now (" .. QR.FormatMoney(adv.nowCost) .. "): " .. table.concat(names, ", ") ..
+      (more > 0 and (" and " .. more .. " more") or "") .. ". The rest when you have " .. QR.FormatMoney(adv.short) .. " more"
+  end
   local names = {}
   for i = 1, math.min(count, #adv.train) do names[i] = Label(adv.train[i]) end
   local more = #adv.train - #names
@@ -305,7 +355,21 @@ end
 function QR.TrainerPanelLines(adv)
   local GREYC, WHITEC, GOLDC = "|cff9e9e9e", "|cffffffff", "|cffffd100"
   local lines = {}
-  if #adv.train > 0 then
+  if adv.now then
+    -- short of money: what to train now, and what waits
+    lines[#lines + 1] = GOLDC .. "Train now|r" .. GREYC .. "  " .. QR.FormatMoney(adv.nowCost) .. " of your " .. QR.FormatMoney(adv.money) .. "|r"
+    for i = 1, math.min(8, #adv.now) do
+      local e = adv.now[i]
+      lines[#lines + 1] = WHITEC .. Label(e) .. "|r" .. GREYC .. "  " .. (e.why == "new" and "new spell" or e.why) .. "|r"
+    end
+    if #adv.now == 0 then lines[#lines + 1] = WHITEC .. "Nothing you can afford yet.|r" end
+    lines[#lines + 1] = GOLDC .. "When you have " .. QR.FormatMoney(adv.short) .. " more|r"
+    for i = 1, math.min(6, #adv.later) do
+      local e = adv.later[i]
+      lines[#lines + 1] = GREYC .. Label(e) .. "  " .. QR.FormatMoney(e.cost) .. "|r"
+    end
+    if #adv.later > 6 then lines[#lines + 1] = GREYC .. "and " .. (#adv.later - 6) .. " more|r" end
+  elseif #adv.train > 0 then
     lines[#lines + 1] = GOLDC .. "Worth training|r" .. (adv.cost > 0 and (GREYC .. "  " .. QR.FormatMoney(adv.cost) .. "|r") or "")
     for i = 1, math.min(8, #adv.train) do
       local e = adv.train[i]
@@ -349,13 +413,18 @@ end
 local scanned, scannedAt = 0, -10 -- entries read on this trainer visit, and when
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_LOGIN", "ADDON_LOADED", "TRAINER_SHOW", "TRAINER_UPDATE", "UNIT_SPELLCAST_SUCCEEDED",
-  "LEARNED_SPELL_IN_TAB", "SPELLS_CHANGED" }) do
+  "LEARNED_SPELL_IN_TAB", "SPELLS_CHANGED", "PLAYER_MONEY" }) do
   pcall(ev.RegisterEvent, ev, e)
 end
 ev:SetScript("OnEvent", function(_, event, a1, a2, a3)
   if event == "SPELLS_CHANGED" or event == "LEARNED_SPELL_IN_TAB" then
     QR.ClearKnownSpells()
     if QR.ClearReagentCache then QR.ClearReagentCache() end
+  end
+  -- (what you can afford, and what's left to learn, change as you train: keep the panel current)
+  if event == "PLAYER_MONEY" or event == "SPELLS_CHANGED" or event == "LEARNED_SPELL_IN_TAB" then
+    if panel and panel:IsShown() then pcall(QR.UpdateTrainerPanel) end
+    if event == "PLAYER_MONEY" then return end
   end
   if event == "UNIT_SPELLCAST_SUCCEEDED" then
     if a1 == "player" then pcall(QR.NoteCast, a3) end

@@ -2,8 +2,8 @@ explorer: 1/43 zones (Eastern Kingdoms 0/23, Kalimdor 1/20)
 Durotar left: 1, Barrens left: 13
 spelunker: Deadmines -> Novice Spelunker, Wailing Caverns -> nil, Ragefire -> nil, Gnomeregan -> Experienced Spelunker
 class point at 25: Novice Warlock, at 20: nil
-standard in Durotar: 17 stops: repair > trainer > Rilli Greasygob > Stolen Booty > The Guns of Northwatch > Egg Hunt ...
-   card route: Quest route | 17 stops
+standard in Durotar: 13 stops: repair > trainer > Rilli Greasygob > Stolen Booty > The Guns of Northwatch > Egg Hunt ...
+   card route: Quest route | 13 stops
    card legacy: Legacy | Explorer 1/43 zones
    row:    Explorer: 1 of 43 zones explored  (Eastern Kingdoms 0/23, Kalimdor 1/20)
    row:      Durotar: 1 subzone left (Drygulch Ravine)  - click to explore [click]
@@ -21,7 +21,7 @@ explore in Durotar: 1 stops: explore Drygulch Ravine
    card route: Explore: Durotar | 1 of 11 subzones left
    row:    Walk into each subzone to reveal it on your map.  Explorer: 1 of 43 zones done.
    row:    After this: The Barrens
-   card questroute: Quest route | 17 stops waiting
+   card questroute: Quest route | 13 stops waiting
    card legacy: Legacy | Explorer 1/43 zones
    row:    Explorer: 1 of 43 zones explored  (Eastern Kingdoms 0/23, Kalimdor 1/20)
    row:      Durotar: 1 subzone left (Drygulch Ravine)
@@ -32,51 +32,51 @@ explore after Drygulch: 13 stops: explore The Mor'shan Rampart > explore Dreadmi
    card route: Explore: The Barrens | 13 of 25 subzones left
    row:    Walk into each subzone to reveal it on your map.  Explorer: 2 of 43 zones done.
    row:    After this: Stonetalon Mountains
-   card questroute: Quest route | 17 stops waiting
+   card questroute: Quest route | 13 stops waiting
    card legacy: Legacy | Explorer 2/43 zones
    row:    Explorer: 2 of 43 zones explored  (Eastern Kingdoms 0/23, Kalimdor 2/20)
    row:    Novice Spelunker: 3 of 6  - left: The Deadmines, Shadowfang Keep, Excavation Site: Wetlands [click]
    row:    Novice Warlock: reach level 25  (7 to go)
-standard in the Barrens, explore on the way: 23 stops: Miner's Fortune > Stolen Booty > The Guns of Northwatch > explore Raptor Grounds > Egg Hunt > explore Field of Giants ...
-   card route: Quest route | 23 stops
+standard in the Barrens, explore on the way: 19 stops: Miner's Fortune > Stolen Booty > The Guns of Northwatch > explore Raptor Grounds > Egg Hunt > explore Field of Giants ...
+   card route: Quest route | 19 stops
    row:    EXPLORE  > Raptor Grounds  - walk in to reveal it (on the way: Legacy Explorer)
    row:    EXPLORE  > Field of Giants  - walk in to reveal it (on the way: Legacy Explorer)
    row:    EXPLORE  > Camp Taurajo  - walk in to reveal it (on the way: Legacy Explorer)
    row:    EXPLORE  > The Mor'shan Rampart  - walk in to reveal it (on the way: Legacy Explorer)
-   row:    EXPLORE  > Honor's Stand  - walk in to reveal it (on the way: Legacy Explorer)
+   row:    EXPLORE  > Dreadmist Peak  - walk in to reveal it (on the way: Legacy Explorer)
    card legacy: Legacy | Explorer 2/43 zones
    row:    Explorer: 2 of 43 zones explored  (Eastern Kingdoms 0/23, Kalimdor 2/20)
    row:      The Barrens: 13 subzones left (Bael Modan, Field of Giants, Dreadmist Peak, ...)  - click to explore [click]
    row:      Explore while questing: on  (5 on this route)  - click to turn off [click]
    row:    Novice Spelunker: 3 of 6  - left: The Deadmines, Shadowfang Keep, Excavation Site: Wetlands [click]
    row:    Novice Warlock: reach level 25  (7 to go)
-standard in the Barrens, off: 18 stops: Miner's Fortune > Stolen Booty > The Guns of Northwatch > Egg Hunt > The Angry Scytheclaws > Egg Hunt ...
-   card route: Quest route | 18 stops
+standard in the Barrens, off: 14 stops: Miner's Fortune > Stolen Booty > The Guns of Northwatch > Egg Hunt > The Angry Scytheclaws > Egg Hunt ...
+   card route: Quest route | 14 stops
    card legacy: Legacy | Explorer 2/43 zones
    row:    Explorer: 2 of 43 zones explored  (Eastern Kingdoms 0/23, Kalimdor 2/20)
    row:      The Barrens: 13 subzones left (Bael Modan, Field of Giants, Dreadmist Peak, ...)  - click to explore [click]
    row:      Explore while questing: off  - click to turn on [click]
    row:    Novice Spelunker: 3 of 6  - left: The Deadmines, Shadowfang Keep, Excavation Site: Wetlands [click]
    row:    Novice Warlock: reach level 25  (7 to go)
-LEGACY leveling in the Barrens: 26 stops: Miner's Fortune > Stolen Booty > The Guns of Northwatch > explore Raptor Grounds > Egg Hunt > explore Blackthorn Ridge ...
-   card route: Quest route | 26 stops
-   row:    Legacy leveling: 8 quests in undiscovered subzones moved up, 8 subzones on the way
+LEGACY leveling in the Barrens: 22 stops: Miner's Fortune > Stolen Booty > The Guns of Northwatch > explore Northwatch Hold > explore Raptor Grounds > Egg Hunt ...
+   card route: Quest route | 22 stops
+   row:    Legacy leveling: 5 quests in undiscovered subzones moved up, 8 subzones on the way
    row:    [20] The Guns of Northwatch  Legacy: reveals Northwatch Hold  > 0/1 Captain Fairmount slain
    row:    [15] Chen's Empty Keg (easy)  Legacy: reveals Northwatch Hold  > 0/1 Thunder Lizard Horn
+   row:    EXPLORE  > Northwatch Hold  - walk in to reveal it (on the way: Legacy Explorer)
    row:    EXPLORE  > Raptor Grounds  - walk in to reveal it (on the way: Legacy Explorer)
    row:    [22] Egg Hunt (hard)  Legacy: reveals Blackthorn Ridge  > 0/12 Silithid Egg
    row:    [20] Consumed by Hatred  Legacy: reveals Bael Modan  > 0/60 Bristleback Quilboar Tusk
    row:    EXPLORE  > Blackthorn Ridge  - walk in to reveal it (on the way: Legacy Explorer)
    row:    EXPLORE  > Field of Giants  - walk in to reveal it (on the way: Legacy Explorer)
    row:    EXPLORE  > Camp Taurajo  - walk in to reveal it (on the way: Legacy Explorer)
-   row:    EXPLORE  > Dreadmist Peak  - walk in to reveal it (on the way: Legacy Explorer)
-   row:    EXPLORE  > The Mor'shan Rampart  - walk in to reveal it (on the way: Legacy Explorer)
-   row:    TURN IN  [19] Report to Kadrak  +900 xp  Legacy: reveals The Mor'shan Rampart  > Kadrak
-   row:    [20] Deepmoss Spider Eggs  Legacy: reveals Sishir Canyon  > 0/15 Deepmoss Egg
-   row:    TURN IN  [17] The Spirits of Stonetalon  Legacy: reveals Sun Rock Retreat  > Tsunaman
-   row:    TURN IN  [21] Ziz Fizziks  Legacy: reveals Webwinder Path  > Ziz Fizziks
    row:    EXPLORE  > Honor's Stand  - walk in to reveal it (on the way: Legacy Explorer)
-   row:    EXPLORE  > Northwatch Hold  - walk in to reveal it (on the way: Legacy Explorer)
+   row:    TURN IN  [19] Report to Kadrak  +900 xp  Legacy: reveals The Mor'shan Rampart  > Kadrak
+   row:    EXPLORE  > The Mor'shan Rampart  - walk in to reveal it (on the way: Legacy Explorer)
+   row:    EXPLORE  > Dreadmist Peak  - walk in to reveal it (on the way: Legacy Explorer)
+   row:    TURN IN  [21] Ziz Fizziks  Legacy: reveals Webwinder Path  > Ziz Fizziks
+   row:    TURN IN  [17] The Spirits of Stonetalon  Legacy: reveals Sun Rock Retreat  > Tsunaman
+   row:    [20] Deepmoss Spider Eggs  Legacy: reveals Sishir Canyon  > 0/15 Deepmoss Egg
    card legacy: Legacy | Explorer 2/43 zones
    row:    Explorer: 2 of 43 zones explored  (Eastern Kingdoms 0/23, Kalimdor 2/20)
    row:      The Barrens: 13 subzones left (Bael Modan, Field of Giants, Dreadmist Peak, ...)  - click to explore [click]
@@ -88,9 +88,6 @@ LEGACY leveling in the Barrens: 26 stops: Miner's Fortune > Stolen Booty > The G
    bonus: Egg Hunt -> Blackthorn Ridge
    bonus: Consumed by Hatred -> Bael Modan
    bonus: Report to Kadrak -> The Mor'shan Rampart
-   bonus: Deepmoss Spider Eggs -> Sishir Canyon
-   bonus: The Spirits of Stonetalon -> Sun Rock Retreat
-   bonus: Ziz Fizziks -> Webwinder Path
    dungeon Wailing Caverns: score 4.0 spelunker nil
    dungeon Shadowfang Keep: score 1.5 spelunker Novice Spelunker
    (standard) dungeon Wailing Caverns: score 4.0

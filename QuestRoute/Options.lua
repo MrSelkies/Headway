@@ -258,7 +258,7 @@ local function Build()
   Check(frame, "showMinimapTrail", "Dotted trail on the minimap", L, y,
     "Breadcrumbs toward your next stops."); y = y - 26
   Check(frame, "autoPin", "Pin the next stop automatically", L, y,
-    "Your first stop is pinned (TomTom or the game's map pin) and moves along as you go. A pin you set yourself is left alone."); y = y - 26
+    "Your next step is pinned on the game's map and moves along as you go. A pin you set yourself is left alone."); y = y - 26
   Check(frame, "autoAdvance", "Move my pin to the next stop on arrival", L, y); y = y - 26
   local leftBottom = y
 
@@ -304,6 +304,10 @@ local function Build()
   local reload = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
   reload:SetSize(100, 22); reload:SetPoint("LEFT", reset, "RIGHT", 8, 0); reload:SetText("Reload UI")
   reload:SetScript("OnClick", function(self) if QR.ShowReloadConfirm then QR.ShowReloadConfirm(self) end end)
+  -- what you skipped, hid or chose (also on the route card when there's anything)
+  local changes = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+  changes:SetSize(130, 22); changes:SetPoint("LEFT", reload, "RIGHT", 8, 0); changes:SetText("Your changes...")
+  changes:SetScript("OnClick", function() if QR.ShowYourChanges then QR.ShowYourChanges() end end)
 
   -- The palette checkbox maps onto the palette setting.
   controls[#controls + 1] = function() end

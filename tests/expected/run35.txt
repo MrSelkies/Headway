@@ -1,4 +1,4 @@
-chill route: 16 stops
+chill route: 12 stops
 picker: Questing  Recommended - Level up with quests: Standard (the most XP for your time), Chill, Group. Pick one next.  |cff9a9484now:|r
 Chill
 picker: Dungeon Run - Pick a dungeon and the route leads you there: its quests to pick up, then the entrance. Recommended: Wailing Caverns.  
@@ -11,11 +11,10 @@ picked in chooser: style dungeon, chooser shown false, toast Dungeon Run: Wailin
 picked Dungeon Run: style dungeon, 3 stops: quests@Nara Wildmane > quests@Ebru > dungeon@Wailing Caverns
 card: Dungeon Run: Wailing Caverns | 3 stops
 row:    Pick up its quests on the way, then meet your group at the entrance.
-card: Quest route | 16 stops waiting [button: Switch - End the Dungeon Run and go back to Chill questing.]
+card: Quest route | 12 stops waiting [button: Switch - End the Dungeon Run and go back to Chill questing.]
 row:    Your Chill route, waiting until you've been in and come back out. Switch to follow it now.
-row:    +11 more stops
-card: Other continent | 2 stops - when you next travel there
-card: Zones | Orgrimmar: 0 left
+row:    +7 more stops
+card: Other zones | 6 stops - not in this zone's plan
 card: Dungeons | Wailing Caverns good - Shadowfang Keep if invited
 row:    Dungeon Run under way: the route leads here
 row:    Start a Dungeon Run: quests to pick up, then the entrance
@@ -24,8 +23,8 @@ card: Later | 2 quests
 card: No location yet | 1 quest
 card: Abandon | 2 to consider - log 24/20
 card: Gear | medium priority - 3 weak slots
-Standard preview during the run: 17 stops; style still dungeon
-back out: style chill, 16 stops, toast: Welcome back | Back to Chill questing.
+Standard preview during the run: 13 stops; style still dungeon
+back out: style chill, 12 stops, toast: Welcome back | Back to Chill questing.
 style menu Dungeon Run: opens chooser true, style still chill (returned false)
 style set with a dungeon: dungeon, target Wailing Caverns, 3 stops
 clicked End: style chill, run nil

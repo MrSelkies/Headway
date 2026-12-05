@@ -216,7 +216,8 @@ local function NewRow(parent)
   row:SetScript("OnClick", function(self, button)
     if button == "RightButton" then
       GameTooltip:Hide()
-      if self.stop then QR.StopMenu(self.stop, self.pin and self.pin.data)
+      if self.onRightClick then self.onRightClick(self)
+      elseif self.stop then QR.StopMenu(self.stop, self.pin and self.pin.data)
       elseif self.quest then QR.QuestMenu(self.quest, self.ownerStop) end
       return
     end
@@ -269,8 +270,13 @@ local function NewRow(parent)
     self.hl:Show()
     if self.tip and not self.quest then
       GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
+      -- Lines: the first is the title; "" is a gap; { text, dim = true } is a quieter line (how to
+      -- use it), kept apart from the facts so a tooltip reads at a glance.
       for k, line in ipairs(self.tip) do
-        if k == 1 then GameTooltip:AddLine(line) else GameTooltip:AddLine(line, 0.8, 0.8, 0.8, true) end
+        if k == 1 then GameTooltip:AddLine(line)
+        elseif line == "" then GameTooltip:AddLine(" ")
+        elseif type(line) == "table" then GameTooltip:AddLine(line[1], 0.6, 0.6, 0.6, true)
+        else GameTooltip:AddLine(line, 0.9, 0.9, 0.9, true) end
       end
       GameTooltip:Show()
     end
@@ -304,6 +310,7 @@ local function ResetRow(row)
   if row.right.SetWordWrap then row.right:SetWordWrap(true) end
   row.icon:ClearAllPoints()
   row.quest, row.onClick, row.stop, row.stopTitle, row.focusSig, row.ownerStop = nil, nil, nil, nil, nil, nil
+  row.onRightClick = nil
   row.tip, row.item = nil, nil
 end
 
@@ -727,6 +734,7 @@ function QR.LayoutRows(view, rows, width, opts)
       row.text:SetWidth(math.max(40, cw - tx - pinW - 4))
       row.text:SetText(Strip(r.text))
       row.onClick, row.tip, row.item = r.onClick, r.tip, r.item
+      row.onRightClick = r.onRightClick
       if r.secure then view.secureRows[r.secure] = row; row.secureInfo = r.secureInfo end
       Place(row, cx, cw, TextHeight(row.text, 11) + 5)
 
@@ -991,7 +999,7 @@ function QR.StopMenu(stop, pin)
       QR.LinkInChat(table.concat(links, " "))
     end }
   end
-  items[#items + 1] = { label = "Skip this stop", desc = "For this session. A row in the route brings it back.",
+  items[#items + 1] = { label = "Skip this stop", desc = "Until you log out. \"Your changes\" on the route undoes it.",
     fn = function() QR.SkipStop(stop) end }
   QR.ContextMenu(items, 210)
 end
@@ -1004,8 +1012,17 @@ function QR.QuestMenu(quest, ownerStop)
   end
   items[#items + 1] = { label = "Show on map", fn = function() QR.OpenQuest(quest, true) end }
   items[#items + 1] = { label = "Link in chat", fn = function() QR.LinkInChat(QR.QuestLink(quest)) end }
-  if ownerStop then
-    items[#items + 1] = { label = "Skip its stop", desc = "For this session.", fn = function() QR.SkipStop(ownerStop) end }
+  -- Your route, your call: this one quest, not its whole stop.
+  if quest.id then
+    local n = QR.DependentCount and QR.DependentCount(quest.id, quest.level) or 0
+    local also = n > 0 and (" Also drops " .. n .. (n == 1 and " follow-up." or " follow-ups.")) or ""
+    items[#items + 1] = { label = "Skip for now", desc = "Off the route until you log out." .. also,
+      fn = function() QR.SkipQuest(quest.id, quest.title) end }
+    items[#items + 1] = { label = "Hide from route", desc = "Until you unhide it. It stays in your quest log." .. also,
+      fn = function() QR.HideQuest(quest.id, quest.title) end }
   end
-  QR.ContextMenu(items, 190)
+  if ownerStop then
+    items[#items + 1] = { label = "Skip its whole stop", desc = "Until you log out.", fn = function() QR.SkipStop(ownerStop) end }
+  end
+  QR.ContextMenu(items, 230)
 end

@@ -5,8 +5,8 @@
 -- those first. Others are nice but minor (Aquatic Form, late extras): the route mentions
 -- them and leaves them off unless you add them. Everything else is treated like any quest.
 --
--- Which is which comes from Method's list of WoW Forever class quests and their rewards;
--- the notes are our own words. A quest whose name isn't listed takes the tag of the
+-- Which is which comes from Method's list of WoW Forever class quests and their rewards
+-- (26 Nov 2026; checked 4 Dec 2026, see docs/DATA-REVIEW.md); the notes are our own words. A quest whose name isn't listed takes the tag of the
 -- listed quest its chain leads to.
 
 local _, ns = ...
@@ -18,6 +18,7 @@ QR.classQuestRules = {
 }
 
 -- [quest name] = { "core" or "optional", what it gives }
+QR.classQuestTiersAsOf = "2026-12-04"
 QR.classQuestTiers = {
   DRUID = {
     ["Heeding the Call"] = { "core", "Bear Form" },
@@ -84,6 +85,7 @@ QR.classQuestTiers = {
     ["Touch of Weakness"] = { "core", "a racial spell" }, ["Dark Sacrifice"] = { "core", "a racial spell" },
   },
   MAGE = {
+    ["Research Access"] = { "optional", "Study: scrolls from Light Feathers" },
     ["Warlord Krellian"] = { "optional", "Polymorph: Pig" },
     ["Scalebeard"] = { "optional", "Polymorph: Pig" },
   },
