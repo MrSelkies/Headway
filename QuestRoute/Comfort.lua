@@ -439,10 +439,7 @@ function QR.MaybeShowGoal(result)
   end
   S.goalShown = true
   local function Next()
-    -- (no check-in card at login: Sam, 5 Dec; /hw checkin still shows it)
-    if QR.ShowSessionPicker and not (QR.Opt and QR.Opt("sessionPicker") == false) then
-      QR.ShowSessionPicker(result)
-    end
+    -- (no check-in card and no session picker at login: Sam, 5 Dec; your route is just your route)
   end
   local okW, show = pcall(function() return QR.ShouldShowWhatsNew and QR.ShouldShowWhatsNew() end)
   if okW and show then QR.ShowWhatsNew(Next) else Next() end

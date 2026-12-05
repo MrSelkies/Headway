@@ -582,7 +582,7 @@ function QR.DungeonAnalysis(st, gearVerdict)
         if spel then r.spelunker = spel end
         -- (score: for ordering only, in levels; gear, Legacy and the Group style add a little)
         local score = worth + (gd and 0.3 or 0) + ((spel and QR.LegacyLeveling and QR.LegacyLeveling()) and 0.3 or 0)
-          + ((QR.Opt and QR.Opt("routeStyle") == "group" and worth > 0) and 0.3 or 0)
+          + ((QR.Opt and QR.Opt("groupQuests") and worth > 0) and 0.3 or 0)
         r.score, r.guildies, r.graySoon, r.value, r.worth, r.reach = score, guildies, graySoon, worth, worth, reach
 
         if level < minL - 1 then
@@ -776,6 +776,7 @@ end
 -- Dungeons card). For "dungeon", `d` names the dungeon; without it the best one is picked.
 -- Returns false if Dungeon Run had no dungeon to go to.
 function QR.SetRouteStyle(style, d, quiet)
+  if style ~= "dungeon" and style ~= "explore" then style = "efficient" end -- (no other styles since 5 Dec)
   local cur = (QR.Opt and QR.Opt("routeStyle")) or "efficient"
   if style == "dungeon" then
     if not d and not quiet and QR.ShowDungeonPicker then
@@ -820,7 +821,7 @@ function QR.EndDungeonRun(reason)
   RunDB().dungeonRun = nil
   if (QR.Opt and QR.Opt("routeStyle")) == "dungeon" then QR.SetOpt("routeStyle", prev) end
   if reason == "done" and QR.ShowToast then
-    QR.ShowToast("Welcome back", "Back to " .. (QR.styleNames[prev] or "Standard") .. " questing.", "check", QR.Theme.gold, "stop")
+    QR.ShowToast("Welcome back", "Back to your questing route.", "check", QR.Theme.gold, "stop")
   end
   RunRefresh()
 end

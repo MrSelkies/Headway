@@ -1,13 +1,13 @@
 efficient -> Questing: Standard
-chill -> Questing: Chill
-group -> Questing: Group
-legacy -> Legacy leveling
+chill -> Questing: Standard
+group -> Questing: Standard
+legacy -> Questing: Standard
 explore -> Explore
 dungeon -> Dungeon: Wailing Caverns
-route card buttons: Standard* Chill
-after Chill: style chill, session button Questing: Chill, buttons Standard Chill*
-45-minute session: Questing: 45 min, buttons Standard Chill
-after Standard: budget 0, Questing: Standard
-title bar button: Choose session
+route card buttons: 
+after Chill: style efficient, session button Questing: Standard, buttons 
+45-minute session: Questing: 45 min, buttons 
+after Standard: budget 45, Questing: 45 min
+title bar button: nil
 exploring: route card buttons none
 options has Reload UI: true

@@ -7,5 +7,5 @@ town errands in Orgrimmar: 1 turn-in, repair (~3 min)
 town toast: While you're in Orgrimmar | 1 turn-in, repair  (~3 min) | shown 1 time(s) for two area changes
 recap: While you're in Orgrimmar | 1 turn-in, repair  (~3 min)
 session card: nil
-styles: efficient 21 items (later 0, group card 2) | chill 17 items (later 2) | group 22 items, 1 elites on route (group card 0)
+styles: efficient 21 items (later 0, group card 2) | chill 21 items (later 0) | group 22 items, 1 elites on route (group card 0)
 accent blue: 0.40 0.72 0.98

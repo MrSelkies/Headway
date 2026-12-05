@@ -1212,13 +1212,8 @@ function QR.BuildRoute(st)
     QR.MaybeYield()
     local b = QR.Classify(q, st.level, st.gear)
     q.styleHeld = nil
-    if style == "group" and b == "group" then
-      b = "active" -- elites go on the route when you're playing with others
-    elseif style == "chill" and b == "active" and not q.complete then
-      local grind = QR.GrindText and QR.GrindText(q)
-      if grind or q.color == "orange" or q.color == "red" then
-        b, q.styleHeld = "skip", (grind and "long grind" or "hard")
-      end
+    if b == "group" and QR.Opt and QR.Opt("groupQuests") then
+      b = "active" -- group quests on the route: you turned them on (What else > Group quests)
     end
     q.bucket = b
     if b == "turnin" or b == "active" then

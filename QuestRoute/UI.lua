@@ -995,7 +995,9 @@ local function BuildMain()
     GameTooltip:Show()
   end)
   styleBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  QR.styleButton = styleBtn
+  -- (no session picker since 5 Dec, Sam: you just get your route; dungeons and exploring start
+  -- from What else. The button stays built, hidden, so nothing that updates it breaks.)
+  styleBtn:Hide()
 
   mainScroll = CreateFrame("ScrollFrame", "QuestRouteScroll", main, "UIPanelScrollFrameTemplate")
   mainScroll:SetPoint("TOPLEFT", 10, -34)
@@ -1378,7 +1380,7 @@ SlashCmdList.QUESTROUTE = function(msg)
   elseif msg == "mark" or msg == "mark turnin" then
     QR.MarkCommand(msg == "mark turnin" and "turnin" or nil)
   elseif msg == "session" or msg == "start" then
-    if QR.ShowSessionPicker then QR.ShowSessionPicker() end
+    Say("There's no session to choose any more: your route is just your route. Dungeon Runs and exploring start from What else in the full window.")
   elseif msg == "tour" then
     if QR.StartTour then QR.StartTour() end
   elseif msg == "help" or msg == "guide" then
@@ -1461,7 +1463,7 @@ SlashCmdList.QUESTROUTE = function(msg)
   elseif msg == "minimap" then
     if QR.ToggleMinimapButton then QR.ToggleMinimapButton() end
   elseif msg == "help" then
-    Say("/hw (toggle)  /hw compact  /hw full  /hw copy  /hw alts  /hw options  /hw budget 45  /hw killxp  /hw mark  /hw session  /hw checkin  /hw talents  /hw tour  /hw help  /hw errors  /hw lines  /hw maproute  /hw trail  /hw minimap  /hw refresh  /hw reset")
+    Say("/hw (toggle)  /hw compact  /hw full  /hw copy  /hw alts  /hw options  /hw budget 45  /hw killxp  /hw mark  /hw checkin  /hw talents  /hw tour  /hw help  /hw errors  /hw lines  /hw maproute  /hw trail  /hw minimap  /hw refresh  /hw reset")
   else
     if AnyShown() then HideAll() else QR.ShowCompact() end
   end

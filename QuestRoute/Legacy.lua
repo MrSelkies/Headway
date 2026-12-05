@@ -516,7 +516,7 @@ end
 -- Exploring while questing: subzones that are nearly on the way join the route
 ------------------------------------------------------------------------------------------
 
-function QR.LegacyLeveling() return (QR.Opt and QR.Opt("routeStyle")) == "legacy" end
+function QR.LegacyLeveling() return false end -- (Legacy leveling was a route style until 5 Dec)
 
 function QR.ExploreOnTheWayOn()
   if QR.LegacyLeveling() then return true end

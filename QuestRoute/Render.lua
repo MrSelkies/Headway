@@ -650,7 +650,7 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     -- The route you're following is the run: it gets the route's card (numbers, focus).
     CardOpen(rows, "route", "Dungeon Run: " .. run.name, C(GOLD, "DUNGEON RUN: " .. run.name:upper()), stopsText)
     rows[#rows + 1] = { kind = "note", icon = "dungeon", text = "   " .. (run.entered
-      and ("You've been inside. " .. (QR.styleNames[run.prev] or "Standard") .. " questing comes back when you leave.")
+      and "You've been inside. Your questing route comes back when you leave."
       or (run.pickups > 0 and "Pick up its quests on the way, then meet your group at the entrance."
         or "Nothing to pick up first: head to the entrance and meet your group.")) }
     if not run.entered then
@@ -704,25 +704,6 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     end
   else
     CardOpen(rows, "route", "Quest route", C(GOLD, "QUEST ROUTE"), stopsText)
-    -- Quick style buttons in the header while questing (the session picker has the rest).
-    local style = (QR.Opt and QR.Opt("routeStyle")) or "efficient"
-    if style == "efficient" or style == "chill" or style == "group" or style == "legacy" then
-      local budget = QR.Opt("budget") or 0
-      local chips = {
-        { kind = "efficient", text = "Standard", tip = "Standard: the most XP for your time." },
-        { kind = "chill", text = "Chill", tip = "Chill: no long grinds or hard quests, fewer pick-ups." },
-      }
-      if style == "group" then chips[#chips + 1] = { kind = "group", text = "Group", tip = "Group: elite quests on the route, dungeons rank higher." } end
-      if style == "legacy" or (QR.LegacyData and QR.LegacyData()) then
-        chips[#chips + 1] = { kind = "legacy", text = "Legacy", tip = "Legacy leveling: Standard, plus quests and subzones that earn Legacy progress." }
-      end
-      for _, c in ipairs(chips) do
-        c.active = c.kind == style and budget == 0
-        local kind = c.kind
-        c.onClick = function() QR.QuickStyle(kind) end
-      end
-      rows[#rows].chips = chips
-    end
     if done > 0 and nStops > 0 then rows[#rows].progress = done / (done + nStops) end
     -- The plan (4.0): which zone the route is about, and a quiet question when it may be time to
     -- switch (left-click switches, right-click keeps the plan).
@@ -829,20 +810,17 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   -- On a Dungeon Run (or exploring), your questing route waits in its own card, with a button to switch back.
   if run or xrun then
     local qs = r.questStops or {}
-    local back = QR.styleNames[(run or xrun).prev] or "Standard"
     CardOpen(rows, "questroute", "Quest route", C(GOLD, "QUEST ROUTE") .. "  " .. C(GREY, "waiting"),
       #qs .. (#qs == 1 and " stop" or " stops") .. " waiting")
     if xrun then
       local prevStyle = xrun.prev or "efficient"
       rows[#rows].button = { text = "Switch", onClick = function() QR.SetRouteStyle(prevStyle) end,
-        tip = "Stop exploring and go back to " .. back .. " questing." }
-      rows[#rows + 1] = { kind = "note", icon = "clock", text = "   " .. C(GREY, "Your " .. back ..
-        " route, waiting while you explore. Switch to follow it now.") }
+        tip = "Stop exploring and go back to questing." }
+      rows[#rows + 1] = { kind = "note", icon = "clock", text = "   " .. C(GREY, "Your questing route, waiting while you explore. Switch to follow it now.") }
     else
       rows[#rows].button = { text = "Switch", onClick = function() if QR.EndDungeonRun then QR.EndDungeonRun("cancel") end end,
-        tip = "End the Dungeon Run and go back to " .. back .. " questing." }
-      rows[#rows + 1] = { kind = "note", icon = "clock", text = "   " .. C(GREY, "Your " .. back ..
-        " route, waiting until you've been in and come back out. Switch to follow it now.") }
+        tip = "End the Dungeon Run and go back to questing." }
+      rows[#rows + 1] = { kind = "note", icon = "clock", text = "   " .. C(GREY, "Your questing route, waiting until you've been in and come back out. Switch to follow it now.") }
     end
     local shown = 0
     for _, s in ipairs(qs) do
@@ -1071,14 +1049,21 @@ function QR.RenderWhatElse(rows, st, r, dungeons)
   end
 
   -- Group quests here
-  local group = r.buckets and r.buckets.group or {}
+  -- (a switch: on, they're on the route and this says so; off, they wait here)
+  local on = QR.Opt and QR.Opt("groupQuests")
+  local group = {}
+  if on then
+    for _, q in ipairs(st.quests or {}) do if q.elite and not q.dungeon and not q.complete then group[#group + 1] = q end end
+  else
+    group = r.buckets and r.buckets.group or {}
+  end
   if #group > 0 then
     local tip = { "Group quests" }
     for _, q in ipairs(group) do tip[#tip + 1] = { left = q.title or "?", right = q.level and ("level " .. q.level) or "" } end
     tip[#tip + 1] = ""
-    tip[#tip + 1] = { style == "group" and "You're on the Group style" or "Click: switch to the Group style (group quests on the route)" }
-    Direction("Group quests", "party", { { icon = "party", text = #group .. " in your log" } },
-      style ~= "group" and function() QR.SetRouteStyle("group") end or nil, tip)
+    tip[#tip + 1] = { on and "Click: take them off your route" or "Click: put them on your route (for when you have a group)" }
+    Direction("Group quests", "party", { { icon = "party", text = #group .. (on and " on your route" or " in your log") } },
+      function() QR.SetOpt("groupQuests", not on); if QR.ClearRouteCache then QR.ClearRouteCache() end; if QR.Refresh then QR.Refresh() end end, tip)
   end
 
   -- Explore (Legacy: Explorer): the undiscovered subzones of the zone you're in

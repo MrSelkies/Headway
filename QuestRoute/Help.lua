@@ -25,7 +25,7 @@ QR.helpText = {
     "Click the hearth line to use your Hearthstone, and a \"Use:\" line to use a quest item. Left-click only, and not in combat.",
   } },
   { "Title bar", {
-    "Choose session: tell Headway what you want to do today: questing (Standard or Chill), a Dungeon Run, or Explore, with an optional time limit.",
+    "What else (in the full window): a Dungeon Run, another zone, your group quests, or exploring for Legacy, each one click.",
     "Standard, Chill and Legacy above your route switch quickly. Then refresh, compact tracker, your characters, options and this guide.",
   } },
   { "Around the game", {
@@ -38,7 +38,7 @@ QR.helpText = {
     "Class quests that matter (forms, pets, stances, totems, poisons) move up the route; optional ones wait in the Class quests card.",
   } },
   { "Commands", {
-    "/hw  show or hide the tracker   -   /hw full  the full window   -   /hw session  choose today's session   -   /hw checkin  today's summary",
+    "/hw  show or hide the tracker   -   /hw full  the full window   -   /hw checkin  today's summary",
     "/hw changes  your skips and hides   -   /hw plan reset  let Headway pick your zone again   -   /hw talents  your leveling build",
     "/hw tour  this tour again   -   /hw mark  save a spot for the selected quest   -   /hw lines  map lines",
     "/hw options  settings (also in Esc > Options > AddOns)   -   /hw errors  anything that went wrong",
@@ -178,8 +178,6 @@ function QR.StartTour()
       target = function() return _G.QuestRouteFrame end },
     { title = "Right-click for more", text = "Right-click a stop or quest to pin it, show it on the map, link it, skip it or hide it. The bar at the bottom shows your changes, with undo.",
       target = function() return _G.QuestRouteFrame end },
-    { title = "Choose session", text = "Tell Headway what you want to do today: questing, a short session, a dungeon or exploring. While questing, the buttons on the Quest route card switch between Standard, Chill and Legacy.",
-      target = function() return QR.styleButton end, side = "below" },
     { title = "Everything else", text = "Compact tracker, your characters, options, and ? for the full guide.",
       target = function() return main and main.helpBtn end, side = "below" },
     { title = "Out in the world", text = "The lines on your world map show your stops in order. Turn them off in options or with /hw lines.",

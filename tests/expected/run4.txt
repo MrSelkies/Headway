@@ -13,7 +13,6 @@ tooltip:
   Today's route
   11 stops   |cff9e9e9e+0.4 levels|r
   |TInterface\AddOns\QuestRoute\Media\Icons\trend:14:14:0:0|t Level 19 at stop 6 (~23 min)
-  Standard
    
   Left-click   |cff9e9e9eShow or hide the tracker|r
   Right-click   |cff9e9e9eFull window|r

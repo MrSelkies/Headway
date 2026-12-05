@@ -19,7 +19,8 @@ QR.defaults = {
   useGearScout = true,     -- use GearScout's item scores when it's installed
   talentAdvice = true,     -- suggest the next talent from a recommended leveling build
   planTurnins = true,
-  routeStyle = "efficient", -- efficient / chill / group / dungeon (Dungeon Run)
+  routeStyle = "efficient", -- efficient (questing) / dungeon (Dungeon Run) / explore
+  groupQuests = false,     -- group (elite) quests on the route: What else > Group quests
   pauseInInstances = true, -- pause the route inside dungeons and battlegrounds
   hideForPanels = true,    -- the tracker steps aside for the mailbox, auction house and bank
   fadeInCombat = true,     -- windows fade back in combat
@@ -42,9 +43,20 @@ QR.defaults = {
   grindMin = 25,           -- objectives needing this many of something count as a grind
 }
 
+-- Route styles before 5 Dec: Chill, Group and Legacy leveling are gone (Sam: questing is just
+-- the route; group quests and exploring are switches in What else and the Legacy card).
+local OLD_STYLE = { chill = true, group = true, legacy = true }
+
 function QR.Opt(key)
   local o = QuestRouteDB and QuestRouteDB.opts
-  if o and o[key] ~= nil then return o[key] end
+  if o and o[key] ~= nil then
+    if key == "routeStyle" and OLD_STYLE[o[key]] then
+      if o[key] == "group" then o.groupQuests = true end
+      if o[key] == "legacy" then o.exploreOnTheWay = true end
+      o[key] = "efficient"
+    end
+    return o[key]
+  end
   return QR.defaults[key]
 end
 
@@ -273,14 +285,9 @@ local function Build()
     "Quest rewards, dungeon gear and upgrades in your bags are scored by GearScout for your spec."); y = y - 26
   Check(frame, "talentAdvice", "Talent suggestions while leveling", R, y,
     "Which talent to take next, from leveling builds that combine several guides. Shown beside the talent window, at level-ups and in the check-in. You always spend the points yourself. /hw talents for the full list."); y = y - 26
-  Cycle(frame, "routeStyle", "Route style", R + 4, y, { "efficient", "chill", "group", "legacy", "dungeon", "explore" }, { "Standard", "Chill", "Group", "Legacy leveling", "Dungeon Run", "Explore" },
-    function(v) QR.SetRouteStyle(v) end); y = y - 28
   Check(frame, "npcTooltips", "Hints on NPC tooltips", R, y, "\"Headway: turn in 2 here\" when you hover an NPC on the route."); y = y - 26
   Check(frame, "questLogHints", "Route notes under the quest log", R, y, "What the route plans for the quest you select."); y = y - 26
   Check(frame, "townSummary", "Errands when entering a town", R, y, "A short note of what's on the route in the town you just entered."); y = y - 26
-  Check(frame, "sessionGoal", "Session goal and recap", R, y, "Today's route when you log in; how it went when you rest after a while."); y = y - 26
-  Check(frame, "sessionPicker", "Ask what kind of session at login", R + 16, y,
-    "Standard, chill, a dungeon, or a short session, with a preview of each. Off: a summary instead. /hw session opens it any time."); y = y - 26
   Check(frame, "partySync", "Share quest progress with my party", R, y,
     "Only with party members who also run Headway, through the game's addon channel. Nothing is sent outside your group."); y = y - 32
 

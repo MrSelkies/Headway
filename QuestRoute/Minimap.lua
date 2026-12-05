@@ -113,11 +113,14 @@ local function FillTooltip(tooltip)
         break
       end
     end
-    local style = ((QR.styleNames or {})[(QR.Opt and QR.Opt("routeStyle")) or "efficient"] or "Standard")
+    -- (only a Dungeon Run or exploring is named: questing is just the route)
+    local cur = QR.Opt and QR.Opt("routeStyle")
     local run = QR.DungeonRun and QR.DungeonRun()
-    if run then style = style .. ": " .. run.name end
     local budget = QR.Opt and QR.Opt("budget") or 0
-    tt:AddLine(style .. (budget > 0 and ("  -  " .. budget .. " min budget") or ""), GREY[1], GREY[2], GREY[3])
+    local style = run and ("Dungeon Run: " .. run.name) or (cur == "explore" and "Explore") or nil
+    if style or budget > 0 then
+      tt:AddLine((style or "Questing") .. (budget > 0 and ("  -  " .. budget .. " min budget") or ""), GREY[1], GREY[2], GREY[3])
+    end
   end
 
   -- anything urgent

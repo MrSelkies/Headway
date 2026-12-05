@@ -1,5 +1,5 @@
 dialog shown: true
-  Good to see you, Burnin
+  Welcome back, Burnin
   Level 18 Warlock  -  71% through it  -  61% rested  -  level 19 in ~1 h 30 min
   What kind of session?
   [Questing  Recommended] Level up with quests: Standard (the most XP for your time), Chill, Group. Pick one next.  |cff9a9484now:|r
@@ -10,4 +10,4 @@ picked Chill: style efficient, dialog shown true | toast: nil
 picked 45 min: style efficient, budget 45 | toast: 45-minute session | 9 stops  -  ~38 min  -  +8.2k xp  -  +0.4 levels (19.1 by the end)
 picked the dungeon: style dungeon, budget 0, pinned Wailing Caverns entrance, Dungeons card open true
 no LFG line pops up: true
-at login the picker opens: true
+at login the picker opens: false

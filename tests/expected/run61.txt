@@ -15,9 +15,9 @@ it out...
 it out...
   before: Legacy leveling | working
 it out...
-previews done after 195 frames; computations 4; style still efficient
+previews done after 170 frames; computations 4; style still efficient
   after: Standard  Recommended  (now) | 11 stops / ~1 h 21 min / +0.4 levels
-  after: Chill | 11 stops / ~50 min / +0.4 levels
+  after: Chill | 12 stops / ~1 h 32 min / +0.4 levels
   after: Group | 12 stops / ~1 h 35 min / +0.4 levels
-  after: Legacy leveling | 20 stops / ~1 h 39 min / +0.4 levels
-picked Chill: style chill
+  after: Legacy leveling | 12 stops / ~1 h 35 min / +0.4 levels
+picked Chill: style efficient

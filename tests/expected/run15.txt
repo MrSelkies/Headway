@@ -1,8 +1,8 @@
 open+refresh ok: true nil
 main shown: true
-rows shown: 14 | numbered stops shown: 1 | fold row: false
+rows shown: 9 | numbered stops shown: 1 | fold row: false
 route expanded: numbered stops shown 1 | stops in route 1
-fold route card: rows 14 -> 11 | saved collapsed: true
+fold route card: rows 9 -> 6 | saved collapsed: true
 compact ok: true nil
 row kinds: card=3 cardend=3 gap=1 item=1 meta=3 stop=4 tags=3 xp=1
 options change ok: true nil
