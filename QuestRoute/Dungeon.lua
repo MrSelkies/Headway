@@ -544,7 +544,7 @@ function QR.DungeonAnalysis(st, gearVerdict)
             xp = xp + QR.QuestXPOr(a.id, level, a.level)
           end
         end
-        -- kill XP: measured on an earlier visit near your level (XP.lua), else unknown ("+ kills")
+        -- kill XP: measured on an earlier visit near your level (XP.lua), else unknown ("+ kill xp")
         local killLevels = QR.DungeonKillLevels and QR.DungeonKillLevels(info.name, level)
         local reach = LevelsFrom(xp)
         local worth = reach - startAt
@@ -675,7 +675,7 @@ function QR.DungeonTag(d)
 end
 
 -- A dungeon's facts as tags (Sam, 5 Dec: "facts at a glance", like the route styles' buttons):
--- { icon, text, tip }. Quests, levels (with "+ kills" until kill XP is measured there), gear
+-- { icon, text, tip }. Quests, levels (with "+ kill xp" until kill XP is measured there), gear
 -- upgrades, Legacy. Out of range or empty: one tag that says so.
 function QR.DungeonTags(d)
   if d.level == "wait" then return { { icon = "trend", text = "From level " .. (d.minL - 1) } } end
@@ -685,7 +685,7 @@ function QR.DungeonTags(d)
   if n > 0 then tags[#tags + 1] = { icon = "log", text = n .. " quest" .. (n == 1 and "" or "s") } end
   if d.worth and d.worth >= 0.05 then
     tags[#tags + 1] = { icon = "trend", text = string.format("+%.1f level%s", d.worth, (d.worth >= 0.95 and d.worth < 1.05) and "" or "s") ..
-      (d.killsMeasured and "" or " + kills"),
+      (d.killsMeasured and "" or " + kill xp"),
       tip = d.killsMeasured and "Its quests and kills, as measured on your last visit near this level"
         or "Its quests. Kill XP isn't counted until Headway has measured it on a visit" }
   end
@@ -708,7 +708,7 @@ function QR.DungeonTipLines(d)
   if (d.nQuests or 0) > 0 then lines[#lines + 1] = { left = "Quests", right = tostring(d.nQuests) } end
   if d.worth and d.worth >= 0.05 and d.reach then
     lines[#lines + 1] = { left = "Levels", right = string.format("%.1f to %.1f  (+%.1f%s)", d.reach - d.worth, d.reach, d.worth,
-      d.killsMeasured and "" or " + kills") }
+      d.killsMeasured and "" or " + kill xp") }
   end
   if d.gear and d.gear.slots and d.gear.slots > 0 then
     lines[#lines + 1] = { left = "Gear", right = d.gear.slots .. " upgrade" .. (d.gear.slots == 1 and "" or "s") }
