@@ -9,7 +9,6 @@ QR.abandonRules = {
   grindMin = 25,        -- objectives needing this many of something count as a grind...
   grindProgress = 0.3,  -- ...while you're below this share of the way through
   fullShare = 0.8,      -- the log counts as nearly full at this share of its capacity
-  farAbove = 5,         -- levels above you before "drop it and come back later" applies
 }
 
 local function LogCapacity()
@@ -114,9 +113,8 @@ function QR.AbandonAnalysis(st, route, dungeons)
       if grind and (not onRoute[q] or nearlyFull) then
         suggest(q, "consider", "long grind: " .. grind .. (onRoute[q] and " (it's on your route: drop it only if you need the room)" or ""))
       end
-      if q.level and q.level - st.level >= rules.farAbove then
-        suggest(q, "consider", (q.level - st.level) .. " levels above you: drop it and pick it up again later")
-      end
+      -- (No "too high: drop it and pick it up again later": a 40-quest log has room, and how hard a
+      -- quest is for you is yours to judge. Sam, 5 Dec.)
     end
   end
   for _, s in ipairs(route.outOfWay or {}) do

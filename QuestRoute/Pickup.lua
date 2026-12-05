@@ -206,8 +206,7 @@ function QR.PickupCandidates(st, items)
       local isDungeon = type(zos) == "number" and zos > 0 and QR.DungeonForArea and QR.DungeonForArea(zos)
       if qLevel and qLevel > 0 and req <= st.level and not isDungeon then
         local color = QR.Difficulty(qLevel, st.level)
-        -- red too: picking one up costs a few seconds where you are, and its line says when it
-        -- fits ("too high now, best at 26"); hiding it hid Headway's call (Sam, 5 Dec)
+        -- red too: how hard is too hard is the player's call; its line says "very hard" (Sam, 5 Dec)
         if color ~= "gray" then
           local s = StarterPoints(qid)
           if s then
