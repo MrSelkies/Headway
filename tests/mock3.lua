@@ -23,11 +23,11 @@ local Q = {
   [70] = { name = "Old Deviate Quest", zoneOrSort = 718, requiredLevel = 8, questLevel = 10, startedBy = { { 211 } } },
 }
 local NPCX = {
-  [210] = { name = "Nara Wildmane", spawns = { [1638] = { { 75, 31 } } } },
-  [211] = { name = "Ebru", spawns = { [17] = { { 46, 36 } } } },
-  [212] = { name = "Mebok Mizzyrix", spawns = { [17] = { { 62, 37 } } } },
-  [213] = { name = "Dalar Dawnweaver", spawns = { [130] = { { 44, 39 } } } },
-  [214] = { name = "Rahauro", spawns = { [1638] = { { 70, 31 } } } },
+  [210] = { name = "Nara Wildmane", spawns = { [1638] = { { 75, 31 } } }, friendlyToFaction = "H" },
+  [211] = { name = "Ebru", spawns = { [17] = { { 46, 36 } } }, friendlyToFaction = "H" },
+  [212] = { name = "Mebok Mizzyrix", spawns = { [17] = { { 62, 37 } } }, friendlyToFaction = "AH" },
+  [213] = { name = "Dalar Dawnweaver", spawns = { [130] = { { 44, 39 } } }, friendlyToFaction = "H" },
+  [214] = { name = "Rahauro", spawns = { [1638] = { { 70, 31 } } }, friendlyToFaction = "H" },
 }
 local qGet, nGet, iGet = LibQuestieDB.Quest.Get, LibQuestieDB.Npc.Get, LibQuestieDB.Item.Get
 LibQuestieDB.Quest.Get = function(id, key) if Q[id] then return Q[id][key] end; return qGet(id, key) end

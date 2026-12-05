@@ -6,13 +6,13 @@ Headway reads your quest log and works out a plan: where to level, what to do ne
 
 Type **/hw** to open it.
 
-<!-- SCREENSHOT: the main window, in a town, with the "Now" step at the top -->
+![The Headway window: Now, on the way to Ratchet](https://raw.githubusercontent.com/MrSelkies/Headway/main/docs/screenshots/main-window.png)
 
 ---
 
 ## You choose where to level
 
-<!-- SCREENSHOT: the "Where to level" window -->
+![Where to level: every zone ranked for you](https://raw.githubusercontent.com/MrSelkies/Headway/main/docs/screenshots/where-to-level.png)
 
 Click "Questing in ..." at the top of your route to see every zone worth your time, ranked for you:
 
@@ -24,7 +24,7 @@ Pick a zone and the route stays there. Quests elsewhere wait under Other zones, 
 
 ## One thing at a time
 
-<!-- SCREENSHOT: the "Now" step in a hub, with "Then:" and "The rest of ..." -->
+![Now and Then in Brill](https://raw.githubusercontent.com/MrSelkies/Headway/main/docs/screenshots/now-step.png)
 
 The top of your route is always **Now**: the one person to talk to or the one objective to finish. Below it, **Then** says who's next.
 
@@ -36,25 +36,27 @@ The top of your route is always **Now**: the one person to talk to or the one ob
 
 ## Your route, your way
 
-<!-- SCREENSHOT: right-click menu on a quest, and the "Your changes" bar -->
+![The Your changes bar](https://raw.githubusercontent.com/MrSelkies/Headway/main/docs/screenshots/your-changes-bar.png)
+
+![Your changes, each with undo](https://raw.githubusercontent.com/MrSelkies/Headway/main/docs/screenshots/your-changes.png)
 
 - **Skip** a quest until you log out, or **hide** it from your route, along with whatever depends on it. Right-click a quest to do it.
 - **The bar at the bottom** shows everything you've changed, with undo and a reset.
 - **Play your way today:** Standard (the most XP for your time), Chill (no long grinds or hard quests), Group (elite quests and dungeons rank higher), a time limit of 30 to 120 minutes, or Legacy leveling.
-- **Choose a session when you log in:** questing, a Dungeon Run (the quests to grab on the way, then the entrance) or exploring for Legacy, each with a preview of the time and XP.
+- **Choose a session when you log in:** questing, a Dungeon Run or exploring for Legacy, each with a preview of the time and XP.
 
 ## Getting there
 
-<!-- SCREENSHOT: the route drawn on the world map -->
+![The route on the world map](https://raw.githubusercontent.com/MrSelkies/Headway/main/docs/screenshots/map-route.png)
 
 - **Walk, fly or hearth** for each leg, using the flight paths you actually know. Click the hearth line to use your Hearthstone.
-- **Your route on the world map** (with or without OpenMap), and an optional trail on the minimap.
-- **The next step pinned** for you on the game's own map.
+- **Your route on the world map,** and an optional trail on the minimap.
+- **The next step pinned** for you on the game's own map. With Shortest Path Forever, that pin is where it walks you.
 - **Advice along the way:** a new flight path nearby, where to set your hearth, and NPCs who walk a path ("Patrols").
 
 ## Sound advice for your class
 
-<!-- SCREENSHOT: the talent suggestion beside the talent window -->
+![The next talent, beside the talent window](https://raw.githubusercontent.com/MrSelkies/Headway/main/docs/screenshots/talents.png)
 
 - **Talents:** the next pick from a leveling build for your spec, shown right beside your talent window.
 - **Training:** what's worth training and what you can skip, based on the spells you actually use. Short on money? It says what to train first.
@@ -65,9 +67,15 @@ Talent builds, zone ranges, the leveling path and dungeon levels come from curre
 
 ## Gear and dungeons
 
-<!-- SCREENSHOT: the Dungeons card -->
+![Dungeon Run: pick a dungeon](https://raw.githubusercontent.com/MrSelkies/Headway/main/docs/screenshots/dungeons.png)
+
+![A Dungeon Run to Wailing Caverns](https://raw.githubusercontent.com/MrSelkies/Headway/main/docs/screenshots/dungeon-run.png)
 
 - **Which dungeons are worth a group right now,** and why.
+- **Dungeon Run:** every quest for the dungeon you can grab on the way, from quest givers, wanted posters and items that drop outside, then the entrance.
+  - **Quest chains** that open a dungeon quest are shown with their steps and a rough time. Short ones near you join the run; add or drop any with a click.
+  - **Work you can do outside** for dungeon quests you already have is done on the way.
+  - **Nothing hidden:** it says how many quests are picked up inside, and why any others aren't on the run.
 - **Weak gear slots, and quest rewards that are real upgrades.**
 - **Works with GearScout:** upgrades scored for your spec, the bosses that drop them, and upgrades already in your bags.
 - **What to abandon** when your quest log fills up.
@@ -92,7 +100,14 @@ Headway only plans and suggests. It never moves your character, clicks, targets,
 
 ---
 
-**Works best with Questie.** OpenMap and GearScout are optional.
+## What you need
+
+**Requires Questie.** The CurseForge app installs QuestieDB, Questie's quest database, along with it. Nothing else is needed.
+
+**Even better with:**
+- **GearScout:** quest rewards, dungeon drops and bag upgrades scored for your spec.
+- **Shortest Path Forever:** walks you to the step Headway pins on your map.
+- **OpenMap:** your route drawn on its stitched world map.
 
 **Commands:** /hw · /hw session · /hw changes · /hw talents · /hw compact · /hw help · /hw options  (/headway works too)
 

@@ -50,7 +50,7 @@ rt.execute("""
   end
   QR.SetWaypoint = sw
   tl('picked the dungeon: style ' .. QR.Opt('routeStyle') .. ', budget ' .. QR.Opt('budget') .. ', pinned ' .. tostring(pinned) .. ', Dungeons card open ' .. tostring(QuestRouteDB.cards.dungeons == false))
-  tl('LFG line: ' .. tostring(QuestRouteLFG and QuestRouteLFG.shown and QuestRouteLFG.edit.text))
+  tl('no LFG line pops up: ' .. tostring(QuestRouteLFG == nil))
   -- login: picker instead of the summary toast
   QR.sessionStats.goalShown = false
   local picked = false

@@ -25,7 +25,7 @@ QR.helpText = {
     "Click the hearth line to use your Hearthstone, and a \"Use:\" line to use a quest item. Left-click only, and not in combat.",
   } },
   { "Title bar", {
-    "Your session: Questing (Standard or Chill), a Dungeon Run, or Explore, with an optional time limit. Click it to change.",
+    "Choose session: tell Headway what you want to do today: questing (Standard or Chill), a Dungeon Run, or Explore, with an optional time limit.",
     "Standard, Chill and Legacy above your route switch quickly. Then refresh, compact tracker, your characters, options and this guide.",
   } },
   { "Around the game", {
@@ -178,7 +178,7 @@ function QR.StartTour()
       target = function() return _G.QuestRouteFrame end },
     { title = "Right-click for more", text = "Right-click a stop or quest to pin it, show it on the map, link it, skip it or hide it. The bar at the bottom shows your changes, with undo.",
       target = function() return _G.QuestRouteFrame end },
-    { title = "Your session", text = "Click to change what you're doing today: questing, a short session, a dungeon or exploring. While questing, the buttons on the Quest route card switch between Standard, Chill and Legacy.",
+    { title = "Choose session", text = "Tell Headway what you want to do today: questing, a short session, a dungeon or exploring. While questing, the buttons on the Quest route card switch between Standard, Chill and Legacy.",
       target = function() return QR.styleButton end, side = "below" },
     { title = "Everything else", text = "Compact tracker, your characters, options, and ? for the full guide.",
       target = function() return main and main.helpBtn end, side = "below" },
@@ -209,6 +209,7 @@ QR.whatsNew = {
     { "Where to level", "Click \"Questing in ...\" for zones ranked for you: Best pick, Good pick, Fair, Not now. It follows your leveling path, checked against current guides, for every race." },
     { "One thing at a time", "The top of your route is Now: who to talk to or what to do next, pinned on the spot. Do things in any order; it keeps up." },
     { "Your route, your way", "Right-click a quest to skip it or hide it. The bar at the bottom shows your changes, with undo." },
+    { "Dungeon Run, complete", "A run now brings the quest chains that open a dungeon's quests, work you can do outside, and wanted posters, all from Questie. Its card lists what's left out and why." },
     { "Small things that help", "Click the hearth line to hearth. \"Patrols\" for NPCs that walk a path. Training says what to buy first when you're short on money." },
   },
 }

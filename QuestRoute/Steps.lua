@@ -42,8 +42,18 @@ end
 ------------------------------------------------------------------------------------------
 
 -- Turns "night web's hollow" into "Night Web's Hollow".
+-- Place names come lower-case: capitalize each word, but keep small words lower-case after the
+-- first ("Shrine of the Fallen Warrior", not "Shrine Of The Fallen Warrior").
+local smallWords = { ["of"] = true, ["the"] = true, ["and"] = true, ["a"] = true, ["an"] = true,
+  ["in"] = true, ["on"] = true, ["at"] = true, ["to"] = true, ["for"] = true }
 local function TitleCase(s)
-  return (s:gsub("(%S)(%S*)", function(a, b) return a:upper() .. b end))
+  local first = true
+  return (s:gsub("(%S)(%S*)", function(a, b)
+    local word = (a .. b):lower()
+    if not first and smallWords[word] then return word end
+    first = false
+    return a:upper() .. b
+  end))
 end
 
 -- The subzone a spot is in (nearest known subzone middle within reach), or nil.
