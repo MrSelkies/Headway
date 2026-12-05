@@ -347,8 +347,11 @@ end
 -- Small rectangles: toggle buttons in a card header (the Quest route card's styles; the active one
 -- is gold), and fact tags with an icon (a dungeon's quests, levels, gear upgrades). `y` is the
 -- offset from the row's top (default 4).
-local function Chips(row, chips, x, y)
+-- Tags, left to right from x. With maxW, a tag that would run past it starts a new line (the
+-- window can be narrow); returns the x after the last tag and the number of lines used.
+local function Chips(row, chips, x, y, maxW)
   row.chipPool = row.chipPool or {}
+  local x0, lines = x, 1
   for k, c in ipairs(chips) do
     local b = row.chipPool[k]
     if not b then
@@ -407,12 +410,14 @@ local function Chips(row, chips, x, y)
       if r then b.text:SetTextColor(r, g, bl); b:SetBackdropBorderColor(r, g, bl, 1) end
     end
     b:ClearAllPoints()
-    b:SetPoint("TOPLEFT", row, "TOPLEFT", x, -(y or 4))
+    local w = b:GetWidth() or 40
+    if maxW and x > x0 and x + w > maxW then x, lines = x0, lines + 1 end
+    b:SetPoint("TOPLEFT", row, "TOPLEFT", x, -((y or 4) + (lines - 1) * 18))
     b:SetFrameLevel((row:GetFrameLevel() or 1) + 2)
     b:Show()
-    x = x + (b:GetWidth() or 40) + 4
+    x = x + w + 4
   end
-  return x
+  return x, lines
 end
 QR.Chips = Chips
 
@@ -726,9 +731,9 @@ function QR.LayoutRows(view, rows, width, opts)
       -- a row of fact tags (a dungeon's quests, levels, gear upgrades) under its title row
       local row = Row()
       local indent = inCard and 26 or 6
-      Chips(row, r.tags or {}, indent, 1)
+      local _, lines = Chips(row, r.tags or {}, indent, 1, cw - 8)
       row.onClick, row.tip = r.onClick, r.tip
-      Place(row, cx, cw, 19)
+      Place(row, cx, cw, 1 + 18 * lines)
 
     elseif kind == "item" then
       local row = Row()
@@ -758,8 +763,8 @@ function QR.LayoutRows(view, rows, width, opts)
       end
       -- fact tags under the line (why a quest isn't on the route: "Orgrimmar", "group")
       if r.chips and #r.chips > 0 then
-        Chips(row, r.chips, indent + 20, h)
-        h = h + 18
+        local _, lines = Chips(row, r.chips, indent + 20, h, cw - 8)
+        h = h + 18 * lines
       end
       row.quest = r.quest
       row.ownerStop = r.ownerStop
