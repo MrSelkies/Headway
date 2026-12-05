@@ -1,0 +1,6 @@
+as it is: Wailing Caverns [medium]: Its 5 quests: about 0.5 levels for you (18.7 to 19.2).
+as it is: Shadowfang Keep [low]: Its 1 quest: about 0.2 levels for you (18.7 to 18.9).
+quests here all hard: Wailing Caverns [high]: Its 5 quests: about 0.5 levels for you (18.7 to 19.2). Your quests in The Barrens are mostly hard: this levels you into them.
+quests here all hard: Shadowfang Keep [low]: Its 1 quest: about 0.2 levels for you (18.7 to 18.9).
+In Search of Thaelrid (giver in Darnassus) for you: false
+a quest from a giver at the dungeon for you: true

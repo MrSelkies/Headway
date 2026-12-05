@@ -39,7 +39,6 @@ QR.defaults = {
   maxPickups = 8,
   serviceStops = true,     -- trainer / repair / vendor stops
   gearHigh = 5,            -- gear score that means "gear first"
-  dungeonHigh = 4,         -- dungeon score that means "worth forming a group"
   grindMin = 25,           -- objectives needing this many of something count as a grind
 }
 
@@ -81,7 +80,6 @@ function QR.ApplyOptions()
   local p = QR.Palette()
   QR.colorHex = p.difficulty
   if QR.gearRules then QR.gearRules.high = QR.Opt("gearHigh") end
-  if QR.dungeonRules then QR.dungeonRules.high = QR.Opt("dungeonHigh") end
   if QR.abandonRules then QR.abandonRules.grindMin = QR.Opt("grindMin") end
   if QR.OnOptionsChanged then QR.OnOptionsChanged() end
 end
@@ -288,7 +286,6 @@ local function Build()
 
   Label(frame, "Thresholds", R, y, "GameFontNormalSmall"); y = y - 20
   Stepper(frame, "gearHigh", "Gear-first score", R + 4, y, 3, 8, 0.5, "%.1f"); y = y - 28
-  Stepper(frame, "dungeonHigh", "Dungeon 'form a group' score", R + 4, y, 2, 6, 0.5, "%.1f"); y = y - 28
   Stepper(frame, "grindMin", "Grind: objectives of at least", R + 4, y, 10, 60, 5); y = y - 28
   frame:SetHeight(-math.min(leftBottom, y) + 56)
 

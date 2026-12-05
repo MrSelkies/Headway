@@ -29,9 +29,6 @@ QR.dungeonLevels = {
 }
 
 QR.dungeonRules = {
-  pickupFactor = 0.6,   -- quests you still have to fetch count for this much of their value
-  high = 4,             -- score for "worth forming a group now"
-  medium = 2,           -- score for "join one if it's going"
   guildRange = 3,       -- guild members within this many levels of the dungeon band count
   maxListed = 5,        -- quests listed per dungeon
   -- Chains (from Questie's prerequisites) that unlock a dungeon quest. A short one (this many
@@ -219,7 +216,11 @@ local function IsDoable(qid)
   local ok, qdb = pcall(loader.ImportModule, loader, "QuestieDB")
   if not (ok and qdb and qdb.IsDoable) then return false end
   local ok2, r = pcall(qdb.IsDoable, qid)
-  return ok2 and r and true or false
+  if ok2 and r then return true end
+  -- Questie's early "wrong race" answer (Pickup.lua, QR.RecoveredQuests): Blackfathom Villainy and
+  -- the Zoram'gar quests were missing for a Tauren (Sam, 5 Dec).
+  local rec = QR.RecoveredQuests and QR.RecoveredQuests()
+  return rec and rec[qid] and true or false
 end
 
 local function Completed(qid)
@@ -460,6 +461,35 @@ function QR.DungeonAnalysis(st, gearVerdict)
   if not LoadDungeons() then return results, true end -- no Questie dungeon data: nothing to wait for
   if not questIndex then QR.BuildDungeonIndex(function() if QR.RequestRefresh then QR.RequestRefresh() end end) end
 
+  -- How your quests where you're leveling fit you: mostly hard (orange or red) is the moment a
+  -- dungeon at your level makes sense, to level into them (Sam, 5 Dec: a druid at 25 in Thousand
+  -- Needles with only hard quests left).
+  local planZone = st.plan and st.plan.uiMap
+  local hereN, hereHard = 0, 0
+  for _, q in ipairs(st.quests) do
+    if not q.complete and not q.dungeon and q.level and q.level > 0 then
+      local zos = q.id and QR.dbGet("Quest", q.id, "zoneOrSort")
+      local ui = type(zos) == "number" and zos > 0 and QR.UiMapForArea and QR.UiMapForArea(zos)
+      local z = ui and QR.ZoneMapOf and QR.ZoneMapOf(ui) or ui
+      if not planZone or not z or z == planZone then
+        hereN = hereN + 1
+        local c = QR.Difficulty(q.level, level)
+        if c == "orange" or c == "red" then hereHard = hereHard + 1 end
+      end
+    end
+  end
+  local hardHere = hereN >= 2 and hereHard * 2 >= hereN
+  local hereName = planZone and QR.MapName and QR.MapName(planZone) or nil
+  -- XP as levels from where you are now
+  local xpNow = UnitXP and UnitXP("player") or 0
+  local function LevelsFrom(xp)
+    local lv, have = level, xpNow + xp
+    while QR.xpToLevel and QR.xpToLevel[lv] and have >= QR.xpToLevel[lv] and lv < 60 do have = have - QR.xpToLevel[lv]; lv = lv + 1 end
+    local need = QR.xpToLevel and QR.xpToLevel[lv]
+    return lv + (need and need > 0 and have / need or 0)
+  end
+  local startAt = LevelsFrom(0)
+
   -- Quests in the log, grouped by dungeon.
   local inLog, byDungeon = {}, {}
   for _, q in ipairs(st.quests) do
@@ -493,68 +523,63 @@ function QR.DungeonAnalysis(st, gearVerdict)
         local r = { name = info.name, area = area, minL = minL, maxL = maxL, log = logQuests, avail = avail, reasons = {},
           locked = locked, other = other }
 
-        local value, graySoon, grayNow = 0, 0, 0
+        -- What it holds for you, in levels: the XP of its quests (yours and the ones you can pick
+        -- up now), as levels from where you are. Hard ones count too: how hard is too hard is yours
+        -- to judge. Not "is it worth the wait": a dungeon makes sense when it fits you (Sam, 5 Dec).
+        local xp, graySoon, grayNow, nQuests = 0, 0, 0, 0
         for _, q in ipairs(logQuests) do
           local color = (q.level and q.level > 0) and QR.Difficulty(q.level, level) or "yellow"
-          value = value + (QR.colorFactor[color] or 1)
           if color == "gray" then
             grayNow = grayNow + 1
-          elseif q.level and QR.Difficulty(q.level, level + 1) == "gray" then
-            graySoon = graySoon + 1
+          else
+            nQuests = nQuests + 1
+            xp = xp + (q.id and QR.QuestXPOr(q.id, level, q.level) or 0)
+            if q.level and QR.Difficulty(q.level, level + 1) == "gray" then graySoon = graySoon + 1 end
           end
         end
         for _, a in ipairs(avail) do
-          if not a.notYet and a.color ~= "red" then value = value + rules.pickupFactor * (QR.colorFactor[a.color] or 1) end
+          if not a.notYet then
+            nQuests = nQuests + 1
+            xp = xp + QR.QuestXPOr(a.id, level, a.level)
+          end
         end
-
-        -- Gear upgrades for you there (GearScout) make it worth more.
-        local gearBonus = QR.GSDungeonBonus and QR.GSDungeonBonus(gd) or 0
-        value = value + gearBonus
+        local reach = LevelsFrom(xp)
+        local worth = reach - startAt
         local guildies, guildNames = GuildmatesInRange(minL, maxL)
-        local score = value
-        if graySoon > 0 then score = score + 1 end
-        if gearVerdict and gearVerdict.level == "high" then score = score + 0.5 end
-        if QR.Opt and QR.Opt("routeStyle") == "group" and value > 0 then score = score + 1 end
         local spel = QR.SpelunkerNeed and QR.SpelunkerNeed(info.name)
-        if spel then
-          r.spelunker = spel
-          if QR.LegacyLeveling and QR.LegacyLeveling() then score = score + QR.legacyRules.spelunkerBonus end
-        end
-        r.score, r.guildies, r.graySoon, r.value = score, guildies, graySoon, value
+        if spel then r.spelunker = spel end
+        -- (score: for ordering only, in levels; gear, Legacy and the Group style add a little)
+        local score = worth + (gd and 0.3 or 0) + ((spel and QR.LegacyLeveling and QR.LegacyLeveling()) and 0.3 or 0)
+          + ((QR.Opt and QR.Opt("routeStyle") == "group" and worth > 0) and 0.3 or 0)
+        r.score, r.guildies, r.graySoon, r.value, r.worth, r.reach = score, guildies, graySoon, worth, worth, reach
 
         if level < minL - 1 then
           r.level = "wait"
-          r.advice = "Too low for now: come back at level " .. (minL - 1) .. "."
+          r.advice = "Below its range: from level " .. (minL - 1) .. "."
         elseif level > maxL + 2 then
           r.level = "outgrown"
-          r.advice = #logQuests > 0 and "You've outgrown it: abandon these, or do them only if friends are running it."
-            or "You've outgrown it."
+          r.advice = "Past its range" .. (#logQuests > 0 and ": its quests give little XP now." or ".")
         else
-          if score >= rules.high then r.level = "high"
-          elseif score >= rules.medium then r.level = "medium"
+          -- How well it fits you now: a good fit holds most of a level for you (half of one when
+          -- your quests where you're leveling are mostly hard); it fits when there's something for
+          -- you there (quests or gear); otherwise little.
+          if worth >= 0.75 or (hardHere and worth >= 0.4) then r.level = "high"
+          elseif worth >= 0.2 or gd then r.level = "medium"
           else r.level = "low" end
-          -- Being grouped already, or having plenty of guildies around, makes it cheaper to do,
-          -- but only if there's something worth doing there.
-          if value >= 1 and ((grouped and groupSize >= 3) or guildies >= 4) then
+          -- already in a group, or plenty of guildies around: the chance is there now
+          if worth >= 0.2 and ((grouped and groupSize >= 3) or guildies >= 4) then
             if r.level == "low" then r.level = "medium" elseif r.level == "medium" then r.level = "high" end
           end
-          if r.level == "high" then
-            r.advice = "A good option if you can get a group: plenty here for you. Questing on is fine too."
-          elseif r.level == "medium" then
-            r.advice = "Join a group if one is going (guild or group finder), but don't spend long waiting."
-          elseif value < 0.5 and #logQuests == 0 then
-            local readyN, laterN = 0, 0
-            for _, a in ipairs(avail) do if a.notYet then laterN = laterN + 1 else readyN = readyN + 1 end end
-            if gd then
-              r.advice = "Only if a group invites you: there's gear for you, but few quests."
-            elseif laterN > 0 and readyN == 0 then
-              r.advice = "Nothing worth doing there yet: its quests are too high for you."
-            else
-              r.advice = "Not much left for you there: its quests are too easy now."
+          if nQuests > 0 and worth >= 0.05 then
+            r.advice = string.format("Its %d quest%s: about %.1f level%s for you (%.1f to %.1f).", nQuests, nQuests == 1 and "" or "s",
+              worth, (worth >= 0.95 and worth < 1.05) and "" or "s", startAt, reach)
+            if hardHere and hereName and worth >= 0.4 then
+              r.advice = r.advice .. " Your quests in " .. hereName .. " are mostly hard: this levels you into them."
             end
+          elseif gd then
+            r.advice = "Few quests for you there; gear is the reason to go."
           else
-            -- (no "consider abandoning these": the Abandon card says so when you need the room)
-            r.advice = "Only if a group invites you; otherwise keep questing."
+            r.advice = "Little there for you now."
           end
         end
 
@@ -631,8 +656,8 @@ end
 QR.styleNames = { efficient = "Standard", chill = "Chill", group = "Group", dungeon = "Dungeon Run", explore = "Explore",
   legacy = "Legacy leveling" }
 
--- The dungeon a Dungeon Run heads for when you don't name one: the best one rated GOOD or
--- MAYBE, else any in your range that has quests for you.
+-- The dungeon a Dungeon Run heads for when you don't name one: the best one rated GOOD FIT or
+-- FITS, else any in your range that has quests for you.
 function QR.DungeonRunPick(dungeons)
   for _, d in ipairs(dungeons or {}) do
     if d.level == "high" or d.level == "medium" then return d end

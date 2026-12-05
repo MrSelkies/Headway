@@ -88,7 +88,7 @@ LEGACY leveling in the Barrens: 21 stops: Miner's Fortune > Stolen Booty > The G
    bonus: Egg Hunt -> Blackthorn Ridge
    bonus: Consumed by Hatred -> Bael Modan
    bonus: Report to Kadrak -> The Mor'shan Rampart
-   dungeon Wailing Caverns: score 4.0 spelunker nil
-   dungeon Shadowfang Keep: score 1.5 spelunker Novice Spelunker
-   (standard) dungeon Wailing Caverns: score 4.0
-   (standard) dungeon Shadowfang Keep: score 0.0
+   dungeon Wailing Caverns: score 0.5 spelunker nil
+   dungeon Shadowfang Keep: score 0.5 spelunker Novice Spelunker
+   (standard) dungeon Wailing Caverns: score 0.5
+   (standard) dungeon Shadowfang Keep: score 0.2

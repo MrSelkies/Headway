@@ -1,5 +1,5 @@
 quest 7: Headway: On your route: do it at stop 11 (The Barrens 56, 10), then turn in at stop 12 to Thork, in ~1 h 24 min
-quest 23: Headway: Dungeon quest: Wailing Caverns - A good option if you can get a group: plenty here for you. Questing on is fine too.
+quest 23: Headway: Dungeon quest: Wailing Caverns - Its 5 quests: about 0.5 levels for you (18.7 to 19.2).
 quest 15: Headway: Elite: bring friends (or pick the Group route style)
 quest 12: Headway: No location data yet: type /hw mark where you work on it
 quest log closed: bar shown false

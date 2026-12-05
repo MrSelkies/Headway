@@ -1031,7 +1031,7 @@ end
 
 
 local DUNGEON_WORD = {
-  high = "GOOD", medium = "MAYBE", low = "IF INVITED", wait = "TOO LOW", outgrown = "OUTGROWN",
+  high = "GOOD FIT", medium = "FITS", low = "LITTLE THERE", wait = "BELOW RANGE", outgrown = "PAST IT",
 }
 local function DUNGEON_COLOR(level)
   return ({ high = GREEN, medium = MID, low = GREY, wait = GREY, outgrown = GREY })[level] or GREY
@@ -1064,7 +1064,7 @@ function QR.RenderDungeons(rows, st, r, dungeons, indexReady)
       local d = dungeons[i]
       parts[#parts + 1] = (d.name:gsub("^The ", "")) .. " " .. (DUNGEON_WORD[d.level] or "?"):lower()
     end
-    CardOpen(rows, "dungeons", "Dungeons", C(GOLD, "DUNGEONS") .. "  " .. C(GREY, "options if you can get a group (Forever dungeons give most of their XP through quests)"),
+    CardOpen(rows, "dungeons", "Dungeons", C(GOLD, "DUNGEONS") .. "  " .. C(GREY, "how each fits you now (Forever dungeons give most of their XP through quests)"),
       #parts > 0 and table.concat(parts, " - ") or "checking...")
   end
   if not indexReady then

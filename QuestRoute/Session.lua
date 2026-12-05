@@ -404,9 +404,10 @@ function QR.BeginDungeonRun(d)
 end
 
 local RATING = {
-  high = { "GOOD", "Good with a group" },
-  medium = { "MAYBE", "Worth it if a group's going" },
-  low = { "IF INVITED", "Only if a group invites you" },
+  -- (how well it fits you now, not whether it's worth a wait: Sam, 5 Dec)
+  high = { "GOOD FIT", "A good fit for you now" },
+  medium = { "FITS", "Something there for you" },
+  low = { "LITTLE THERE", "Little there for you now" },
 }
 local function RatingColor(level)
   if level == "high" then return "|cff7fd97f" end
@@ -487,7 +488,8 @@ function QR.ShowDungeonPicker(result, fromSession)
       if k > 3 then break end
       why[#why + 1] = (reason:gsub("^%l", string.upper)) -- each reason starts its own sentence here
     end
-    c.desc:SetText(r[2] .. "." .. (#why > 0 and ("  " .. table.concat(why, ". ") .. ".") or ""))
+    -- (its own reason first: "Its 4 quests: about 1.5 levels for you (25.1 to 26.6)", then the facts)
+    c.desc:SetText((d.advice or (r[2] .. ".")) .. (#why > 0 and ("  " .. table.concat(why, ". ") .. ".") or ""))
     c.stats:SetText(RatingColor(d.level) .. r[1] .. "|r")
     local border = (rec and d == rec) and T.gold or T.cardBorder
     c:SetBackdropBorderColor(border[1], border[2], border[3], 1)
