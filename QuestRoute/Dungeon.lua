@@ -656,8 +656,18 @@ end
 QR.styleNames = { efficient = "Standard", chill = "Chill", group = "Group", dungeon = "Dungeon Run", explore = "Explore",
   legacy = "Legacy leveling" }
 
--- The dungeon a Dungeon Run heads for when you don't name one: the best one rated GOOD FIT or
--- FITS, else any in your range that has quests for you.
+-- A dungeon's tag: the fact, not a verdict (Sam, 5 Dec: "fits" was still Headway's judgment; the
+-- question a player asks is whether it's worth their time, and the levels answer it).
+function QR.DungeonTag(d)
+  if d.level == "wait" then return "FROM LEVEL " .. (d.minL - 1) end
+  if d.level == "outgrown" then return "PAST ITS RANGE" end
+  if d.worth and d.worth >= 0.05 then return string.format("+%.1f LEVEL%s", d.worth, (d.worth >= 0.95 and d.worth < 1.05) and "" or "S") end
+  if d.gear then return "GEAR ONLY" end
+  return "NOTHING FOR YOU"
+end
+
+-- The dungeon a Dungeon Run heads for when you don't name one: the one with the most for you
+-- (high or medium inside), else any in your range that has quests for you.
 function QR.DungeonRunPick(dungeons)
   for _, d in ipairs(dungeons or {}) do
     if d.level == "high" or d.level == "medium" then return d end
