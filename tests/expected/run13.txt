@@ -1,2 +1,2 @@
 before the map loads: overlay exists = False
-after the map loads: overlay exists = True | lines drawn: 33
+after the map loads: overlay exists = True | lines drawn: 42

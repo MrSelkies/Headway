@@ -17,7 +17,7 @@ demo missing: Master Summoner, Improved Voidwalker, Demonic Brand, Fel Dominatio
 chosen -> Affliction (chosen)
 off -> nil, reminder nil
 no tree: Affliction, checked false, unspent 2, next Improved Corruption (2 points, rank 5), then Grim Reach (rank 1)
-check-in: Route  The Barrens, 12 stops, ~1 h 27 min  (+8,250 xp)
+check-in: Route  The Barrens, 12 stops, ~1 h 26 min  (+8,250 xp)
 check-in: Next level  in ~1 h 18 min (stop 10)
 check-in: Also  Train new spells, spend 4 talent points
 level toast: Level 19! | New spells at your class trainer / Talent: Fel Vitality (1/3)

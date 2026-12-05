@@ -2,7 +2,7 @@ explorer: 1/43 zones (Eastern Kingdoms 0/23, Kalimdor 1/20)
 Durotar left: 1, Barrens left: 13
 spelunker: Deadmines -> Novice Spelunker, Wailing Caverns -> nil, Ragefire -> nil, Gnomeregan -> Experienced Spelunker
 class point at 25: Novice Warlock, at 20: nil
-standard in Durotar: 13 stops: repair > trainer > Rilli Greasygob > Stolen Booty > The Guns of Northwatch > Egg Hunt ...
+standard in Durotar: 13 stops: repair > trainer > Rilli Greasygob > Stolen Booty > The Guns of Northwatch > Consumed by Hatred ...
    card route: Quest route | 13 stops
    card legacy: Legacy | Explorer 1/43 zones
    row:    Explorer: 1 of 43 zones explored  (Eastern Kingdoms 0/23, Kalimdor 1/20)
@@ -37,7 +37,7 @@ explore after Drygulch: 13 stops: explore The Mor'shan Rampart > explore Dreadmi
    row:    Explorer: 2 of 43 zones explored  (Eastern Kingdoms 0/23, Kalimdor 2/20)
    row:    Novice Spelunker: 3 of 6  - left: The Deadmines, Shadowfang Keep, Excavation Site: Wetlands [click]
    row:    Novice Warlock: reach level 25  (7 to go)
-standard in the Barrens, explore on the way: 19 stops: Miner's Fortune > Stolen Booty > The Guns of Northwatch > explore Raptor Grounds > Egg Hunt > explore Field of Giants ...
+standard in the Barrens, explore on the way: 19 stops: Miner's Fortune > Stolen Booty > The Guns of Northwatch > explore Raptor Grounds > Consumed by Hatred > explore Field of Giants ...
    card route: Quest route | 19 stops
    row:    EXPLORE  > Raptor Grounds  - walk in to reveal it (on the way: Legacy Explorer)
    row:    EXPLORE  > Field of Giants  - walk in to reveal it (on the way: Legacy Explorer)
@@ -50,7 +50,7 @@ standard in the Barrens, explore on the way: 19 stops: Miner's Fortune > Stolen 
    row:      Explore while questing: on  (5 on this route)  - click to turn off [click]
    row:    Novice Spelunker: 3 of 6  - left: The Deadmines, Shadowfang Keep, Excavation Site: Wetlands [click]
    row:    Novice Warlock: reach level 25  (7 to go)
-standard in the Barrens, off: 14 stops: Miner's Fortune > Stolen Booty > The Guns of Northwatch > Egg Hunt > The Angry Scytheclaws > Egg Hunt ...
+standard in the Barrens, off: 14 stops: Miner's Fortune > Stolen Booty > The Guns of Northwatch > Consumed by Hatred > The Angry Scytheclaws > Stolen Booty ...
    card route: Quest route | 14 stops
    card legacy: Legacy | Explorer 2/43 zones
    row:    Explorer: 2 of 43 zones explored  (Eastern Kingdoms 0/23, Kalimdor 2/20)
