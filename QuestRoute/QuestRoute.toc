@@ -12,6 +12,7 @@
 Core.lua
 Options.lua
 XP.lua
+DungeonXP.lua
 MapData.lua
 Travel.lua
 Gear.lua

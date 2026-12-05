@@ -1,6 +1,6 @@
 import re, sys, lupa.lua51 as l
 ADDON = "../QuestRoute/"
-FILES = ["Core.lua", "Options.lua", "XP.lua", "MapData.lua", "Travel.lua", "Gear.lua", "Services.lua", "GearScout.lua", "Pickup.lua", "Learn.lua", "Chains.lua", "ClassQuests.lua", "Dungeon.lua",
+FILES = ["Core.lua", "Options.lua", "XP.lua", "DungeonXP.lua", "MapData.lua", "Travel.lua", "Gear.lua", "Services.lua", "GearScout.lua", "Pickup.lua", "Learn.lua", "Chains.lua", "ClassQuests.lua", "Dungeon.lua",
          "Abandon.lua", "Zones.lua", "PathData.lua", "ZonePlan.lua", "LegacyData.lua", "Legacy.lua", "Budget.lua", "Plan.lua", "Steps.lua", "Moments.lua", "Comfort.lua", "Integration.lua", "Help.lua", "TalentBuilds.lua", "Talents.lua", "Supplies.lua", "SpellData.lua", "Training.lua", "Session.lua", "Party.lua", "Alts.lua", "Skin.lua", "Render.lua", "MapRoute.lua", "UI.lua", "Minimap.lua"]
 rt = l.LuaRuntime(unpack_returned_tuples=True); G = rt.globals()
 # Random picks (greetings) always take the first choice, so results match on every machine.
@@ -20,6 +20,9 @@ for f in FILES: load(ADDON + f, "QuestRoute", ns)
 QR = G.QuestRouteCore
 # Legacy progress is read in the background in game; the tests read it at once.
 rt.execute('QuestRouteCore.legacySync = true')
+# The mock world's quest IDs are made up and clash with real ones (its Ziz Fizziks is quest 17, a
+# real Uldaman quest): Forever's dungeon quest XP (DungeonXP.lua) is tested apart, in run104.
+rt.execute('QuestRouteCore.realDungeonQuestXP = QuestRouteCore.dungeonQuestXP; QuestRouteCore.dungeonQuestXP = {}')
 rt.execute("""
   QuestRouteCharDB = { taxi = {}, deaths = {}, lastTrained = 16 }
   for _, f in ipairs(ALL_FRAMES) do

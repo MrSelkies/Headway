@@ -43,7 +43,7 @@ local GAME = {
 }
 local GLYPH_TINT = {
   walk = "dim", objective = "gold", chain = "dim", next = "dim", clock = "gold", star = "gold", trend = "gold",
-  log = "dim", zone = "warn", alert = "warn", abandon = "warn", party = "good", dot = "gold", check = "good",
+  log = "dim", helmet = "gold", zone = "warn", alert = "warn", abandon = "warn", party = "good", dot = "gold", check = "good",
 }
 local FALLBACK = { fly = "next", dungeon = "objective", reward = "star", hearth = "dot", gear = "objective",
   trainer = "dot", repair = "dot", vendor = "dot", bags = "dot", explore = "zone", ah = "dot", turnin = "objective", pickup = "objective" }
@@ -341,8 +341,10 @@ local function RowButton(row, label, onClick, tip)
   return b
 end
 
--- Small toggle buttons in a card header (the Quest route card's styles); the active one is gold.
-local function Chips(row, chips, x)
+-- Small rectangles: toggle buttons in a card header (the Quest route card's styles; the active one
+-- is gold), and fact tags with an icon (a dungeon's quests, levels, gear upgrades). `y` is the
+-- offset from the row's top (default 4).
+local function Chips(row, chips, x, y)
   row.chipPool = row.chipPool or {}
   for k, c in ipairs(chips) do
     local b = row.chipPool[k]
@@ -350,7 +352,8 @@ local function Chips(row, chips, x)
       b = CreateFrame("Button", nil, row, BackdropTemplateMixin and "BackdropTemplate" or nil)
       QR.SkinFlat(b, T.bar, T.cardBorder)
       b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-      b.text:SetPoint("CENTER", 0, 0)
+      b.icon = b:CreateTexture(nil, "OVERLAY")
+      b.icon:SetSize(11, 11)
       b:SetScript("OnClick", function(self) if self.onClick and not self.active then QR.UISound("click"); self.onClick() end end)
       b:SetScript("OnEnter", function(self)
         if self.tip then GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:AddLine(self.tip, 1, 1, 1, true); GameTooltip:Show() end
@@ -359,7 +362,17 @@ local function Chips(row, chips, x)
       row.chipPool[k] = b
     end
     b.text:SetText(c.text)
-    b:SetSize((b.text:GetStringWidth() or 30) + 12, 15)
+    b.text:ClearAllPoints()
+    if c.icon then
+      QR.SetIcon(b.icon, c.icon)
+      b.icon:ClearAllPoints(); b.icon:SetPoint("LEFT", 5, 0)
+      b.text:SetPoint("LEFT", b.icon, "RIGHT", 3, 0)
+      b:SetSize((b.text:GetStringWidth() or 30) + 24, 15)
+    else
+      b.icon:Hide()
+      b.text:SetPoint("CENTER", 0, 0)
+      b:SetSize((b.text:GetStringWidth() or 30) + 12, 15)
+    end
     b.onClick, b.tip, b.active = c.onClick, c.tip, c.active
     if c.active then
       b:SetBackdropColor(T.gold[1], T.gold[2], T.gold[3], 0.3)
@@ -370,14 +383,16 @@ local function Chips(row, chips, x)
       b:SetBackdropBorderColor(T.cardBorder[1], T.cardBorder[2], T.cardBorder[3], 1)
       b.text:SetTextColor(T.dim[1], T.dim[2], T.dim[3])
     end
+    if c.icon then b.text:SetTextColor(T.text[1], T.text[2], T.text[3]) end
     b:ClearAllPoints()
-    b:SetPoint("TOPLEFT", row, "TOPLEFT", x, -4)
+    b:SetPoint("TOPLEFT", row, "TOPLEFT", x, -(y or 4))
     b:SetFrameLevel((row:GetFrameLevel() or 1) + 2)
     b:Show()
     x = x + (b:GetWidth() or 40) + 4
   end
   return x
 end
+QR.Chips = Chips
 
 local function SetPin(row, pin, x)
   if not pin then return 0 end
@@ -679,10 +694,19 @@ function QR.LayoutRows(view, rows, width, opts)
         if closed and r.brief and r.brief ~= "" then txt = txt .. "\n|cff9a9484" .. r.brief .. "|r" end
         row.text:SetText(txt)
         row.stop, row.stopTitle = r.stop, (r.num and (r.num .. ". ") or "") .. (r.title or "")
+        if r.onClick or r.tip then row.onClick, row.tip = r.onClick, r.tip end
         if focus and cardKey == "route" and r.num and r.num >= 2 then row.focusSig = r.stop and r.stop.sig end
         local h = math.max(big and 28 or 24, TextHeight(row.text, 13) + 10)
         Place(row, cx, cw, h)
       end
+
+    elseif kind == "tags" then
+      -- a row of fact tags (a dungeon's quests, levels, gear upgrades) under its title row
+      local row = Row()
+      local indent = inCard and 26 or 6
+      Chips(row, r.tags or {}, indent, 1)
+      row.onClick, row.tip = r.onClick, r.tip
+      Place(row, cx, cw, 19)
 
     elseif kind == "item" then
       local row = Row()

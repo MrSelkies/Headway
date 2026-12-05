@@ -1,0 +1,12 @@
+quest 1491 at its own level: 2650 xp
+quest 959 at its own level: 2650 xp
+quest 1486 at its own level: 3150 xp
+quest 6561 at its own level: 3300 xp
+quest 1491 in your log, at your level: 2700 xp
+measured in Wailing Caverns: 0.363 levels of kill XP (5700 xp of 15700)
+used near level 18: true; 5 levels away: false
+tags: 6 quests | +1.2 levels + kills | 5 gear upgrades | Legacy
+tags, kills measured: 6 quests | +1.6 levels
+tags, gear only: 1 gear upgrade
+tags, nothing: Nothing for you here
+tags, too low: From level 22

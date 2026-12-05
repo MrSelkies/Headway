@@ -25,12 +25,16 @@ rt.execute("""
     local cs = {}
     for _, f in ipairs(ALL_FRAMES) do
       local st = f.stats and QR.StripColors(f.stats.text or '') or ''
-      if f.shown and f.title and f.desc and rawget(f, 'chips') and (st:find('LEVEL') or st == 'GEAR ONLY' or st == 'NOTHING FOR YOU') then cs[#cs+1] = f end
+      if f.shown and f.title and f.desc and rawget(f, 'chips') and rawget(f, 'chipPool') then cs[#cs+1] = f end
     end
     return cs
   end
   tl('chooser: ' .. QR.StripColors(QuestRouteDungeonPicker.title.text) .. ' / ' .. QuestRouteDungeonPicker.sub.text)
-  for _, c in ipairs(chooser()) do tl('  [' .. QR.StripColors(c.title.text) .. '] ' .. c.desc.text .. '  ' .. QR.StripColors(c.stats.text)) end
+  for _, c in ipairs(chooser()) do
+    local tags = {}
+    for _, b in ipairs(c.chipPool) do if b.shown then tags[#tags+1] = b.text.text end end
+    tl('  [' .. QR.StripColors(c.title.text) .. '] ' .. table.concat(tags, ' | '))
+  end
   for _, c in ipairs(chooser()) do if c.title.text:find('Wailing') then c.scripts.OnClick(c) end end
   tl('picked in chooser: style ' .. QR.Opt('routeStyle') .. ', chooser shown ' .. tostring(QuestRouteDungeonPicker.shown) .. ', toast ' .. tostring(toasts[#toasts]))
   QR.SetWaypoint = sw

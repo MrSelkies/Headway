@@ -1,20 +1,8 @@
 DUNGEONS  how each fits you now (Forever dungeons give most of their XP through quests)
-Wailing Caverns (17-24)  +0.5 LEVELS [PIN]
-   Its 5 quests: about 0.5 levels for you (18.7 to 19.2).
-   Start a Dungeon Run: quests to pick up, then the entrance
-   - 2 quests for it in your log
-   - 3 quests you can pick up
-   - 3 guild members online near its level: Julie (19), Rogue (20), Tanky (22)
-   [18] Smart Drinks  > 0/6 Wailing Essence [CLICK]
-   [18] Trouble at the Docks  > 0/1 99-Year-Old Port [CLICK]
-   Pick up: [17] Deviate Hides  > Ebru (The Barrens 46, 36) [PIN] [CLICK]
-   Pick up: [18] Serpentbloom  > Ebru (The Barrens 46, 36) [PIN] [CLICK]
-   Pick up: [22] Leaders of the Fang (hard)  > Nara Wildmane (Thunder Bluff 75, 31) [PIN] [CLICK]
-Shadowfang Keep (18-25)  +0.2 LEVELS [PIN]
-   Its 1 quest: about 0.2 levels for you (18.7 to 18.9).
-   Start a Dungeon Run: quests to pick up, then the entrance
-   - 3 guild members online near its level: Julie (19), Rogue (20), Tanky (22)
-   Pick up: [27] Arugal Must Die (very hard)  > Dalar Dawnweaver (Silverpine Forest 44, 39) [PIN] [CLICK]
+Wailing Caverns 17-24 [PIN]
+   5 quests  |  +0.5 levels + kills
+Shadowfang Keep 18-25 [PIN]
+   1 quest  |  +0.2 levels + kills
 
 GROUP / ELITE  bring friends
    [20+] WANTED: Bruuz (group)  > 0/1 Bruuz's Dorsal Fin  [The Barrens] [CLICK]
