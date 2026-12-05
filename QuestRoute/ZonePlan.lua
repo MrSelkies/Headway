@@ -631,7 +631,6 @@ function QR.PlanZoneOptions(result)
         e.pathText = "behind you on your path"
       else
         e.score = e.score * (onPath.kind == "next" and 1.5 or 1.1)
-        if onPath.kind == "next" then e.hubs = onPath.hubs end
         e.pathText = onPath.kind == "next" and ("next on your path" .. (onPath.hubs and (" (" .. onPath.hubs .. ")") or ""))
           or "an alternative on your path"
       end

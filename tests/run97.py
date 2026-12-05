@@ -15,16 +15,23 @@ rt.execute("""
     [807] = { name = "Durotar Chore", requiredLevel = 15, questLevel = 18, startedBy = { { 9002 } } },
     [808] = { name = "Far Durotar Task", requiredLevel = 15, questLevel = 18, startedBy = { { 9003 } } },
   }
+  -- and nine quests from a giver right where you are, which used to fill the pick-up limit
+  local avail = { [806] = true, [807] = true, [808] = true }
+  for id = 820, 828 do
+    Q[id] = { name = "Errand " .. id, requiredLevel = 15, questLevel = 18, startedBy = { { 9010 } } }
+    avail[id] = true
+  end
   local N = { [9001] = { name = "Durotar Giver", spawns = { [14] = { { 50, 80 } } } },
     [9002] = { name = "Durotar Helper", spawns = { [14] = { { 52, 81 } } } },
-    [9003] = { name = "Far Giver", spawns = { [14] = { { 50, 20 } } } } }
+    [9003] = { name = "Far Giver", spawns = { [14] = { { 50, 20 } } } },
+    [9010] = { name = "Right Here", spawns = { [1637] = { { 51.6, 58.6 } } } } }
   local qg, ng = LibQuestieDB.Quest.Get, LibQuestieDB.Npc.Get
   LibQuestieDB.Quest.Get = function(id, key) if Q[id] then return Q[id][key] end; return qg(id, key) end
   LibQuestieDB.Npc.Get = function(id, key) if N[id] then return N[id][key] end; return ng(id, key) end
   local imp = QuestieLoader.ImportModule
   QuestieLoader.ImportModule = function(self, name)
     local m = imp(self, name)
-    if name == "AvailableQuests" then m.__availableQuests = { [806] = true, [807] = true, [808] = true } end
+    if name == "AvailableQuests" then m.__availableQuests = avail end
     return m
   end
   local qfm = QR.QuestForMe

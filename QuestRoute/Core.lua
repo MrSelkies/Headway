@@ -1232,7 +1232,10 @@ function QR.BuildRoute(st)
     if ok and cands then
       local cq = st.classQuests or { core = {}, optional = {} }
       st.classQuests = cq
-      local core, rest = {}, {}
+      -- hub: the first givers of the zone you chose, with none of your quests there yet (Pickup.lua).
+      -- They have their own share of the limit: nearer givers in the zone you're leaving outranked
+      -- them all, and the route had nothing in the new zone (Sam, 5 Dec).
+      local core, rest, hub = {}, {}, {}
       for i = #cands, 1, -1 do -- skipped and hidden quests aren't suggested (before the limit)
         if QR.IsSkippedQuest and QR.IsSkippedQuest(cands[i].q) then tremove(cands, i) end
       end
@@ -1254,7 +1257,7 @@ function QR.BuildRoute(st)
           if tier == "optional" then cq.optional[#cq.optional + 1] = { q = cnd.q, what = what, id = cnd.q.id, added = true } end
           -- a pick-up whose work is where you're going anyway costs only the trip to its giver
           cnd.rank = cnd.value / ((cnd.before and 0 or (cnd.dist or 0)) + QR.config.baseDistance)
-          rest[#rest + 1] = cnd
+          if cnd.planHub then hub[#hub + 1] = cnd else rest[#rest + 1] = cnd end
         end
       end
       tsort(rest, function(a, b) return a.rank > b.rank end)
@@ -1263,7 +1266,9 @@ function QR.BuildRoute(st)
       -- core class quests always come along; they don't use up the pick-up limit
       for _, c in ipairs(core) do items[#items + 1] = c end
       for i = 1, math.min(limit, #rest) do items[#items + 1] = rest[i] end
-      st.pickupCount = #core + math.min(limit, #rest)
+      tsort(hub, function(a, b) return a.rank > b.rank end)
+      for i = 1, math.min(limit, #hub) do items[#items + 1] = hub[i] end
+      st.pickupCount = #core + math.min(limit, #rest) + math.min(limit, #hub)
     end
   end
 
