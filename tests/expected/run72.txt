@@ -12,5 +12,6 @@ route card buttons: Standard* Chill
 after Chill: style chill, session button Questing: Chill, buttons Standard Chill*
 45-minute session: Questing: 45 min, buttons Standard Chill
 after Standard: budget 0, Questing: Standard
+title bar button: Choose session
 exploring: route card buttons none
 options has Reload UI: true

@@ -4,7 +4,7 @@ Quest log: 24 of 20  (nearly full: see ABANDON)
 
 QUEST ROUTE
 Questing in The Barrens: 11 quests  - your route continues there
-1. Orgrimmar 75, 25  - ~400 yd  (on the way) [PIN]
+Now: Rilli Greasygob  (on the way) [PIN]
    walk ~1 min
    TURN IN  [18] Rilli Greasygob  > Rilli Greasygob
 2. The Barrens 56, 10  - ~4,700 yd [PIN]

@@ -36,6 +36,8 @@ rt.execute("""
   for _, c in ipairs(card2.chips) do if c.kind == 'efficient' then c.onClick() end end
   tl('after Standard: budget ' .. tostring(QR.Opt('budget')) .. ', ' .. QR.SessionLabel())
   QR.SetOpt('routeStyle', 'explore')
+  SlashCmdList.QUESTROUTE('full')
+  tl('title bar button: ' .. tostring(QR.styleButton and QR.styleButton.text.text))
   local _, card3 = chips()
   tl('exploring: route card buttons ' .. tostring(card3 and card3.chips and #card3.chips or 'none'))
   QR.SetOpt('routeStyle', 'efficient')

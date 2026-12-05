@@ -110,10 +110,23 @@ local function TravelLine(s, bind)
 end
 
 local hearthNow -- your Hearthstone right now (QR.Render sets it): the route's hearth line uses it
+local planZone  -- the zone you're leveling in (QR.Render sets it): stops elsewhere add their zone
+
+-- A stop's name: the place it's in ("Brill"), with its zone when that isn't the zone you're
+-- leveling in ("Razor Hill, Durotar"); coordinates only when no named place is close (Sam, 4 Dec).
+local function StopPlace(s)
+  local zone = QR.MapName(s.uiMap)
+  local place = QR.PlaceName and QR.PlaceName(s)
+  if not place then return Where(zone, s.zx, s.zy) end
+  local z = QR.ZoneMapOf and QR.ZoneMapOf(s.uiMap)
+  if zone and planZone and z and z ~= planZone and place:lower() ~= zone:lower() then return place .. ", " .. zone end
+  return place
+end
 
 local function StopRows(rows, s, prefix, withTravel, verdict, bind)
   local zone = QR.MapName(s.uiMap)
-  local head = prefix .. Where(zone, s.zx, s.zy)
+  local where = StopPlace(s)
+  local head = prefix .. where
   local mode = withTravel and s.travel and s.travel.mode
   local how
   if mode == "fly" then how = "fly, " .. Approx(s.travel.time)
@@ -148,7 +161,7 @@ local function StopRows(rows, s, prefix, withTravel, verdict, bind)
   if s.ding then brief = brief .. "  " .. C(GREEN, "- level " .. s.ding) end
   -- another zone's stop that's on the way (the plan never runs you past it)
   if s.passBy then brief = brief .. "  " .. C(GREY, "- on the way") ; head = head .. "  (on the way)" end
-  rows[#rows + 1] = { text = head, pin = pin, kind = "stop", num = num, title = Where(zone, s.zx, s.zy), right = right,
+  rows[#rows + 1] = { text = head, pin = pin, kind = "stop", num = num, title = where, right = right,
     highlight = num == 1, stop = s, brief = brief }
   if s.ding then
     local lp = QR.LegacyLevelPoint and QR.LegacyLevelPoint(s.ding)
@@ -271,6 +284,168 @@ local function StopRows(rows, s, prefix, withTravel, verdict, bind)
   end
 end
 
+-- The first place, as "Now": the one step to do (Steps.lua), what comes next, and the rest of the
+-- place folded into one line. On the way there it says where you're going and who's first.
+QR.showRestOfPlace = false
+QR.placeArrive = 150 -- yards from the place's nearest step: you're there
+
+local function StepPin(step, p)
+  local sp = QR.StepSpot and QR.StepSpot(step, p)
+  if not (sp and sp.uiMap and sp.zx) then return nil end
+  local ids = {}
+  for _, it in ipairs(step.items or {}) do if it.q and it.q.id then ids[it.q.id] = true end end
+  return { uiMap = sp.uiMap, zx = sp.zx, zy = sp.zy, label = step.name, ids = ids,
+    kind = (#(step.items or {}) == 0 and step.services[1] and step.services[1].kind) or nil }
+end
+
+local function NowRows(rows, s, r, st, verdict, bind, compact)
+  local steps, now = r.steps or {}, r.now
+  local p = st.player
+  local named = QR.PlaceName and QR.PlaceName(s)
+  local place = StopPlace(s)
+  local idx = 1
+  for k, step in ipairs(steps) do if step == now then idx = k end end
+  -- there yet? (near any of the place's steps, or among its field work)
+  local there = false
+  for _, step in ipairs(steps) do
+    local sp = QR.StepSpot(step, p)
+    local d = sp and sp.x and p and p.x and sp.cont == p.cont and QR.Dist(p, sp)
+    if d and d <= QR.placeArrive then there = true end
+  end
+  local stepTime = 0
+  for _, step in ipairs(steps) do stepTime = stepTime + (step.time or 0) end
+  local pin = StepPin(now, p)
+  local function Distance(step)
+    local sp = QR.StepSpot(step, p)
+    local d = sp and sp.x and p and p.x and sp.cont == p.cont and QR.Dist(p, sp)
+    return d and ("~" .. Yards(d)) or nil
+  end
+  local nextStep = steps[idx + 1] or (idx > 1 and steps[1] ~= now and steps[1]) or nil
+  -- (one step in the place: no "go to" summary, the step itself, with how to get there)
+  if not there and #steps > 1 then
+    -- on the way: where to, what's there, who's first
+    local how
+    local mode = s.travel and s.travel.mode
+    if mode == "fly" then how = "fly, " .. Approx(s.travel.time)
+    elseif mode == "hearth+fly" then how = "hearth + fly, " .. Approx(s.travel.time)
+    elseif mode == "hearth" then how = "hearth, " .. Approx(s.travel.time)
+    elseif s.leg then how = "~" .. Yards(s.leg) end
+    rows[#rows + 1] = { kind = "stop", num = 1, highlight = true, stop = s, pin = pin, right = how,
+      title = "Go to " .. place .. (s.passBy and C(GREY, "  (on the way)") or ""),
+      text = "Now: go to " .. place .. (s.passBy and "  (on the way)" or ""), brief = QR.PlaceSummary(s) }
+    local count = #steps
+    local what = QR.PlaceSummary(s)
+    rows[#rows + 1] = { kind = "note", icon = "next", text = "   " .. (count > 1 and (count .. " steps: ") or "") .. what ..
+      (stepTime > 60 and C(GREY, "  -  ~" .. QR.FormatTime(stepTime)) or "") }
+    if now then
+      rows[#rows + 1] = { kind = "note", icon = "pin", text = "   " .. C(GREY, "First: ") .. (now.name or "?") ..
+        (now.kind == "unknown" and C(GREY, " (no location yet)") or "") }
+    end
+    if s.ding then rows[#rows + 1] = { kind = "note", icon = "trend", text = "   " .. C(GREEN, "Level " .. s.ding .. " there") } end
+    if not compact then
+      local tl = TravelLine(s, bind)
+      if tl then
+        local mode2 = s.travel and s.travel.mode or "walk"
+        local icon = (mode2 == "fly") and "fly" or (mode2 == "hearth" or mode2 == "hearth+fly") and "hearth" or "walk"
+        local row = { text = "   " .. tl, kind = "note", icon = icon }
+        if icon == "hearth" and hearthNow and hearthNow.have and not rows.hearthLeg then
+          rows.hearthLeg = true
+          row.secure = "hearthLeg"
+          row.secureInfo = { bind = bind, ready = hearthNow.ready, remaining = hearthNow.remaining }
+        end
+        rows[#rows + 1] = row
+      end
+    end
+    return
+  end
+  if not now then return end
+  -- there: the step to do now
+  local title = now.name or "?"
+  if now.kind == "field" then title = now.name end
+  local right = now.kind == "unknown" and "no location yet" or Distance(now)
+  if not there then
+    local mode = s.travel and s.travel.mode
+    if mode == "fly" then right = "fly, " .. Approx(s.travel.time)
+    elseif mode == "hearth+fly" then right = "hearth + fly, " .. Approx(s.travel.time)
+    elseif mode == "hearth" then right = "hearth, " .. Approx(s.travel.time) end
+  end
+  if now.kind == "field" and (now.time or 0) >= 120 then right = (right and (right .. "  -  ") or "") .. "~" .. QR.FormatTime(now.time) end
+  -- The stop is named after its place ("Brill"), and the step you're on comes first under it
+  -- ("Now: Shari Stilwell"). Without a named place nearby, the step names the stop itself
+  -- (coordinates would say less). (Sam, 4 Dec)
+  local header = named and place or title
+  rows[#rows + 1] = { kind = "stop", num = 1, highlight = true, stop = s, pin = pin, right = right,
+    title = header .. (s.passBy and C(GREY, "  (on the way)") or ""), text = "Now: " .. title .. (s.passBy and "  (on the way)" or ""),
+    brief = QR.StepActions(now) }
+  if named then
+    rows[#rows + 1] = { kind = "note", icon = now.kind == "field" and "objective" or "pin", pin = pin,
+      text = "   " .. C(GREY, "Now: ") .. C(GOLD, title) }
+  end
+  if not there and not compact then
+    local tl = TravelLine(s, bind)
+    if tl then
+      local mode2 = s.travel and s.travel.mode or "walk"
+      local icon = (mode2 == "fly") and "fly" or (mode2 == "hearth" or mode2 == "hearth+fly") and "hearth" or "walk"
+      local row = { text = "   " .. tl, kind = "note", icon = icon }
+      if icon == "hearth" and hearthNow and hearthNow.have and not rows.hearthLeg then
+        rows.hearthLeg = true
+        row.secure = "hearthLeg"
+        row.secureInfo = { bind = bind, ready = hearthNow.ready, remaining = hearthNow.remaining }
+      end
+      rows[#rows + 1] = row
+    end
+  end
+  if now.kind == "unknown" then
+    rows[#rows + 1] = { kind = "note", icon = "alert", text = "   " .. C(GREY, "No location yet: Headway learns it as you play it") }
+  end
+  if not compact then
+    -- the quests at this step, with their usual clicks (open in log, skip, hide...)
+    local n0 = #rows
+    if #now.items > 0 then
+      StopRows(rows, { items = now.items, uiMap = s.uiMap, zx = s.zx, zy = s.zy, cont = s.cont }, "", false, verdict)
+      table.remove(rows, n0 + 1) -- (StopRows' own header: the Now row is the header)
+    end
+    for _, sv in ipairs(now.services or {}) do
+      local word = sv.kind == "trainer" and "TRAIN" or sv.kind == "repair" and "REPAIR" or "SELL JUNK"
+      rows[#rows + 1] = { text = "   " .. C(GOLD, word) .. (sv.why and C(GREY, "  - " .. sv.why) or ""), kind = "item", icon = sv.kind }
+    end
+  else
+    rows[#rows + 1] = { kind = "note", icon = "objective", text = "   " .. QR.StepActions(now) }
+  end
+  if s.ding and not nextStep then
+    rows[#rows + 1] = { kind = "note", icon = "trend", text = "   " .. C(GREEN, "Level " .. s.ding .. " here") }
+  end
+  if nextStep then
+    rows.nowThen = true
+    rows[#rows + 1] = { kind = "note", icon = "next", text = "   " .. C(GREY, "Then: ") .. (nextStep.name or "?") ..
+      C(GREY, "   " .. place .. " " .. idx .. " of " .. #steps) }
+  elseif #steps > 1 then
+    rows[#rows + 1] = { kind = "note", icon = "next", text = "   " .. C(GREY, place .. " " .. idx .. " of " .. #steps) }
+  end
+  -- the rest of the place, folded; open, any step can be clicked to make it Now
+  local rest = #steps - 1
+  if rest >= 1 and not compact then
+    local restTime = stepTime - (now.time or 0)
+    rows[#rows + 1] = { kind = "note", icon = QR.showRestOfPlace and "chevron_up" or "chevron_down",
+      text = "   " .. C(GREY, (QR.showRestOfPlace and "Hide" or "The rest of") .. " " .. place ..
+        " (" .. rest .. " more" .. (restTime > 60 and (", ~" .. QR.FormatTime(restTime)) or "") .. ")"),
+      onClick = function() QR.showRestOfPlace = not QR.showRestOfPlace; if QR.Refresh then QR.Refresh() end end }
+    if QR.showRestOfPlace then
+      for k, step in ipairs(steps) do
+        if step ~= now then
+          local d = step.kind == "unknown" and C(GREY, "  (no location yet)")
+            or ((step.time or 0) >= 120 and C(GREY, "  ~" .. QR.FormatTime(step.time))) or ""
+          local key = step.key
+          rows[#rows + 1] = { kind = "note", icon = (step.kind == "field") and "objective" or "pin",
+            text = "      " .. k .. "  " .. (step.name or "?") .. C(GREY, ":  " .. QR.StepActions(step)) .. d,
+            onClick = function() QR.ChooseStep(key) end,
+            tip = { step.name or "?", QR.StepActions(step), "", { "Click to do this one now." } } }
+        end
+      end
+    end
+  end
+end
+
 local function WeakSlotLabels(g)
   local out = {}
   for _, s in ipairs(g.slots or {}) do
@@ -293,6 +468,7 @@ end
 
 function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   hearthNow = tinfo and tinfo.hearthStatus
+  planZone = st and st.plan and st.plan.uiMap
   UsePalette()
   local rows = {}
   local function add(text, pin, quest) rows[#rows + 1] = { text = text or "", pin = pin, quest = quest } end
@@ -461,22 +637,53 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
       and ("You've been inside. " .. (QR.styleNames[run.prev] or "Standard") .. " questing comes back when you leave.")
       or (run.pickups > 0 and "Pick up its quests on the way, then meet your group at the entrance."
         or "Nothing to pick up first: head to the entrance and meet your group.")) }
-    -- Quests here that a chain unlocks (DungeonJournal): click to work the chain into the run.
-    local locked = run.d and run.d.locked or {}
-    if #locked > 0 and not run.entered then
-      rows[#rows + 1] = { kind = "note", icon = "chain", text = "   " .. C(GOLD, #locked .. (#locked == 1 and " quest here unlocks" or " quests here unlock") .. " through a chain") .. C(GREY, " (from DungeonJournal)") }
-      for _, l in ipairs(locked) do
-        local on = run.chains and run.chains[l.id]
-        local stepTxt = l.step.inLog and ("next: finish " .. l.step.name)
-          or (l.step.doable and l.step.starter and l.step.starter.x) and ("starts with " .. l.step.name .. (l.step.starter.name and (" from " .. l.step.starter.name) or ""))
-          or ("next: " .. l.step.name .. ", not available to you yet")
-        local id = l.id
-        rows[#rows + 1] = { kind = "note", icon = on and "check" or "dot",
-          onClick = function() QR.SetDungeonChain(id, not on) end,
-          tip = { l.title, (on and "Click: take the chain off the run" or "Click: add the chain to the run") ..
-            " (" .. l.left .. (l.left == 1 and " step" or " steps") .. " before this quest unlocks)" },
-          text = "     " .. QuestLabel(l) .. C(GREY, "  " .. l.left .. (l.left == 1 and " step" or " steps") .. ", " .. stepTxt) ..
-            (on and C(GREY, "  - on the run; click to remove") or C(GOLD, "  - click to add the chain")) }
+    if not run.entered then
+      if (run.prep or 0) > 0 then
+        rows[#rows + 1] = { kind = "note", icon = "dot", text = "   " .. C(GREY, "Includes the outside part of " .. run.prep ..
+          (run.prep == 1 and " quest" or " quests") .. " for it, done on the way.") }
+      end
+      local inside = run.inside or {}
+      if #inside > 0 then
+        local tip = { #inside .. (#inside == 1 and " quest is" or " quests are") .. " picked up inside" }
+        for _, a in ipairs(inside) do tip[#tip + 1] = { a.title .. ((a.starter and a.starter.name) and (" (from " .. a.starter.name .. ")") or "") } end
+        rows[#rows + 1] = { kind = "note", icon = "dungeon", tip = tip,
+          text = "   " .. C(GREY, #inside .. " more " .. (#inside == 1 and "quest is" or "quests are") .. " picked up inside.") }
+      end
+      -- Quests here that a chain of quests unlocks (from Questie): short ones near you are on the
+      -- run already; click any to add it or take it off.
+      local locked = run.d and run.d.locked or {}
+      if #locked > 0 then
+        rows[#rows + 1] = { kind = "note", icon = "chain", text = "   " .. C(GOLD, #locked .. (#locked == 1 and " quest here opens" or " quests here open") .. " after a chain") }
+        for _, l in ipairs(locked) do
+          local on = l.on
+          local s0 = l.step.starter
+          local stepTxt = l.step.inLog and ("next: finish " .. l.step.name)
+            or (s0 and s0.x) and ("starts with " .. l.step.name .. (s0.name and (" from " .. s0.name) or ""))
+            or ("starts with " .. l.step.name .. ", no location yet")
+          local steps = l.left .. (l.left == 1 and " step" or " steps")
+          local time = l.seconds and QR.FormatTime and (", about " .. QR.FormatTime(l.seconds)) or ""
+          local id = l.id
+          rows[#rows + 1] = { kind = "note", icon = on and "check" or "dot",
+            onClick = function() QR.SetDungeonChain(id, not on) end,
+            tip = { l.title, steps .. " before it opens" .. time .. " (a rough guess).",
+              "", { on and "Click: take the chain off the run" or "Click: add the chain to the run" } },
+            text = "     " .. QuestLabel(l) .. C(GREY, "  " .. steps .. time .. ", " .. stepTxt) ..
+              (on and C(GREY, "  - on the run; click to remove") or C(GOLD, "  - click to add")) }
+        end
+      end
+      -- Everything else for this dungeon, each with why it's not on the run.
+      local left = run.leftOut or {}
+      if #left > 0 then
+        local open = QR.showDungeonLeftOut
+        rows[#rows + 1] = { kind = "note", icon = open and "chevron_up" or "chevron_down",
+          onClick = function() QR.showDungeonLeftOut = not open; if QR.Refresh then QR.Refresh() end end,
+          text = "   " .. C(GREY, #left .. " more " .. (#left == 1 and "quest" or "quests") .. " for it not on the run" ..
+            (open and "" or "  - click to see why")) }
+        if open then
+          for _, o in ipairs(left) do
+            rows[#rows + 1] = { kind = "note", icon = "dot", text = "     " .. QuestLabel(o) .. C(GREY, "  " .. o.why) }
+          end
+        end
       end
     end
   else
@@ -506,7 +713,8 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     local plan = st.plan
     if plan then
       rows[#rows + 1] = { kind = "meta", icon = "zone",
-        text = "Questing in " .. plan.name .. ": " .. plan.quests .. (plan.quests == 1 and " quest" or " quests") ..
+        text = "Questing in " .. plan.name .. (plan.quests > 0 and (": " .. plan.quests .. (plan.quests == 1 and " quest" or " quests"))
+          or ((plan.pickups and (plan.pickups[plan.uiMap] or 0) > 0) and (": " .. plan.pickups[plan.uiMap] .. " to pick up")) or "") ..
           (plan.away and C(GREY, "  - your route continues there") or ""),
         onClick = function() if QR.ShowZoneChooser then QR.ShowZoneChooser() end end,
         tip = { "Where you're leveling",
@@ -519,6 +727,12 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
       -- right-click stays.
       if not plan.suggest and QR.PlanZoneOptions then
         local okOpts, list, best = pcall(QR.PlanZoneOptions, { st = st })
+        -- A zone you chose that has since become the best pick isn't a change of yours any more.
+        if okOpts and best and best.current and plan.chosen then
+          plan.chosen = nil
+          local saved = QuestRouteCharDB and QuestRouteCharDB.plan
+          if saved and saved.uiMap == plan.uiMap then saved.chosen = nil end
+        end
         if okOpts and best and not best.current then
           local by = (QR.planRules and QR.planRules.betterBy) or 1.5
           local kept = QuestRouteCharDB and QuestRouteCharDB.plan and QuestRouteCharDB.plan.kept
@@ -563,7 +777,8 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   if #r.stops == 0 then add("  Nothing routable right now.") end
   for i, s in ipairs(r.stops) do
     local n0 = #rows
-    StopRows(rows, s, i .. ". ", true, verdict, st.bind)
+    if i == 1 and r.now and not (run or xrun) then NowRows(rows, s, r, st, verdict, st.bind)
+    else StopRows(rows, s, i .. ". ", true, verdict, st.bind) end
     rows[n0 + 1].stopIndex = i
     for j = n0 + 2, #rows do rows[j].detailOf = i; rows[j].detailSig = s.sig; rows[j].ownerStop = s end
   end
@@ -902,11 +1117,12 @@ function QR.RenderCompact(st, r, tinfo, verdict, dungeons)
     return rows
   end
   local here = QR.ArrivalChecklist and QR.ArrivalChecklist()
-  if here then
+  if r.now and r.stops[1] then NowRows(rows, r.stops[1], r, st, verdict, st.bind, true)
+  elseif here then
     HereRows(rows, here, r.stops[1])
   elseif r.stops[1] then StopRows(rows, r.stops[1], "1. ", true, verdict, st.bind) end
   local s2 = r.stops[2]
-  if s2 then
+  if s2 and not rows.nowThen then
     local mode = s2.travel and s2.travel.mode or "walk"
     local how = (mode == "fly") and " (fly)" or (mode == "hearth" or mode == "hearth+fly") and " (hearth)" or ""
     rows[#rows + 1] = { kind = "note", icon = "next", text = C(GREY, "Then: ") .. Where(QR.MapName(s2.uiMap), s2.zx, s2.zy) .. how }
@@ -1021,6 +1237,11 @@ function QR.Compute()
     local ok, added = QR.YPcall(QR.MarkLevelUps, r, st)
     if ok and added then tinfo = QR.AdviseLegs(r.stops, st) end
   end
+  -- neighbouring stops are one place (Steps.lua), with the trainer or turn-in next door in it
+  if QR.MergeNearbyStops then
+    local ok, merged = QR.YPcall(QR.MergeNearbyStops, r)
+    if ok and merged then tinfo = QR.AdviseLegs(r.stops, st) end
+  end
   if QR.ApplyBudget then
     local ok, t2 = QR.YPcall(QR.ApplyBudget, r, st, tinfo, QR.Opt and QR.Opt("budget") or 0)
     if ok and t2 then tinfo = t2 end
@@ -1036,6 +1257,15 @@ function QR.Compute()
     if ok then abandon = a end
   end
   QR.MaybeYield()
+  -- the first place's steps, and the one that's Now (Steps.lua)
+  if QR.BuildSteps and r.stops[1] then
+    local ok, steps = QR.YPcall(QR.BuildSteps, r.stops[1], st.player)
+    if ok then
+      r.steps = steps
+      local ok2, now = QR.YPcall(QR.PickNow, steps, st.player)
+      if ok2 then r.now = now end
+    end
+  end
   local rows = QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   return { st = st, route = r, travel = tinfo, verdict = verdict, rows = rows, dungeons = dungeons, abandon = abandon,
     dungeonsReady = indexReady }

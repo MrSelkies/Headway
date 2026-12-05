@@ -1,7 +1,7 @@
 import re, sys, lupa.lua51 as l
 ADDON = "../QuestRoute/"
 FILES = ["Core.lua", "Options.lua", "XP.lua", "MapData.lua", "Travel.lua", "Gear.lua", "Services.lua", "GearScout.lua", "Pickup.lua", "Learn.lua", "Chains.lua", "ClassQuests.lua", "Dungeon.lua",
-         "Abandon.lua", "Zones.lua", "PathData.lua", "ZonePlan.lua", "LegacyData.lua", "Legacy.lua", "Budget.lua", "Plan.lua", "Moments.lua", "Comfort.lua", "Integration.lua", "Help.lua", "TalentBuilds.lua", "Talents.lua", "Supplies.lua", "Training.lua", "Session.lua", "Party.lua", "Alts.lua", "Skin.lua", "Render.lua", "MapRoute.lua", "UI.lua", "Minimap.lua"]
+         "Abandon.lua", "Zones.lua", "PathData.lua", "ZonePlan.lua", "LegacyData.lua", "Legacy.lua", "Budget.lua", "Plan.lua", "Steps.lua", "Moments.lua", "Comfort.lua", "Integration.lua", "Help.lua", "TalentBuilds.lua", "Talents.lua", "Supplies.lua", "Training.lua", "Session.lua", "Party.lua", "Alts.lua", "Skin.lua", "Render.lua", "MapRoute.lua", "UI.lua", "Minimap.lua"]
 rt = l.LuaRuntime(unpack_returned_tuples=True); G = rt.globals()
 # Random picks (greetings) always take the first choice, so results match on every machine.
 rt.execute("math.random = function(m, n) if n then return m end return 1 end")

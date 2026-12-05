@@ -44,10 +44,6 @@ end
 
 function QR.ClearWaypoint(silent)
   local a = QR.activePin
-  if a and a.via == "tomtom" and TomTom and TomTom.RemoveWaypoint and QR.tomUid then
-    pcall(TomTom.RemoveWaypoint, TomTom, QR.tomUid)
-    QR.tomUid = nil
-  end
   if C_Map and C_Map.ClearUserWaypoint and (not a or a.via == "map") then
     pcall(C_Map.ClearUserWaypoint)
   end
@@ -81,21 +77,15 @@ function QR.TogglePin(pin, button)
   end
 end
 
+-- Pins are the game's own map pin, nothing else. (Headway used to send them to TomTom when a global
+-- TomTom existed; Shortest Path Forever defines one when TomTom isn't installed, so pins started its
+-- journeys and said "TomTom arrow set" to players without TomTom. TomTom was never part of Headway:
+-- removed, Sam 4 Dec. Shortest Path Forever still plans a journey to the game's map pin by itself,
+-- with its "Route to your map pin" setting.)
 SetWaypointRaw = function(pin, quiet)
   local Say = quiet and function() end or Say
   local x, y = pin.zx / 100, pin.zy / 100
   local where = string.format("%s %.0f, %.0f", QR.MapName(pin.uiMap) or "?", pin.zx, pin.zy)
-
-  if TomTom and TomTom.AddWaypoint then
-    if QR.tomUid and TomTom.RemoveWaypoint then pcall(TomTom.RemoveWaypoint, TomTom, QR.tomUid) end
-    local ok, uid = pcall(TomTom.AddWaypoint, TomTom, pin.uiMap, x, y,
-      { title = pin.label or "Headway", crazy = true, from = "Headway" })
-    if ok then
-      QR.tomUid = uid
-      Say("TomTom arrow set: " .. where .. ". Click Unpin (or right-click Pin) to remove it.")
-      return "tomtom"
-    end
-  end
 
   if TryUserWaypoint(pin.uiMap, x, y) then
     Say("Map pin set: " .. where .. ". Click Unpin (or right-click Pin) to remove it.")
@@ -179,6 +169,32 @@ function QR.CheckAutoPin(result)
     local ok, has = pcall(C_Map.HasUserWaypoint)
     if ok and has then return true end -- a map waypoint of your own
   end
+  -- The step that's Now (Steps.lua): its own spot, so the pin is on the person or the mobs, and it
+  -- moves on by itself as you finish each step. A step with no known spot gets no pin.
+  local now = result.route and result.route.now
+  if now and QR.StepSpot then
+    local sp = QR.StepSpot(now, result.st and result.st.player)
+    if not (sp and sp.uiMap and sp.zx) then
+      if a then QR.ClearWaypoint(true) end
+      QR.autoPinKey = "none:" .. tostring(now.key)
+      return true
+    end
+    local key = "step:" .. tostring(now.key)
+    if key == QR.autoPinKey then return true end -- pinned already, or you unpinned it
+    local ids = {}
+    for _, it in ipairs(now.items or {}) do if it.q and it.q.id then ids[it.q.id] = true end end
+    QR.SetWaypoint({ uiMap = sp.uiMap, zx = sp.zx, zy = sp.zy, label = now.name, ids = ids, step = now.key }, true, true)
+    -- Remembered only once the pin is really there: the game can refuse a map pin for a moment
+    -- (a new character's first seconds, a loading screen), and then the next refresh tries again.
+    -- (A fresh Human's first step wasn't pinned until clicked; Sam, 4 Dec.)
+    if QR.activePin then QR.autoPinKey = key end
+    QuestRouteDB = QuestRouteDB or {}
+    if QR.activePin and not QuestRouteDB.autoPinNoted and QR.ShowToast then
+      QuestRouteDB.autoPinNoted = true
+      pcall(QR.ShowToast, "Your next step is pinned", "Headway pins each step as you go. Turn this off in Options, under Map.", "pin", QR.Theme.gold)
+    end
+    return true
+  end
   local s
   for _, st in ipairs(result.route and result.route.stops or {}) do
     if st.uiMap and st.zx then s = st break end
@@ -190,8 +206,8 @@ function QR.CheckAutoPin(result)
   end
   local key = StopKey(s)
   if key == QR.autoPinKey then return true end -- pinned already, or you unpinned it
-  QR.autoPinKey = key
   QR.SetWaypoint(StopPin(s), true, true)
+  if QR.activePin then QR.autoPinKey = key end -- (as above: try again next time if it didn't take)
   -- Once per account, the first time it happens: say what's going on and how to turn it off.
   QuestRouteDB = QuestRouteDB or {}
   if QR.activePin and not QuestRouteDB.autoPinNoted and QR.ShowToast then
@@ -916,8 +932,9 @@ local function BuildMain()
     btn.text:ClearAllPoints(); btn.text:SetPoint("CENTER", -5, 0)
   end
 
-  -- What kind of session: one button that names it ("Questing: Standard", "Dungeon: Wailing
-  -- Caverns", "Explore") and opens the session picker, where every choice lives.
+  -- "Choose session": opens the session picker, where you tell Headway what you want to do
+  -- today. It doesn't name the current session: the first card's title already does (Sam, 4 Dec).
+  -- The tooltip still says which one you're on.
   local styleBtn = CreateFrame("Button", nil, main, BackdropTemplateMixin and "BackdropTemplate" or nil)
   styleBtn:SetSize(120, 16)
   styleBtn:SetPoint("RIGHT", prev, "LEFT", -9, 0)
@@ -928,7 +945,7 @@ local function BuildMain()
   chevron(styleBtn)
   local function label()
     styleBtn.text:SetWidth(0)
-    styleBtn.text:SetText(QR.SessionLabel())
+    styleBtn.text:SetText("Choose session")
     -- at most 120 wide: at the window's narrowest that's what's left beside the title
     local w = math.min(120, math.max(70, (styleBtn.text:GetStringWidth() or 90) + 20))
     styleBtn:SetWidth(w)
@@ -942,8 +959,9 @@ local function BuildMain()
   end)
   styleBtn:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-    GameTooltip:AddLine("Your session: " .. QR.SessionLabel())
-    GameTooltip:AddLine("Click to change it: questing (Standard, Chill, Group or Legacy leveling), a short session, a Dungeon Run, or exploring.", 0.8, 0.8, 0.8, true)
+    GameTooltip:AddLine("Choose session")
+    GameTooltip:AddLine("Now: " .. QR.SessionLabel(), 1, 1, 1)
+    GameTooltip:AddLine("Tell Headway what you want to do: questing (Standard, Chill, Group or Legacy leveling), a short session, a Dungeon Run, or exploring.", 0.8, 0.8, 0.8, true)
     GameTooltip:Show()
   end)
   styleBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)

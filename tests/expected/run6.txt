@@ -5,7 +5,7 @@ Quest log: 24 of 20  (nearly full: see ABANDON)
 
 QUEST ROUTE
 Questing in The Barrens: 11 quests  - your route continues there
-1. Orgrimmar 75, 25  - ~400 yd  (on the way) [PIN]
+Now: Rilli Greasygob  (on the way) [PIN]
    walk ~1 min
    TURN IN  [18] Rilli Greasygob  +1,450 xp  > Rilli Greasygob [CLICK]
 2. Orgrimmar 48, 46  - ~350 yd [PIN]
@@ -14,47 +14,47 @@ Questing in The Barrens: 11 quests  - your route continues there
 3. Orgrimmar 48, 70  - ~250 yd [PIN]
    walk <1 min
    REPAIR  > Repair Guy  - gear at 20% durability
-4. The Barrens 62, 37  - ~3,400 yd [PIN]
+4. Ratchet  - ~3,400 yd [PIN]
    walk ~8 min
    TURN IN  [18] Miner's Fortune  +1,300 xp  > Wharfmaster Dizzywig [CLICK]
 5. The Barrens 52, 46  - ~800 yd [PIN]
    walk ~2 min
    [17] The Angry Scytheclaws  > Visit Blue Raptor Nest [CLICK]
-6. The Barrens 64, 48  - ~500 yd [PIN]
+6. The Merchant Coast  - ~500 yd [PIN]
    walk ~1 min
    [16] Stolen Booty  > 0/1 Shipment of Boots; 0/1 Telescopic Lens [CLICK]
    [15] Chen's Empty Keg (easy)  > 0/1 Thunder Lizard Horn [CLICK]
-7. The Barrens 60, 54  - ~350 yd [PIN]
+7. Northwatch Hold  - ~350 yd [PIN]
    walk <1 min
    [20] The Guns of Northwatch  > 0/1 Captain Fairmount slain [CLICK]
-8. The Barrens 46, 80  - ~2,300 yd [PIN]
+8. Blackthorn Ridge  - ~2,300 yd [PIN]
    walk ~5 min
    [22] Egg Hunt (hard)  > 0/12 Silithid Egg [CLICK]
    [20] Consumed by Hatred  > 0/60 Bristleback Quilboar Tusk [CLICK]
 9. The Barrens 38, 22  - ~4,700 yd [PIN]
    walk ~11 min
    [19] Hezrul Bloodmark  +1,550 xp  > 0/1 Hezrul's Head [CLICK]
-10. The Barrens 38, 17  - ~400 yd  [LEVEL 19 AROUND HERE] [PIN]
+10. The Dry Hills  - ~400 yd  [LEVEL 19 AROUND HERE] [PIN]
    Level 19 around here
    walk <1 min
    [20] Serena Bloodfeather  +1,700 xp  > 0/1 Serena's Head [CLICK]
-11. The Barrens 56, 10  - ~950 yd [PIN]
+11. The Sludge Fen  - ~950 yd [PIN]
    walk ~2 min
    [18] Stolen Silver  +1,350 xp  > 0/1 Stolen Silver [CLICK]
-12. The Barrens 48, 5  - ~500 yd [PIN]
+12. The Mor'shan Rampart  - ~500 yd [PIN]
    walk ~1 min
    TURN IN  [19] Report to Kadrak  +900 xp  > Kadrak [CLICK]
 
 OTHER ZONES  not in this zone's plan
-- Stonetalon Mountains 59, 62 [PIN]
+- Webwinder Path, Stonetalon Mountains [PIN]
    TURN IN  [21] Ziz Fizziks  > Ziz Fizziks [CLICK]
 - Undercity 56, 92 [PIN]
    TURN IN  [16] The Power to Destroy...  > Varimathras [CLICK]
 - Thunder Bluff 70, 31 [PIN]
    TURN IN  [16] Returning the Lost Satchel  > Rahauro [CLICK]
    TURN IN  [16] Hamuul Runetotem  > Hamuul Runetotem [CLICK]
-- Stonetalon Mountains 47, 61 [PIN]
+- Sun Rock Retreat, Stonetalon Mountains [PIN]
    TURN IN  [17] The Spirits of Stonetalon  > Tsunaman [CLICK]
-- Silverpine Forest 44, 40 [PIN]
+- The Sepulcher, Silverpine Forest [PIN]
    TURN IN  [15] Mura Runetotem  > Mura Runetotem [CLICK]
-- Stonetalon Mountains 53, 72 [PIN]
+- Sishir Canyon, Stonetalon Mountains [PIN]

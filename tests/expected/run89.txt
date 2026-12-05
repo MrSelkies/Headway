@@ -1,0 +1,2 @@
+with a global TomTom around: TomTom called 0 times; pin via: map
+after clearing: TomTom called 0 times

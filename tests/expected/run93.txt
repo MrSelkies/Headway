@@ -1,0 +1,3 @@
+game refuses the pin: none, remembered as pinned false
+next refresh: 1413 0.52,0.30, ours true
+after you unpin: none

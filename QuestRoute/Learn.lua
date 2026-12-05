@@ -155,3 +155,73 @@ function QR.MarkCommand(arg)
     say("Can't read your position here (instances hide it).")
   end
 end
+
+------------------------------------------------------------------------------------------
+-- Where NPCs really stand (4.0): a check every time you talk to one
+------------------------------------------------------------------------------------------
+
+-- When a quest window or a gossip window opens, you're standing next to that NPC. If Questie puts
+-- them more than 30 yards from here (or nowhere), Headway keeps where you are for them, and pins
+-- that from then on (QR.AddNpcPoints). A step's pin is either exact or says it has no spot; this is
+-- how the exact ones stay exact when Questie's data is off. Shared by all your characters.
+QR.npcSpotOff = 30
+
+local function NpcStore()
+  QuestRouteDB = QuestRouteDB or {}
+  QuestRouteDB.npcSpots = QuestRouteDB.npcSpots or {}
+  return QuestRouteDB.npcSpots
+end
+
+function QR.LearnedNpcSpot(npcId)
+  local e = npcId and NpcStore()[npcId]
+  if e and e.uiMap and e.zx then return e end
+  return nil
+end
+
+-- The NPC you're talking to: its id from its GUID ("Creature-0-...-<id>-...").
+local function TalkingTo()
+  if not UnitGUID then return nil end
+  local guid = UnitGUID("npc")
+  if type(guid) ~= "string" then return nil end
+  local kind, _, _, _, _, id = strsplit("-", guid)
+  if kind ~= "Creature" then return nil end
+  return tonumber(id)
+end
+
+function QR.CheckNpcSpot(npcId, here)
+  npcId = npcId or TalkingTo()
+  here = here or Here()
+  if not (npcId and here) then return false end
+  local spawns = QR.dbGet and QR.dbGet("Npc", npcId, "spawns")
+  local pts = {}
+  if QR.AddSpawnPoints and type(spawns) == "table" then QR.AddSpawnPoints(pts, spawns, "?") end
+  if QR.Finalize then pts = QR.Finalize(pts) end
+  local best
+  for _, p in ipairs(pts) do
+    if p.x and p.cont == here.cont then
+      local d = Dist(p, here)
+      if not best or d < best then best = d end
+    end
+  end
+  local db = NpcStore()
+  if best and best <= QR.npcSpotOff then
+    if db[npcId] then db[npcId] = nil; QR.locCache = {} end -- Questie has it right (again)
+    return false
+  end
+  local old = db[npcId]
+  if old and old.cont == here.cont and Dist(old, here) <= 10 then return false end
+  db[npcId] = { uiMap = here.uiMap, zx = here.zx, zy = here.zy, cont = here.cont, x = here.x, y = here.y,
+    off = best and math.floor(best) or nil, at = time and time() or 0 }
+  QR.locCache = {} -- (positions are cached per quest)
+  return true
+end
+
+do
+  local f = CreateFrame and CreateFrame("Frame")
+  if f then
+    for _, e in ipairs({ "QUEST_DETAIL", "QUEST_PROGRESS", "QUEST_COMPLETE", "QUEST_GREETING", "GOSSIP_SHOW" }) do
+      pcall(f.RegisterEvent, f, e)
+    end
+    f:SetScript("OnEvent", function() pcall(QR.CheckNpcSpot) end)
+  end
+end

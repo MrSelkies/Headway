@@ -10,7 +10,7 @@ rt.execute("""
   QR.BuildRewardIndex(function() end)
   QR.BuildChainIndex(function() end)
   local c = QuestRouteDB.indexCache
-  tl('saved: ' .. tostring(c ~= nil) .. ' dungeonQuests=' .. tostring(c and c.dungeonQuests ~= nil)
+  tl('saved: ' .. tostring(c ~= nil) .. ' dungeonQuests=' .. tostring(c and c.dungeonQuests2 ~= nil)
     .. ' rewardItems=' .. tostring(c and c.rewardItems ~= nil) .. ' questChains=' .. tostring(c and c.questChains ~= nil))
   tl('read back while unchanged: ' .. tostring(QR.SavedIndex('questChains') ~= nil))
   local realGet = C_AddOns and C_AddOns.GetAddOnMetadata

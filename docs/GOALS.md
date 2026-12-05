@@ -101,6 +101,7 @@ the plan is always on (Sam, 3 Dec: no staged rollout).
 ## Dependencies
 
 - **Questie is the only required addon.** The route is built from its quest data.
-- Everything else is optional and Headway works fully without it: OpenMap (flight network, stitched map),
-  GearScout (gear scores), DungeonJournal (dungeon quest chains), TomTom (pins). Any new integration
-  must be optional too.
+- Everything else is optional and Headway works fully without it: GearScout (gear scores),
+  Shortest Path Forever (walks you to the step Headway pins), OpenMap (its stitched map shows
+  Headway's route). Any new integration must be optional too, and a core feature never needs
+  one: dungeon quest chains, for example, come from Questie's own data.
