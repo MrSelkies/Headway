@@ -1,6 +1,6 @@
 New spell ranks are likely at your trainer  - click to add the trainer to your route
 Level 18  (71%)  -  rested 61% of a level
-Route: ~8.3k xp (0.4 levels)  -  about 1 h 26 min
+Route: ~8.3k xp (0.4 levels)  -  about 1 h 21 min
 Hearth: The Crossroads  (location not learned yet: walk through that town once)
 Quest log: 24 of 20  (nearly full: see ABANDON)
 
@@ -12,45 +12,45 @@ Now: Rilli Greasygob  (on the way) [PIN]
 2. Orgrimmar 48, 70  - ~550 yd [PIN]
    walk ~1 min
    REPAIR  > Repair Guy  - gear at 20% durability
-3. Ratchet  - ~3,400 yd [PIN]
-   walk ~8 min
-   TURN IN  [18] Miner's Fortune  +1,300 xp  > Wharfmaster Dizzywig [CLICK]
-4. The Barrens 52, 46  - ~800 yd [PIN]
-   walk ~2 min
-   [17] The Angry Scytheclaws  > Visit Blue Raptor Nest [CLICK]
-5. The Merchant Coast  - ~500 yd [PIN]
-   walk ~1 min
-   [16] Stolen Booty  > 0/1 Shipment of Boots; 0/1 Telescopic Lens [CLICK]
-   [15] Chen's Empty Keg (easy)  > 0/1 Thunder Lizard Horn [CLICK]
-6. Northwatch Hold  - ~350 yd [PIN]
-   walk <1 min
-   [20] The Guns of Northwatch  > 0/1 Captain Fairmount slain [CLICK]
-7. Blackthorn Ridge  - ~2,300 yd [PIN]
-   walk ~5 min
-   [22] Egg Hunt (hard)  > 0/12 Silithid Egg [CLICK]
-   [20] Consumed by Hatred  > 0/60 Bristleback Quilboar Tusk [CLICK]
-8. The Barrens 38, 22  - ~4,700 yd [PIN]
-   walk ~11 min
-   [19] Hezrul Bloodmark  +1,550 xp  > 0/1 Hezrul's Head [CLICK]
-9. The Dry Hills  - ~400 yd  [LEVEL 19 AROUND HERE] [PIN]
-   Level 19 around here
-   walk <1 min
-   [20] Serena Bloodfeather  +1,700 xp  > 0/1 Serena's Head [CLICK]
-10. The Sludge Fen  - ~950 yd [PIN]
-   walk ~2 min
+3. The Sludge Fen  - ~4,200 yd [PIN]
+   walk ~10 min
    [18] Stolen Silver  +1,350 xp  > 0/1 Stolen Silver [CLICK]
-11. The Mor'shan Rampart  - ~500 yd [PIN]
+4. The Mor'shan Rampart  - ~500 yd [PIN]
    walk ~1 min
    TURN IN  [19] Report to Kadrak  +900 xp  > Kadrak [CLICK]
+5. The Dry Hills  - ~1,000 yd [PIN]
+   walk ~2 min
+   [20] Serena Bloodfeather  +1,700 xp  > 0/1 Serena's Head [CLICK]
+6. The Barrens 38, 22  - ~400 yd  [LEVEL 19 AROUND HERE] [PIN]
+   Level 19 around here
+   walk <1 min
+   [19] Hezrul Bloodmark  +1,550 xp  > 0/1 Hezrul's Head [CLICK]
+7. Ratchet  - ~1,500 yd [PIN]
+   walk ~4 min
+   TURN IN  [18] Miner's Fortune  +1,300 xp  > Wharfmaster Dizzywig [CLICK]
+8. The Barrens 52, 46  - ~800 yd [PIN]
+   walk ~2 min
+   [17] The Angry Scytheclaws  > Visit Blue Raptor Nest [CLICK]
+9. The Merchant Coast  - ~500 yd [PIN]
+   walk ~1 min
+   [16] Stolen Booty  > 0/1 Shipment of Boots; 0/1 Telescopic Lens [CLICK]
+10. Northwatch Hold  - ~400 yd [PIN]
+   walk <1 min
+   [20] The Guns of Northwatch  > 0/1 Captain Fairmount slain [CLICK]
+   [15] Chen's Empty Keg (easy)  > 0/1 Thunder Lizard Horn [CLICK]
+11. Blackthorn Ridge  - ~2,400 yd [PIN]
+   walk ~6 min
+   [20] Consumed by Hatred  > 0/60 Bristleback Quilboar Tusk [CLICK]
+   [22] Egg Hunt (hard)  > 0/12 Silithid Egg [CLICK]
 
 OTHER ZONES  not in this zone's plan
-- Webwinder Path, Stonetalon Mountains [PIN]
-   TURN IN  [21] Ziz Fizziks  > Ziz Fizziks [CLICK]
 - Undercity 56, 92 [PIN]
    TURN IN  [16] The Power to Destroy...  > Varimathras [CLICK]
-- Thunder Bluff 70, 31 [PIN]
-   TURN IN  [16] Returning the Lost Satchel  > Rahauro [CLICK]
+- Thunder Bluff 78, 28 [PIN]
    TURN IN  [16] Hamuul Runetotem  > Hamuul Runetotem [CLICK]
+   TURN IN  [16] Returning the Lost Satchel  > Rahauro [CLICK]
+- Webwinder Path, Stonetalon Mountains [PIN]
+   TURN IN  [21] Ziz Fizziks  > Ziz Fizziks [CLICK]
 - Sun Rock Retreat, Stonetalon Mountains [PIN]
    TURN IN  [17] The Spirits of Stonetalon  > Tsunaman [CLICK]
 - The Sepulcher, Silverpine Forest [PIN]

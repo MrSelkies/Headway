@@ -639,7 +639,10 @@ function QR.Difficulty(qLevel, pLevel)
   else return "gray" end
 end
 
-QR.colorFactor = { red = 1.6, orange = 1.4, yellow = 1.0, green = 0.6, gray = 0.15 }
+-- A quest's worth by colour, when Questie has no XP for it. Harder isn't worth more: a hard quest
+-- takes longer and may need a group, so orange and red count the same as yellow (Sam, 5 Dec: what
+-- makes sense to do, not what's fastest).
+QR.colorFactor = { red = 1.0, orange = 1.0, yellow = 1.0, green = 0.6, gray = 0.15 }
 QR.colorHex = { red = "ff4040", orange = "ff8040", yellow = "ffff00", green = "40c040", gray = "9d9d9d" }
 -- Words as well as colours, so difficulty never depends on telling colours apart.
 QR.colorWord = { red = "very hard", orange = "hard", yellow = "", green = "easy", gray = "trivial" }
@@ -1145,7 +1148,14 @@ function QR.Value(q, bucket, st)
   local base = QR.colorFactor[q.color] or 1
   local xp = st and QR.QuestXP and q.id and QR.QuestXP(q.id, st.level)
   q.xp = xp
-  if xp and xp > 0 and st.xpMax and st.xpMax > 0 then base = xp / (st.xpMax * 0.05) end
+  if xp and xp > 0 and st.xpMax and st.xpMax > 0 then
+    base = xp / (st.xpMax * 0.05)
+    -- A hard quest's extra XP comes from its higher level, not from being a better use of your
+    -- time: count it like a quest at your own level (quest XP grows about in step with quest level).
+    if (q.color == "orange" or q.color == "red") and q.level and st.level and q.level > st.level then
+      base = base * st.level / q.level
+    end
+  end
   local v
   if bucket == "turnin" then
     v = 1.2 * base + 0.5

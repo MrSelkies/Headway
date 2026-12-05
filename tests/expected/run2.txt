@@ -38,15 +38,15 @@ Now: Rilli Greasygob  (on the way) [PIN]
    [20] Consumed by Hatred  > 0/60 Bristleback Quilboar Tusk
 
 OTHER ZONES  not in this zone's plan
-- Stonetalon Mountains 59, 62 [PIN]
-   TURN IN  [21] Ziz Fizziks  > Ziz Fizziks
-- Thunder Bluff 70, 31 [PIN]
-   TURN IN  [16] Returning the Lost Satchel  > Rahauro
+- Thunder Bluff 78, 28 [PIN]
    TURN IN  [16] Hamuul Runetotem  > Hamuul Runetotem
+   TURN IN  [16] Returning the Lost Satchel  > Rahauro
 - Undercity 56, 92 [PIN]
    TURN IN  [16] The Power to Destroy...  > Varimathras
 - Stonetalon Mountains 47, 61 [PIN]
    TURN IN  [17] The Spirits of Stonetalon  > Tsunaman
+- Stonetalon Mountains 59, 62 [PIN]
+   TURN IN  [21] Ziz Fizziks  > Ziz Fizziks
 - Silverpine Forest 44, 40 [PIN]
    TURN IN  [15] Mura Runetotem  > Mura Runetotem
 - Stonetalon Mountains 53, 72 [PIN]

@@ -1,16 +1,16 @@
-a stop with Stolen Booty and Chen's Empty Keg
+a stop with The Guns of Northwatch and Chen's Empty Keg
   menu: Open in quest log
   menu: Show on map
   menu: Link in chat
   menu: Skip for now (Off the route until you log out. Also drops 2 follow-ups.)
   menu: Hide from route (Until you unhide it. It stays in your quest log. Also drops 2 follow-ups.)
   menu: Skip its whole stop (Until you log out.)
-skipped one: Stolen Booty on route false, Chen's Empty Keg on route true
+skipped one: The Guns of Northwatch on route false, Chen's Empty Keg on route true
 after /reload: skipped still true
 after a fresh login: skip cleared true, hidden kept true, on route false
 quest log note: Hidden from your route
 footer: Your changes: 1 skipped, 1 hidden
-window: Skipped: Stolen Booty | Hidden: Chen's Empty Keg
+window: Skipped: The Guns of Northwatch | Hidden: Chen's Empty Keg
 reset once: Click again to reset | still skipped true
 reset twice: skipped false, hidden kept true | window: Hidden: Chen's Empty Keg
 undo the hide: hidden false, on route true | window: 

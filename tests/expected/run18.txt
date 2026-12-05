@@ -3,7 +3,7 @@ right-click skipped "Rilli Greasygob": stops 11 -> 10, gone from route: true, sk
 footer: Your changes: 1 skipped
 your changes: Skipped: Rilli Greasygob
 after bring-back: stops 11, skipped count 0
-route: 1=turnin:1450  2=repair  3=turnin:1300  4=active:nil  5=active:nil,active:nil  6=active:nil  7=active:nil,active:nil  8=active:1550  9=active:1700  10=active:1350  11=turnin:900
+route: 1=turnin:1450  2=repair  3=active:1350  4=turnin:900  5=active:1700  6=active:1550  7=turnin:1300  8=active:nil  9=active:nil  10=active:nil,active:nil  11=active:nil,active:nil
 turn-in stop xp: 1450
 tooltip: You get there in: ~1 min | Getting there: walk, ~1 min | Time here: <1 min | XP here: 1,450 | XP per minute: 1,081 | 1 turn-in
 hover on stop row ok: true
