@@ -747,6 +747,21 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
           local saved = QuestRouteCharDB and QuestRouteCharDB.plan
           if saved and saved.uiMap == plan.uiMap then saved.chosen = nil end
         end
+        -- Why the best pick changed, when it changed on a level-up: the zone that leads is kept with
+        -- the level it took the lead at, so the switch line can say "since you reached 24; next on
+        -- your path: Camp Taurajo" (Sam's druid at 24, sent from Ashenvale back to the Barrens
+        -- with no word why; 4 Dec). A lead that changed between levels (you finished a zone's open
+        -- quests) gets no reason: it's the ordinary course of questing.
+        local lead = QuestRouteCharDB and QuestRouteCharDB.zoneLead
+        if okOpts and best and QuestRouteCharDB and st.level then
+          if not lead or lead.uiMap ~= best.uiMap then
+            local ding = lead and lead.level and st.level > lead.level
+            lead = { uiMap = best.uiMap, level = st.level, ding = ding and st.level or nil }
+            QuestRouteCharDB.zoneLead = lead
+          else
+            lead.level = st.level
+          end
+        end
         if okOpts and best and not best.current then
           local by = (QR.planRules and QR.planRules.betterBy) or 1.5
           local kept = QuestRouteCharDB and QuestRouteCharDB.plan and QuestRouteCharDB.plan.kept
@@ -754,8 +769,12 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
           for _, e in ipairs(list or {}) do
             if e.current and not keptIt then
               local clearly = best.score >= by * math.max(e.score, 0.1)
+              local because = lead and lead.uiMap == best.uiMap and lead.ding and
+                ("since you reached " .. lead.ding .. ((best.hubs and not best.hubs:find(",")) and
+                  ("; next on your path: " .. best.hubs) or ""))
               plan.suggest = { uiMap = best.uiMap, name = best.name,
-                text = best.name .. (clearly and " is your best pick now" or " is a little better now"),
+                text = best.name .. (clearly and " is your best pick now" or " is a little better now") ..
+                  (because and (" (" .. because .. ")") or ""),
                 whyList = best.whyList }
             end
           end

@@ -1,0 +1,4 @@
+level 23, your zone (the Barrens) leads: (no switch line)
+level 24, Durotar leads: Durotar is a little better now (since you reached 24; next on your path: Razor Hill)  - click to switch, right-click to stay in The Barrens
+a refresh later: Durotar is a little better now (since you reached 24; next on your path: Razor Hill)  - click to switch, right-click to stay in The Barrens
+the same lead without a level-up: Durotar is a little better now  - click to switch, right-click to stay in The Barrens
