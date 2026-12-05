@@ -90,6 +90,7 @@ function QR.DungeonIndexReady() return questIndex ~= nil end
 -- Forget the index so the next look builds it again (Questie updated mid-session; tests).
 function QR.ResetDungeonIndex()
   questIndex, prevOf, indexing, starterCache = nil, nil, false, {}
+  dungeonInfo, areaToDungeon, insideArea = nil, nil, nil
   if QuestRouteDB and QuestRouteDB.indexCache then QuestRouteDB.indexCache.dungeonQuests2 = nil end
 end
 
@@ -454,6 +455,30 @@ end
 
 local ORDER = { high = 1, medium = 2, low = 3, wait = 4, outgrown = 5 }
 
+-- Whose capital each city map is. A dungeon whose entrance is inside the other faction's capital
+-- (The Hall of Thanes in Ironforge, for the Horde) isn't listed at all: you can't get to it.
+local CITY_FACTION = { [1454] = "Horde", [1456] = "Horde", [1458] = "Horde",
+  [1453] = "Alliance", [1455] = "Alliance", [1457] = "Alliance" }
+
+-- Where a dungeon's entrance is, for your faction: "city" (the other faction's capital), "enemy"
+-- (the other faction's zone), or nil. Also the zone's name and its faction, for the tag and tooltip.
+local function EntranceSide(info)
+  local e = info.entrance
+  if not e then return nil end
+  local mine = UnitFactionGroup and UnitFactionGroup("player")
+  if mine ~= "Horde" and mine ~= "Alliance" then return nil end
+  local other = mine == "Horde" and "Alliance" or "Horde"
+  local ui = QR.UiMapForArea and QR.UiMapForArea(e.area)
+  local name = ui and QR.MapName and QR.MapName(ui) or nil
+  local city = ui and CITY_FACTION[ui]
+  if city then
+    if city == other then return "city", name, other end
+    return nil
+  end
+  if QR.IsEnemyZone and QR.IsEnemyZone(e.area) then return "enemy", name, other end
+  return nil
+end
+
 function QR.DungeonAnalysis(st, gearVerdict)
   local level = st.level
   local rules = QR.dungeonRules
@@ -516,13 +541,15 @@ function QR.DungeonAnalysis(st, gearVerdict)
     local minL, maxL = band[1], band[2]
     local logQuests = byDungeon[area] or {}
     local fits = level >= minL - 1 and level <= maxL + 2
-    if #logQuests > 0 or fits then
+    local side, sideZone, sideFaction = EntranceSide(info)
+    if side ~= "city" and (#logQuests > 0 or fits) then
       local avail, locked, other = {}, {}, {}
       if fits then avail, locked, other = DungeonQuests(area, level, inLog, st.player) end
       local gd = fits and QR.GSDungeon and QR.GSDungeon(info.name, area) or nil
       if #logQuests > 0 or #avail > 0 or gd then
         local r = { name = info.name, area = area, minL = minL, maxL = maxL, log = logQuests, avail = avail, reasons = {},
           locked = locked, other = other }
+        if side == "enemy" then r.enemyZone, r.entranceZone = sideFaction, sideZone end
 
         -- What it holds for you, in levels: the XP of its quests (yours and the ones you can pick
         -- up now), as levels from where you are. Hard ones count too: how hard is too hard is yours
@@ -574,6 +601,8 @@ function QR.DungeonAnalysis(st, gearVerdict)
           -- Recommended: quests worth half a level or more, a third when your quests where you're
           -- leveling are mostly hard (that's when a dungeon makes sense). Any number of dungeons.
           r.recommended = (worth >= 0.5 or (hardHere and worth >= 0.33)) or nil
+          -- Deep in the other faction's land isn't a sensible trip, whatever it holds (Sam, 5 Dec).
+          if r.enemyZone then r.recommended = nil end
           -- already in a group, or plenty of guildies around: the chance is there now
           if worth >= 0.2 and ((grouped and groupSize >= 3) or guildies >= 4) then
             if r.level == "low" then r.level = "medium" elseif r.level == "medium" then r.level = "high" end
@@ -637,6 +666,8 @@ function QR.DungeonAnalysis(st, gearVerdict)
   end
 
   table.sort(results, function(a, b)
+    -- dungeons in your own faction's land first
+    if (a.enemyZone ~= nil) ~= (b.enemyZone ~= nil) then return b.enemyZone ~= nil end
     local oa, ob = ORDER[a.level] or 9, ORDER[b.level] or 9
     if oa ~= ob then return oa < ob end
     return (a.score or 0) > (b.score or 0)
@@ -696,6 +727,10 @@ function QR.DungeonTags(d)
   local spel = d.spelunker or (QR.SpelunkerNeed and QR.SpelunkerNeed(d.name))
   if spel then tags[#tags + 1] = { icon = "star", text = "Legacy", tip = spel .. ": this dungeon counts" } end
   if #tags == 0 then tags[1] = { icon = "dot", text = "Nothing for you here" } end
+  if d.enemyZone then
+    tags[#tags + 1] = { icon = "swords", text = d.enemyZone .. " zone", warn = true,
+      tip = "Its entrance is in " .. (d.entranceZone or "the other faction's land") }
+  end
   return tags
 end
 
@@ -703,6 +738,9 @@ end
 -- sentences). Lines: the title, "" for a gap, { left, right } for a fact.
 function QR.DungeonTipLines(d)
   local lines = { d.name .. "  " .. d.minL .. "-" .. d.maxL, "" }
+  if d.enemyZone then
+    lines[#lines + 1] = { left = "Entrance", right = (d.entranceZone or "?") .. " (" .. d.enemyZone .. ")" }
+  end
   if d.level == "wait" then lines[#lines + 1] = { left = "Level", right = "from " .. (d.minL - 1) } return lines end
   if d.level == "outgrown" then lines[#lines + 1] = { left = "Level", right = "past its range" } return lines end
   if (d.nQuests or 0) > 0 then lines[#lines + 1] = { left = "Quests", right = tostring(d.nQuests) } end

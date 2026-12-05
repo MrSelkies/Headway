@@ -1,0 +1,5 @@
+Wailing Caverns | 5 quests | +0.5 levels + kill xp | 2 gear upgrades
+Shadowfang Keep | 1 quest | +0.2 levels + kill xp | 2 gear upgrades
+Ragefire Chasm | 2 gear upgrades
+The Deadmines | 2 gear upgrades | !Alliance zone
+  tooltip: Entrance  ? (Alliance)

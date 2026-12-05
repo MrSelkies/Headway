@@ -43,7 +43,7 @@ local GAME = {
 }
 local GLYPH_TINT = {
   walk = "dim", objective = "gold", chain = "dim", next = "dim", clock = "gold", star = "gold", trend = "gold",
-  log = "dim", helmet = "gold", zone = "warn", alert = "warn", abandon = "warn", party = "good", dot = "gold", check = "good",
+  log = "dim", helmet = "gold", swords = "warn", zone = "warn", alert = "warn", abandon = "warn", party = "good", dot = "gold", check = "good",
 }
 local FALLBACK = { fly = "next", dungeon = "objective", reward = "star", hearth = "dot", gear = "objective",
   trainer = "dot", repair = "dot", vendor = "dot", bags = "dot", explore = "zone", ah = "dot", turnin = "objective", pickup = "objective" }
@@ -387,6 +387,10 @@ local function Chips(row, chips, x, y)
       b.text:SetTextColor(T.dim[1], T.dim[2], T.dim[3])
     end
     if c.icon then b.text:SetTextColor(T.text[1], T.text[2], T.text[3]) end
+    if c.warn then
+      local r, g, bl = Pal("warn")
+      if r then b.text:SetTextColor(r, g, bl); b:SetBackdropBorderColor(r, g, bl, 1) end
+    end
     b:ClearAllPoints()
     b:SetPoint("TOPLEFT", row, "TOPLEFT", x, -(y or 4))
     b:SetFrameLevel((row:GetFrameLevel() or 1) + 2)
