@@ -23,9 +23,18 @@ rt.execute("""
   QuestRouteCore.ClearCache()
 """)
 QR.Compute(); res = QR.Compute()
+print("hearth in the Barrens: suggestion", "yes" if res.route.hearthTip else "no")
+rt.execute("""
+  -- hearth in Orgrimmar while questing in the Barrens: a suggestion, no change to the route
+  local c, x, y = QuestRouteCore.ToWorld(1454, 0.5, 0.5)
+  QuestRouteCharDB.hearth = { name = GetBindLocation(), cont = c, x = x, y = y, uiMap = 1454, zx = 50, zy = 50, exact = true }
+""")
+before = len(QR.Compute().route.stops)
+res = QR.Compute()
+print("stops before/after the suggestion:", before, len(res.route.stops))
 out = show(res.rows).splitlines()
 for l in out:
-    if "Tip:" in l or "Set your hearth" in l or "New flight path" in l or "Use:" in l: print(l)
+    if "Suggestion:" in l or "New flight path" in l or "Use:" in l: print(l)
 st = res.route.stops
 for i in range(1, len(st) + 1):
     s = st[i]
@@ -63,8 +72,13 @@ print(rt.eval("""function()
   local tinfo = QR.AdviseLegs(r.stops, st)
   QR.HearthTip(r, st, tinfo)
   local h = r.hearthTip
-  if not h then return 'no tip (route ' .. QR.FormatTime(tinfo.routeTime) .. ')' end
-  return 'tip: set hearth at ' .. h.inn.name .. ' at stop ' .. h.stop .. ', saves ~' .. QR.FormatTime(h.saving) .. ' of ' .. QR.FormatTime(tinfo.routeTime)
+  if not h then return 'no suggestion' end
+  local out = 'suggestion: set hearth in ' .. tostring(h.zone) .. ' with ' .. h.inn.name .. ', near stop ' .. tostring(h.stop)
+  -- with the hearth already in that zone, no suggestion
+  QuestRouteCharDB.hearth = { name = GetBindLocation(), cont = h.inn.cont, x = h.inn.x, y = h.inn.y, uiMap = h.inn.uiMap, zx = h.inn.zx, zy = h.inn.zy, exact = true }
+  tinfo = QR.AdviseLegs(r.stops, st)
+  QR.HearthTip(r, st, tinfo)
+  return out .. ' | hearth set there: ' .. (r.hearthTip and 'still suggested' or 'no suggestion')
 end""")())
 print(rt.eval("""function()
   local QR = QuestRouteCore

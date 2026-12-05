@@ -108,7 +108,7 @@ local function BuildHints()
       end
       if numbered and s.fpTip and s.fpTip.name then table.insert(H(s.fpTip.name).extra, "new flight path for you") end
       if numbered and s.hearthTip and s.hearthTip.inn and s.hearthTip.inn.name then
-        table.insert(H(s.hearthTip.inn.name).extra, "set your hearth here (saves ~" .. QR.FormatTime(s.hearthTip.saving) .. ")")
+        table.insert(H(s.hearthTip.inn.name).extra, "suggestion: set your hearth here")
       end
     end
   end

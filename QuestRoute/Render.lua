@@ -192,9 +192,8 @@ local function StopRows(rows, s, prefix, withTravel, verdict, bind)
   end
   if withTravel and s.hearthTip then
     local h = s.hearthTip
-    rows[#rows + 1] = { kind = "note", icon = "hearth", text = "   " .. C(GOLD, "Set your hearth here: ") ..
-      (h.inn.name or "the innkeeper") .. " is " .. Yards(h.distance) .. " away" ..
-      C(GREY, ". Saves ~" .. QR.FormatTime(h.saving) .. " on the rest of this route") }
+    rows[#rows + 1] = { kind = "note", icon = "hearth", text = "   " .. C(GOLD, "Suggestion: ") .. "set your hearth here. " ..
+      (h.inn.name or "The innkeeper") .. " is " .. Yards(h.distance) .. " away" }
   end
   if s.kind == "ah" then
     local need = {}
@@ -544,8 +543,9 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   end
   if r.hearthTip then
     local h = r.hearthTip
-    rows[#rows + 1] = { kind = "meta", icon = "hearth", text = C(GOLD, "Tip: ") .. "set your hearth at " .. (h.inn.name or "the inn") ..
-      " (" .. (QR.MapName(h.inn.uiMap) or "?") .. ") when you pass it at stop " .. h.stop .. C(GREY, ": saves ~" .. QR.FormatTime(h.saving)) }
+    rows[#rows + 1] = { kind = "meta", icon = "hearth", text = C(GOLD, "Suggestion: ") .. "set your hearth in " .. (h.zone or "this zone") ..
+      ", where you're questing" .. C(GREY, ". Now: " .. (st.bind or "?") .. ". Inn: " .. (h.inn.name or "the innkeeper") ..
+      (h.stop and (", near stop " .. h.stop) or "")) }
   end
   local party = QR.PartySummary and QR.PartySummary(st) or {}
   if #party > 0 then rows[#rows + 1] = { kind = "meta", icon = "party", text = "Party with Headway: " .. table.concat(party, ", ") } end
