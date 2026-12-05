@@ -1,0 +1,3 @@
+start: plan The Barrens | Durotar pick-ups on the route: none
+chose Durotar: plan Durotar | Durotar pick-ups on the route: Far Durotar Task
+next refresh: plan Durotar | Durotar pick-ups on the route: Far Durotar Task
