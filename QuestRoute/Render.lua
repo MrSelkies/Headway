@@ -1030,9 +1030,6 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
 end
 
 
-local DUNGEON_WORD = {
-  high = "GOOD FIT", medium = "FITS", low = "LITTLE THERE", wait = "BELOW RANGE", outgrown = "PAST IT",
-}
 local function DUNGEON_COLOR(level)
   return ({ high = GREEN, medium = MID, low = GREY, wait = GREY, outgrown = GREY })[level] or GREY
 end
@@ -1062,7 +1059,7 @@ function QR.RenderDungeons(rows, st, r, dungeons, indexReady)
     local parts = {}
     for i = 1, math.min(2, #dungeons) do
       local d = dungeons[i]
-      parts[#parts + 1] = (d.name:gsub("^The ", "")) .. " " .. (DUNGEON_WORD[d.level] or "?"):lower()
+      parts[#parts + 1] = (d.name:gsub("^The ", "")) .. " " .. QR.DungeonTag(d):lower()
     end
     CardOpen(rows, "dungeons", "Dungeons", C(GOLD, "DUNGEONS") .. "  " .. C(GREY, "how each fits you now (Forever dungeons give most of their XP through quests)"),
       #parts > 0 and table.concat(parts, " - ") or "checking...")
@@ -1071,7 +1068,7 @@ function QR.RenderDungeons(rows, st, r, dungeons, indexReady)
     add("   " .. C(GREY, "Still checking which dungeon quests you could pick up..."))
   end
   for _, d in ipairs(dungeons) do
-    local word = C(DUNGEON_COLOR(d.level), DUNGEON_WORD[d.level] or "?")
+    local word = C(DUNGEON_COLOR(d.level), QR.DungeonTag(d))
     rows[#rows + 1] = { text = string.format("%s (%d-%d)  %s", d.name, d.minL, d.maxL, word), pin = d.entrance,
       kind = "stop", title = string.format("%s (%d-%d)", d.name, d.minL, d.maxL), right = word, icon = "dungeon" }
     add("   " .. (d.advice or ""))

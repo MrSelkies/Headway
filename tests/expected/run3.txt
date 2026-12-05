@@ -1,5 +1,5 @@
 DUNGEONS  how each fits you now (Forever dungeons give most of their XP through quests)
-Wailing Caverns (17-24)  FITS [PIN]
+Wailing Caverns (17-24)  +0.5 LEVELS [PIN]
    Its 5 quests: about 0.5 levels for you (18.7 to 19.2).
    Start a Dungeon Run: quests to pick up, then the entrance
    - 2 quests for it in your log
@@ -10,7 +10,7 @@ Wailing Caverns (17-24)  FITS [PIN]
    Pick up: [17] Deviate Hides  > Ebru (The Barrens 46, 36) [PIN] [CLICK]
    Pick up: [18] Serpentbloom  > Ebru (The Barrens 46, 36) [PIN] [CLICK]
    Pick up: [22] Leaders of the Fang (hard)  > Nara Wildmane (Thunder Bluff 75, 31) [PIN] [CLICK]
-Shadowfang Keep (18-25)  LITTLE THERE [PIN]
+Shadowfang Keep (18-25)  +0.2 LEVELS [PIN]
    Its 1 quest: about 0.2 levels for you (18.7 to 18.9).
    Start a Dungeon Run: quests to pick up, then the entrance
    - 3 guild members online near its level: Julie (19), Rogue (20), Tanky (22)

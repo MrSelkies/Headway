@@ -25,7 +25,7 @@ rt.execute("""
     local cs = {}
     for _, f in ipairs(ALL_FRAMES) do
       local st = f.stats and QR.StripColors(f.stats.text or '') or ''
-      if f.shown and f.title and f.desc and rawget(f, 'chips') and (st == 'GOOD FIT' or st == 'FITS' or st == 'LITTLE THERE') then cs[#cs+1] = f end
+      if f.shown and f.title and f.desc and rawget(f, 'chips') and (st:find('LEVEL') or st == 'GEAR ONLY' or st == 'NOTHING FOR YOU') then cs[#cs+1] = f end
     end
     return cs
   end

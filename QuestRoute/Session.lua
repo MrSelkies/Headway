@@ -404,10 +404,10 @@ function QR.BeginDungeonRun(d)
 end
 
 local RATING = {
-  -- (how well it fits you now, not whether it's worth a wait: Sam, 5 Dec)
-  high = { "GOOD FIT", "A good fit for you now" },
-  medium = { "FITS", "Something there for you" },
-  low = { "LITTLE THERE", "Little there for you now" },
+  -- (the tag on the right is the fact, QR.DungeonTag; these are only the fallback sentences)
+  high = { "", "Quests there for you" },
+  medium = { "", "Something there for you" },
+  low = { "", "Little there for you now" },
 }
 local function RatingColor(level)
   if level == "high" then return "|cff7fd97f" end
@@ -490,7 +490,7 @@ function QR.ShowDungeonPicker(result, fromSession)
     end
     -- (its own reason first: "Its 4 quests: about 1.5 levels for you (25.1 to 26.6)", then the facts)
     c.desc:SetText((d.advice or (r[2] .. ".")) .. (#why > 0 and ("  " .. table.concat(why, ". ") .. ".") or ""))
-    c.stats:SetText(RatingColor(d.level) .. r[1] .. "|r")
+    c.stats:SetText(RatingColor(d.level) .. (QR.DungeonTag and QR.DungeonTag(d) or r[1]) .. "|r")
     local border = (rec and d == rec) and T.gold or T.cardBorder
     c:SetBackdropBorderColor(border[1], border[2], border[3], 1)
     for _, chip in ipairs(c.chips) do chip:Hide() end
