@@ -1037,17 +1037,18 @@ function QR.RenderWhatElse(rows, st, r, dungeons)
 
   -- Dungeons
   local rec, inRange = 0, 0
-  local recNames = {}
+  local recNames, rangeNames = {}, {}
   for _, d in ipairs(dungeons or {}) do
     if d.level ~= "wait" and d.level ~= "outgrown" then
       inRange = inRange + 1
+      rangeNames[#rangeNames + 1] = d.name .. "  " .. d.minL .. "-" .. d.maxL
       if d.recommended then rec = rec + 1; recNames[#recNames + 1] = d.name end
     end
   end
   if inRange > 0 then
     local tags = {}
-    if rec > 0 then tags[#tags + 1] = { icon = "star", text = rec .. " recommended" } end
-    tags[#tags + 1] = { icon = "dungeon", text = inRange .. " in your range" }
+    if rec > 0 then tags[#tags + 1] = { icon = "star", text = rec .. " recommended", tip = { "Recommended", unpack(recNames) } } end
+    tags[#tags + 1] = { icon = "dungeon", text = inRange .. " in your range", tip = { "In your range", unpack(rangeNames) } }
     local tip = { "Dungeon Run" }
     for _, n in ipairs(recNames) do tip[#tip + 1] = { left = n, right = "Recommended" } end
     tip[#tip + 1] = ""
@@ -1055,32 +1056,50 @@ function QR.RenderWhatElse(rows, st, r, dungeons)
     Direction("Dungeon Run", "dungeon", tags, function() if QR.ShowDungeonPicker then QR.ShowDungeonPicker(QR.last) end end, tip)
   end
 
-  -- Other zones: your quests there, by zone, most first
-  local byZone, zones = {}, {}
-  local function addStops(list)
-    for _, s in ipairs(list or {}) do
-      local z, name = Zone(s.uiMap)
-      if z then
-        local e = byZone[z]
-        if not e then e = { uiMap = z, name = name or "?", quests = 0, turnins = 0, seen = {} }; byZone[z] = e; zones[#zones + 1] = e end
-        for _, it in ipairs(s.items or {}) do
-          local q = it.q
-          if q and not e.seen[q] then
-            e.seen[q] = true
-            if q.bucket == "turnin" or q.complete then e.turnins = e.turnins + 1 else e.quests = e.quests + 1 end
-          end
-        end
+  -- Other zones: your quests there, by zone, most first. "Ready to turn in" only for quests whose
+  -- work you've done (Sam, 5 Dec: a quest that only sends you to talk to someone is just a quest).
+  -- A quest's planned turn-in isn't counted: the quest is counted where its work is.
+  local planZone = Zone(st.plan and st.plan.uiMap)
+  local byZone, zones, more = {}, {}, {}
+  local function Ready(q) return q.complete and q.objectives and #q.objectives > 0 end
+  local function addStop(s)
+    local z, name = Zone(s.uiMap)
+    if not z then return end
+    local e = byZone[z]
+    if not e then e = { uiMap = z, name = name or "?", quests = 0, ready = 0, seen = {} }; byZone[z] = e; zones[#zones + 1] = e end
+    for _, it in ipairs(s.items or {}) do
+      local q = it.q
+      if q and not q.projected and not e.seen[q] then
+        e.seen[q] = true
+        if Ready(q) then e.ready = e.ready + 1 else e.quests = e.quests + 1 end
       end
     end
   end
-  addStops(r.otherZones); addStops(r.elsewhere)
-  table.sort(zones, function(a, b) return (a.quests + a.turnins) > (b.quests + b.turnins) end)
+  for _, s in ipairs(r.otherZones or {}) do addStop(s) end
+  for _, s in ipairs(r.elsewhere or {}) do addStop(s) end
+  -- Stops left off the route: in another zone they're that zone's; in the zone you're questing in,
+  -- they're just more quests there (Sam, 5 Dec: Steelsnap is a Thousand Needles quest).
+  for _, s in ipairs(r.outOfWay or {}) do
+    if planZone and Zone(s.uiMap) ~= planZone then addStop(s)
+    else
+      local best
+      for _, o in ipairs(r.stops or {}) do
+        if o.cont == s.cont and o.x and s.x then
+          local d = QR.Dist(o, s)
+          if d and (not best or d < best) then best = d end
+        end
+      end
+      for _, it in ipairs(s.items or {}) do if it.q and not it.q.projected then more[#more + 1] = { q = it.q, d = best } end end
+    end
+  end
+  for i = #zones, 1, -1 do if zones[i].quests + zones[i].ready == 0 then byZone[zones[i].uiMap] = nil; table.remove(zones, i) end end
+  table.sort(zones, function(a, b) return (a.quests + a.ready) > (b.quests + b.ready) end)
   if #zones > 0 then
     local nq, nt = 0, 0
-    for _, e in ipairs(zones) do nq, nt = nq + e.quests, nt + e.turnins end
+    for _, e in ipairs(zones) do nq, nt = nq + e.quests, nt + e.ready end
     local tags = {}
     if nq > 0 then tags[#tags + 1] = { icon = "log", text = Plural(nq, "quest") } end
-    if nt > 0 then tags[#tags + 1] = { icon = "check", text = Plural(nt, "turn-in") } end
+    if nt > 0 then tags[#tags + 1] = { icon = "check", text = nt .. " ready to turn in" } end
     tags[#tags + 1] = { icon = "zone", text = Plural(#zones, "zone") }
     dirs[#dirs + 1] = { title = "Other zones", icon = "zone", tags = tags, zones = zones,
       tip = { "Other zones", "Your quests in other zones. Click a zone to plan your route there." } }
@@ -1103,30 +1122,20 @@ function QR.RenderWhatElse(rows, st, r, dungeons)
   if here and not here.done and here.left > 0 and style ~= "explore" then
     local names = {}
     for _, sz in ipairs(here.subs) do if not sz.done then names[#names + 1] = sz.name end end
-    local tip = { "Explore " .. here.name, table.concat(names, ", "), "", { "Click: route through them (your questing route waits)" } }
+    local tip = { "Legacy: Explorer", "Undiscovered in " .. here.name .. ": " .. table.concat(names, ", "), "",
+      { "Click: route through them (your questing route waits)" } }
     local zname = here.name
-    Direction("Explore " .. here.name, "explore", { { icon = "zone", text = Plural(here.left, "subzone") .. " left" } },
+    Direction("Legacy: explore " .. here.name, "explore",
+      { { icon = "star", text = "Explorer" }, { icon = "zone", text = Plural(here.left, "subzone") .. " left" } },
       function() QR.SetRouteStyle("explore", zname) end, tip)
   end
 
-  -- Off the route in this zone: a fact, nothing to click
-  local far = {}
-  for _, s in ipairs(r.outOfWay or {}) do
-    local best
-    for _, o in ipairs(r.stops or {}) do
-      if o.cont == s.cont and o.x and s.x then
-        local d = QR.Dist(o, s)
-        if d and (not best or d < best) then best = d end
-      end
-    end
-    for _, it in ipairs(s.items or {}) do if it.q then far[#far + 1] = { q = it.q, d = best } end end
-  end
-  if #far > 0 then
-    local tip = { "Off the route" }
-    for _, f in ipairs(far) do tip[#tip + 1] = { left = f.q.title or "?", right = f.d and Yards(f.d) or "" } end
-    local tags = { { icon = "walk", text = Plural(#far, "quest") } }
-    if #far == 1 and far[1].d then tags[1].text = (far[1].q.title or "1 quest") .. ", " .. Yards(far[1].d) .. " away" end
-    Direction("Off the route", "walk", tags, nil, tip)
+  -- More quests in the zone you're questing in, left off this route (far from the rest of it)
+  if #more > 0 then
+    local zname = planZone and QR.MapName(planZone) or "this zone"
+    local tip = { "More in " .. zname, "Your quests here that this route leaves out." }
+    for _, f in ipairs(more) do tip[#tip + 1] = { left = f.q.title or "?", right = f.d and (Yards(f.d) .. " from the route") or "" } end
+    Direction("More in " .. zname, "log", { { icon = "log", text = Plural(#more, "quest") } }, nil, tip)
   end
 
   -- Past your time budget
@@ -1139,6 +1148,8 @@ function QR.RenderWhatElse(rows, st, r, dungeons)
   if #dirs == 0 and #nodata == 0 then return end
   CardOpen(rows, "whatelse", "What else", C(GOLD, "WHAT ELSE"), Plural(#dirs, "option"))
   for _, d in ipairs(dirs) do
+    -- (a tag is a button of its own: it takes the row's click, and shows its own tip if it has one)
+    for _, t in ipairs(d.tags) do t.onClick = t.onClick or d.onClick end
     rows[#rows + 1] = { kind = "stop", icon = d.icon, title = d.title, text = d.title, onClick = d.onClick, tip = d.tip }
     rows[#rows + 1] = { kind = "tags", tags = d.tags, onClick = d.onClick, tip = d.tip, text = Tags(d.tags) }
     for i, e in ipairs(d.zones or {}) do
@@ -1148,9 +1159,9 @@ function QR.RenderWhatElse(rows, st, r, dungeons)
       end
       local bits = {}
       if e.quests > 0 then bits[#bits + 1] = Plural(e.quests, "quest") end
-      if e.turnins > 0 then bits[#bits + 1] = Plural(e.turnins, "turn-in") end
+      if e.ready > 0 then bits[#bits + 1] = e.ready .. " ready to turn in" end
       local tip = { e.name }
-      for q in pairs(e.seen) do tip[#tip + 1] = (q.bucket == "turnin" or q.complete) and ("Turn in " .. (q.title or "?")) or (q.title or "?") end
+      for q in pairs(e.seen) do tip[#tip + 1] = Ready(q) and { left = q.title or "?", right = "ready to turn in" } or (q.title or "?") end
       tip[#tip + 1] = ""
       tip[#tip + 1] = { "Click: plan your route in " .. e.name }
       local ui = e.uiMap

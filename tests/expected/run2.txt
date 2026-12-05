@@ -39,11 +39,11 @@ Now: Rilli Greasygob  (on the way) [PIN]
 
 WHAT ELSE
 Other zones
-   1 quest  |  6 turn-ins  |  4 zones
-     Stonetalon Mountains: 1 quest, 2 turn-ins
-     Thunder Bluff: 2 turn-ins
-     Undercity: 1 turn-in
-     Silverpine Forest: 1 turn-in
+   7 quests  |  4 zones
+     Stonetalon Mountains: 3 quests
+     Thunder Bluff: 2 quests
+     Undercity: 1 quest
+     Silverpine Forest: 1 quest
 Group quests
    2 in your log
    1 quest with no location yet

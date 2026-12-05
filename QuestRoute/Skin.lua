@@ -359,7 +359,22 @@ local function Chips(row, chips, x, y)
       b.icon:SetSize(11, 11)
       b:SetScript("OnClick", function(self) if self.onClick and not self.active then QR.UISound("click"); self.onClick() end end)
       b:SetScript("OnEnter", function(self)
-        if self.tip then GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:AddLine(self.tip, 1, 1, 1, true); GameTooltip:Show() end
+        -- a tag's own tip (a list: title first), or else the row's
+        local tip = self.tip or (self.GetParent and self:GetParent() and self:GetParent().tip)
+        if not tip then return end
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        if type(tip) == "table" then
+          for k, line in ipairs(tip) do
+            if k == 1 then GameTooltip:AddLine(line)
+            elseif line == "" then GameTooltip:AddLine(" ")
+            elseif type(line) == "table" and line.left then GameTooltip:AddDoubleLine(line.left, line.right or "", 0.6, 0.6, 0.6, 1, 1, 1)
+            elseif type(line) == "table" then GameTooltip:AddLine(line[1], 0.6, 0.6, 0.6, true)
+            else GameTooltip:AddLine(line, 0.9, 0.9, 0.9, true) end
+          end
+        else
+          GameTooltip:AddLine(tip, 1, 1, 1, true)
+        end
+        GameTooltip:Show()
       end)
       b:SetScript("OnLeave", function() GameTooltip:Hide() end)
       row.chipPool[k] = b
