@@ -1,8 +1,8 @@
 DUNGEONS  how each fits you now (Forever dungeons give most of their XP through quests)
 Wailing Caverns 17-24 [PIN]
-   5 quests  |  +0.5 levels + kills
+   5 quests  |  +0.5 levels + kill xp
 Shadowfang Keep 18-25 [PIN]
-   1 quest  |  +0.2 levels + kills
+   1 quest  |  +0.2 levels + kill xp
 
 GROUP / ELITE  bring friends
    [20+] WANTED: Bruuz (group)  > 0/1 Bruuz's Dorsal Fin  [The Barrens] [CLICK]
