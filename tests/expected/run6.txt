@@ -43,18 +43,18 @@ Now: Rilli Greasygob  (on the way) [PIN]
    [20] Consumed by Hatred  > 0/60 Bristleback Quilboar Tusk [CLICK]
    [22] Egg Hunt (hard)  > 0/12 Silithid Egg [CLICK]
 
-OTHER ZONES  not in this zone's plan
-- Undercity 56, 92 [PIN]
-   TURN IN  [16] The Power to Destroy...  > Varimathras [CLICK]
-- Thunder Bluff 78, 28 [PIN]
-   TURN IN  [16] Hamuul Runetotem  > Hamuul Runetotem [CLICK]
-   TURN IN  [16] Returning the Lost Satchel  > Rahauro [CLICK]
-- Webwinder Path, Stonetalon Mountains [PIN]
-   TURN IN  [21] Ziz Fizziks  > Ziz Fizziks [CLICK]
-- Sun Rock Retreat, Stonetalon Mountains [PIN]
-   TURN IN  [17] The Spirits of Stonetalon  > Tsunaman [CLICK]
-- The Sepulcher, Silverpine Forest [PIN]
-   TURN IN  [15] Mura Runetotem  > Mura Runetotem [CLICK]
-- Sishir Canyon, Stonetalon Mountains [PIN]
-   [20] Deepmoss Spider Eggs  > 0/15 Deepmoss Egg [CLICK]
+OTHER QUESTS  not on this route
+   [20+] WANTED: Bruuz (group)  > 0/1 Bruuz's Dorsal Fin  [group] [CLICK]
+   [21+] Chol'aruk the Ravener (hard, group)  > 0/1 Chol'aruk's Head  [group] [CLICK]
+   TURN IN  [16] The Power to Destroy...  > Turn in to Varimathras  [Undercity] [PIN] [CLICK]
+   TURN IN  [16] Hamuul Runetotem  > Turn in to Hamuul Runetotem  [Thunder Bluff] [PIN] [CLICK]
+   TURN IN  [16] Returning the Lost Satchel  > Turn in to Rahauro  [Thunder Bluff] [PIN] [CLICK]
+   TURN IN  [21] Ziz Fizziks  > Turn in to Ziz Fizziks  [Stonetalon Mountains] [PIN] [CLICK]
+   TURN IN  [17] The Spirits of Stonetalon  > Turn in to Tsunaman  [Stonetalon Mountains] [PIN] [CLICK]
+   TURN IN  [15] Mura Runetotem  > Turn in to Mura Runetotem  [Silverpine Forest] [PIN] [CLICK]
+   [20] Deepmoss Spider Eggs  > 0/15 Deepmoss Egg  [Stonetalon Mountains] [PIN] [CLICK]
+   [20] Her Name Is Olgra  > 0/4 Olgra's Adornments  [no location yet] [CLICK]
 
+DUNGEONS  how each fits you now (Forever dungeons give most of their XP through quests)
+Wailing Caverns 17-24 [PIN]
+   5 quests  |  +0.5 levels + kill xp

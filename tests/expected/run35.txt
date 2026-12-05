@@ -14,10 +14,7 @@ row:    Pick up its quests on the way, then meet your group at the entrance.
 card: Quest route | 11 stops waiting [button: Switch - End the Dungeon Run and go back to Chill questing.]
 row:    Your Chill route, waiting until you've been in and come back out. Switch to follow it now.
 row:    +6 more stops
-card: Other zones | 6 stops - not in this zone's plan
 card: Dungeons | Wailing Caverns +0.5 levels - Shadowfang Keep +0.2 levels
-card: Group and elite | 2 quests
-card: No location yet | 1 quest
 card: Abandon | 1 to consider - log 24/20
 card: Gear | 1 empty, 2 white/gray
 Standard preview during the run: 12 stops; style still dungeon

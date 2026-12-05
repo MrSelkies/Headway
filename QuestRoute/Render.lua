@@ -871,11 +871,6 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     if #qs > shown then add("   " .. C(GREY, "+" .. (#qs - shown) .. " more stops")) end
   end
 
-  local function stopSection(key, cardTitle, title, note, list)
-    if #list == 0 then return end
-    CardOpen(rows, key, cardTitle, C(GOLD, title) .. "  " .. C(GREY, note), #list .. (#list == 1 and " stop" or " stops") .. " - " .. note)
-    for _, s in ipairs(list) do StopRows(rows, s, "- ", false, verdict) end
-  end
   -- Class quests: core ones on the route, optional ones you can add
   local cq = st.classQuests
   if cq and (#cq.core > 0 or #cq.optional > 0) then
@@ -902,13 +897,11 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     end
   end
 
-  stopSection("outofway", "Out of the way", "OUT OF THE WAY", "small reward for a long trip; fit in when passing", r.outOfWay or {})
-  if r.budget and r.cut and #r.cut > 0 then
-    stopSection("cut", "Doesn't fit in " .. r.budget.minutes .. " min", "DOESN'T FIT IN " .. r.budget.minutes .. " MIN",
-      "the least XP for the time they take; next session", r.cut)
-  end
-  stopSection("otherzones", "Other zones", "OTHER ZONES", "not in this zone's plan", r.otherZones or {})
-  stopSection("elsewhere", "Other continent", "OTHER CONTINENT", "when you next travel there", r.elsewhere or {})
+  -- Other quests: everything in your log that isn't on the route, one line each, with the fact
+  -- that keeps it off as a tag: where it is, how far from the route, group, no location yet
+  -- (Sam, 5 Dec: one card, facts not judgments; it replaced Out of the way, Other zones, Other
+  -- continent, Doesn't fit, Group / elite and No location data).
+  if not (run or xrun) then QR.RenderOtherQuests(rows, st, r) end
 
   -- Legacy: what's left of the challenges Headway can route, with one-click switches
   local L = QR.LegacyData and QR.LegacyData()
@@ -968,29 +961,7 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     end
   end
 
-  local function section(title, list, note, showRemaining, key, cardTitle)
-    if #list == 0 then return end
-    CardOpen(rows, key, cardTitle, C(GOLD, title) .. "  " .. C(GREY, note), #list .. (#list == 1 and " quest" or " quests"))
-    for _, q in ipairs(list) do
-      local extra = ""
-      if showRemaining then
-        local rem = Remaining(q)
-        if rem ~= "" then extra = extra .. "  > " .. rem end
-      end
-      local pin
-      if q.spot and q.spot.uiMap and q.spot.zx then
-        extra = extra .. "  (" .. Where(QR.MapName(q.spot.uiMap), q.spot.zx, q.spot.zy) .. ")"
-        pin = { uiMap = q.spot.uiMap, zx = q.spot.zx, zy = q.spot.zy, label = q.title }
-      end
-      if q.header then extra = extra .. "  [" .. q.header .. "]" end
-      rows[#rows + 1] = { text = "   " .. QuestLabel(q) .. extra, pin = pin, quest = { id = q.id, title = q.title, where = pin },
-        kind = "item", icon = "objective" }
-    end
-  end
   QR.RenderDungeons(rows, st, r, dungeons, indexReady)
-  section("GROUP / ELITE", r.buckets.group, "bring friends", true, "group", "Group and elite")
-  local style = QR.QuestingStyle and QR.QuestingStyle() or "efficient"
-  section("NO LOCATION DATA", r.buckets.nodata, "learned as you make progress, or select it in your quest log and type /hw mark", true, "nodata", "No location yet")
   QR.RenderAbandon(rows, abandon)
   if QR.RenderSession then QR.RenderSession(rows) end
 
@@ -1045,6 +1016,68 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   return rows
 end
 
+
+-- The Other quests card (see QR.Render).
+function QR.RenderOtherQuests(rows, st, r)
+  local out, seen = {}, {}
+  local function Zone(uiMap)
+    local z = uiMap and (QR.ZoneMapOf and QR.ZoneMapOf(uiMap) or uiMap)
+    return z and QR.MapName(z) or nil
+  end
+  local function FromRoute(s)
+    local best
+    for _, o in ipairs(r.stops or {}) do
+      if o.cont == s.cont and o.x and s.x then
+        local d = QR.Dist(o, s)
+        if d and (not best or d < best) then best = d end
+      end
+    end
+    return best
+  end
+  local function addQuest(q, chip, s)
+    if not q or seen[q] then return end
+    seen[q] = true
+    local pin
+    local at = s or q.spot
+    if at and at.uiMap and at.zx then pin = { uiMap = at.uiMap, zx = at.zx, zy = at.zy, label = q.title } end
+    out[#out + 1] = { q = q, chip = chip, pin = pin }
+  end
+  local function addStops(list, chipFor)
+    for _, s in ipairs(list or {}) do
+      local chip = chipFor(s)
+      for _, it in ipairs(s.items or {}) do addQuest(it.q, chip, s) end
+    end
+  end
+  addStops(r.outOfWay, function(s)
+    local d = FromRoute(s)
+    return { icon = "walk", text = d and (Yards(d) .. " from the route") or "away from the route" }
+  end)
+  if r.budget then addStops(r.cut, function() return { icon = "clock", text = "past your " .. r.budget.minutes .. " min" } end) end
+  for _, q in ipairs(r.buckets and r.buckets.group or {}) do addQuest(q, { icon = "party", text = "group" }) end
+  addStops(r.otherZones, function(s) return { icon = "zone", text = Zone(s.uiMap) or "another zone" } end)
+  addStops(r.elsewhere, function(s) return { icon = "zone", text = Zone(s.uiMap) or "another continent" } end)
+  for _, q in ipairs(r.buckets and r.buckets.nodata or {}) do addQuest(q, { icon = "alert", text = "no location yet" }) end
+  if #out == 0 then return end
+  CardOpen(rows, "other", "Other quests", C(GOLD, "OTHER QUESTS") .. "  " .. C(GREY, "not on this route"),
+    #out .. (#out == 1 and " quest" or " quests"))
+  for _, e in ipairs(out) do
+    local q = e.q
+    local turnin, pickup = q.bucket == "turnin" or q.complete, q.bucket == "pickup"
+    local label = QuestLabel(q, true)
+    local detail, word
+    if turnin then word, detail = C(GREEN, "TURN IN") .. "  ", q.npc and ("Turn in to " .. q.npc) or "Turn in"
+    elseif pickup then word, detail = C(GOLD, "PICK UP") .. "  ", q.npc and ("Pick up from " .. q.npc) or "Pick up"
+    else
+      local rem = Remaining(q)
+      word, detail = "", rem ~= "" and rem or nil
+    end
+    rows[#rows + 1] = { kind = "item", icon = turnin and "turnin" or pickup and "pickup" or "objective",
+      pin = e.pin, quest = { id = q.id, title = q.title, where = e.pin }, chips = { e.chip }, label = label, detail = detail,
+      -- (text: the same with its tag, for /hw copy)
+      text = "   " .. word .. label .. (detail and ("  > " .. detail) or "") .. C(GREY, "  [" .. e.chip.text .. "]") }
+  end
+  CardClose(rows)
+end
 
 local function DUNGEON_COLOR(level)
   return ({ high = GREEN, medium = MID, low = GREY, wait = GREY, outgrown = GREY })[level] or GREY

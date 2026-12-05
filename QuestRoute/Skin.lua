@@ -741,6 +741,11 @@ function QR.LayoutRows(view, rows, width, opts)
         if r.progress > 0 then row.barFill:Show() end
         h = h + 6
       end
+      -- fact tags under the line (why a quest isn't on the route: "Orgrimmar", "group")
+      if r.chips and #r.chips > 0 then
+        Chips(row, r.chips, indent + 20, h)
+        h = h + 18
+      end
       row.quest = r.quest
       row.ownerStop = r.ownerStop
       Place(row, cx, cw, math.max(h, 18))

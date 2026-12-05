@@ -1489,7 +1489,7 @@ function QR.BuildRoute(st)
 
   -- The plan's route never runs past something worth doing in another zone (a city turn-in, a quest
   -- giver just over the border): those close to the route go on it, where they cost least. The rest
-  -- wait under Other zones; pick-ups there are dropped (they were only suggestions).
+  -- wait under Other quests; pick-ups there are dropped (they were only suggestions).
   if #otherZones > 0 and QR.PlanPassBy then otherZones = QR.PlanPassBy(ordered, otherZones, start, homeCont, st.player) end
 
   -- Drop low-value stops that cost a long detour; list them separately.

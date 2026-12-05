@@ -37,31 +37,21 @@ Now: Rilli Greasygob  (on the way) [PIN]
    [22] Egg Hunt (hard)  > 0/12 Silithid Egg
    [20] Consumed by Hatred  > 0/60 Bristleback Quilboar Tusk
 
-OTHER ZONES  not in this zone's plan
-- Thunder Bluff 78, 28 [PIN]
-   TURN IN  [16] Hamuul Runetotem  > Hamuul Runetotem
-   TURN IN  [16] Returning the Lost Satchel  > Rahauro
-- Undercity 56, 92 [PIN]
-   TURN IN  [16] The Power to Destroy...  > Varimathras
-- Stonetalon Mountains 47, 61 [PIN]
-   TURN IN  [17] The Spirits of Stonetalon  > Tsunaman
-- Stonetalon Mountains 59, 62 [PIN]
-   TURN IN  [21] Ziz Fizziks  > Ziz Fizziks
-- Silverpine Forest 44, 40 [PIN]
-   TURN IN  [15] Mura Runetotem  > Mura Runetotem
-- Stonetalon Mountains 53, 72 [PIN]
-   [20] Deepmoss Spider Eggs  > 0/15 Deepmoss Egg
+OTHER QUESTS  not on this route
+   [20+] WANTED: Bruuz (group)  > 0/1 Bruuz's Dorsal Fin  [group]
+   [21+] Chol'aruk the Ravener (hard, group)  > 0/1 Chol'aruk's Head  [group]
+   TURN IN  [16] Hamuul Runetotem  > Turn in to Hamuul Runetotem  [Thunder Bluff] [PIN]
+   TURN IN  [16] Returning the Lost Satchel  > Turn in to Rahauro  [Thunder Bluff] [PIN]
+   TURN IN  [16] The Power to Destroy...  > Turn in to Varimathras  [Undercity] [PIN]
+   TURN IN  [17] The Spirits of Stonetalon  > Turn in to Tsunaman  [Stonetalon Mountains] [PIN]
+   TURN IN  [21] Ziz Fizziks  > Turn in to Ziz Fizziks  [Stonetalon Mountains] [PIN]
+   TURN IN  [15] Mura Runetotem  > Turn in to Mura Runetotem  [Silverpine Forest] [PIN]
+   [20] Deepmoss Spider Eggs  > 0/15 Deepmoss Egg  [Stonetalon Mountains] [PIN]
+   [20] Her Name Is Olgra  > 0/4 Olgra's Adornments  [no location yet]
 
 OTHER DUNGEON / RAID QUESTS  need a group
    [18] Smart Drinks  > 0/6 Wailing Essence  [Wailing Caverns]
    [18] Trouble at the Docks  > 0/1 99-Year-Old Port  [Wailing Caverns]
-
-GROUP / ELITE  bring friends
-   [20+] WANTED: Bruuz (group)  > 0/1 Bruuz's Dorsal Fin  [The Barrens]
-   [21+] Chol'aruk the Ravener (hard, group)  > 0/1 Chol'aruk's Head  [The Barrens]
-
-NO LOCATION DATA  learned as you make progress, or select it in your quest log and type /hw mark
-   [20] Her Name Is Olgra  > 0/4 Olgra's Adornments  [The Barrens]
 
 ABANDON  frees quest log space (24 of 20 used)
    Consider abandoning:  your log is nearly full, so these help too

@@ -121,7 +121,7 @@ function QR.AbandonAnalysis(st, route, dungeons)
   end
   for _, s in ipairs(route.outOfWay or {}) do
     for _, it in ipairs(s.items or {}) do
-      suggest(it.q, "consider", "out of the way for a small reward")
+      suggest(it.q, "consider", "far from the route")
     end
   end
   for _, s in ipairs(route.elsewhere or {}) do
