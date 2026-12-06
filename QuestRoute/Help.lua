@@ -10,11 +10,17 @@ local GOLD = "|cfff0c45a"
 ------------------------------------------------------------------------------------------
 
 QR.helpText = {
-  { "The window", {
+  { "The tracker", {
+    "The small tracker is where you play: Now (who to talk to or what to finish, pinned on the map), Then, and a few lines not to miss while you're there (quests to pick up nearby, a new flight path, an upgrade to equip).",
+    "Click a quest's line to open it in your quest log. Right-click it to do it first, skip it or hide it.",
+    "/hw or a left-click on the minimap button shows or hides it. The full window (right-click the minimap button, or /hw full) is for planning.",
+  } },
+  { "The full window", {
     "The top of your route is Now: the one person to talk to or objective to finish, pinned on the map. Then says who's next.",
     "Do things in any order: Now is always the best next move from where you are. Steps with no known spot say so.",
     "Further stops are numbered in order; click one to open its details.",
-    "\"Questing in ...\" is the zone you chose: your route stays there, and quests elsewhere are under What else. Click it to see where to level, ranked for you.",
+    "\"Questing in ...\" is the zone you're leveling in: your route stays there. Click it to see where else you could level.",
+    "What else: a Dungeon Run, other zones to level in, your group quests, or exploring for Legacy, each one click.",
     "When another zone becomes a better pick, a line on your route says so. Click it to switch, right-click to stay.",
     "Cards (Route, What else, Dungeons...) fold open and shut with a click on their header.",
   } },
@@ -25,8 +31,7 @@ QR.helpText = {
     "Click the hearth line to use your Hearthstone, and a \"Use:\" line to use a quest item. Left-click only, and not in combat.",
   } },
   { "Title bar", {
-    "What else (in the full window): a Dungeon Run, another zone, your group quests, or exploring for Legacy, each one click.",
-    "Standard, Chill and Legacy above your route switch quickly. Then refresh, compact tracker, your characters, options and this guide.",
+    "Refresh, the tracker, your characters, options and this guide.",
   } },
   { "Around the game", {
     "Your route is drawn on the world map (and, if you turn it on, as a trail on the minimap). Turn them off in options or with /hw lines.",
@@ -35,12 +40,14 @@ QR.helpText = {
     "Inside dungeons the route pauses and picks up again when you're back outside.",
     "Open your talents for the next pick from a leveling build; choose the build at the panel's top right.",
     "Open your class trainer once: from then on Headway says what's worth training, and what to train first when you're short on money.",
-    "Class quests that matter (forms, pets, stances, totems, poisons) move up the route; optional ones wait in the Class quests card.",
+    "Class quests that matter (forms, pets, stances, totems, poisons) come along on the route; the tracker offers to do them first.",
+    "Do this first: any quest can lead your route, through its whole chain (right-click it, the button under the quest log, or /hw first).",
   } },
   { "Commands", {
     "/hw  show or hide the tracker   -   /hw full  the full window   -   /hw checkin  today's summary",
     "/hw changes  your skips and hides   -   /hw plan reset  let Headway pick your zone again   -   /hw talents  your leveling build",
-    "/hw tour  this tour again   -   /hw mark  save a spot for the selected quest   -   /hw lines  map lines",
+    "/hw tour  this tour again   -   /hw mark  save a spot for the selected quest   -   /hw first  do the selected quest first",
+    "/hw lines  map lines   -   /hw killxp  your dungeon kill XP, to share",
     "/hw options  settings (also in Esc > Options > AddOns)   -   /hw errors  anything that went wrong",
   } },
 }
@@ -172,13 +179,15 @@ function QR.StartTour()
   local main = _G.QuestRouteFrame
   if not (main and main:IsShown()) then if QR.ShowMain then QR.ShowMain() end main = _G.QuestRouteFrame end
   steps = {
+    { title = "The tracker", text = "Day to day you play from the small tracker: Now, Then, and what not to miss nearby. This full window is for planning. /hw or the minimap button switches.",
+      target = function() return _G.QuestRouteFrame end },
     { title = "Your plan", text = "The top line is Now: the one thing to do next, pinned on your map. Do things in any order; Now keeps up.",
       target = function() return _G.QuestRouteFrame end },
-    { title = "Where you level", text = "Your route stays in the zone you chose. Click \"Questing in ...\" on your route to see where to level, ranked for you.",
+    { title = "Where you level", text = "Your route stays in the zone you're leveling in. What else, further down, shows the other things you could do: a dungeon, another zone, exploring.",
       target = function() return _G.QuestRouteFrame end },
     { title = "Right-click for more", text = "Right-click a stop or quest to pin it, show it on the map, link it, skip it or hide it. The bar at the bottom shows your changes, with undo.",
       target = function() return _G.QuestRouteFrame end },
-    { title = "Everything else", text = "Compact tracker, your characters, options, and ? for the full guide.",
+    { title = "Everything else", text = "Your characters, options, and ? for the full guide.",
       target = function() return main and main.helpBtn end, side = "below" },
     { title = "Out in the world", text = "The lines on your world map show your stops in order. Turn them off in options or with /hw lines.",
       target = function() return _G.QuestRouteFrame end },
@@ -200,15 +209,15 @@ end
 ------------------------------------------------------------------------------------------
 
 QR.whatsNew = {
-  version = 7,
-  title = "What's new in Headway 4.0: Take the Helm",
+  version = 8,
+  title = "What's new in Headway 5.0",
   lines = {
-    { "Your zone, your route", "Pick where you level and the route stays there. Quests elsewhere are under What else; turn-ins you pass still come along." },
-    { "Where to level", "Click \"Questing in ...\" for zones ranked for you: Best pick, Good pick, Fair, Not now. It follows your leveling path, checked against current guides, for every race." },
-    { "One thing at a time", "The top of your route is Now: who to talk to or what to do next, pinned on the spot. Do things in any order; it keeps up." },
-    { "Your route, your way", "Right-click a quest to skip it or hide it. The bar at the bottom shows your changes, with undo." },
-    { "Dungeon Run, complete", "A run now brings the quest chains that open a dungeon's quests, work you can do outside, and wanted posters, all from Questie. Its card lists what's left out and why." },
-    { "Small things that help", "Click the hearth line to hearth. \"Patrols\" for NPCs that walk a path. Training says what to buy first when you're short on money." },
+    { "The tracker comes first", "Headway opens as a small tracker: Now, Then, and what not to miss nearby (quests to pick up here, a new flight path, an upgrade in your bags). The full window is a right-click on the minimap button away." },
+    { "Just your route", "No session to choose and no styles. Questing is the route; a Dungeon Run, another zone, your group quests or exploring are under What else in the full window." },
+    { "Do this first", "Right-click any quest (or use the button under the quest log) to make it lead your route, through its whole chain. Class quests are offered when you pick them up." },
+    { "Facts, not verdicts", "Dungeons and gear show plain tags you can hover. Hard quests stay on the route, marked hard; nothing is held back for you." },
+    { "Every quest in town", "When the route stops in a town, everything to pick up there comes along, up to what your quest log holds." },
+    { "Small things", "A suggestion to set your hearth where you're questing. Dungeons in the other faction's land are marked. Click or right-click quests in the tracker." },
   },
 }
 

@@ -1,4 +1,4 @@
 returning user: whats new shown true, picker yet false
-after Continue: whats new shown false, picker false, seen 7
+after Continue: whats new shown false, picker false, seen 8
 next login: whats new false, picker false
 new install shows whats new: false

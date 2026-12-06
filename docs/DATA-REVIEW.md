@@ -27,6 +27,11 @@ reagents, flight paths and talent trees (read from the game at run time).
 
 ## Review log
 
+### 5 December 2026 (for 5.0)
+- The full review for 4.0 was on 4 December, and dungeon XP, class spells (druid) and the feral build
+  were rechecked on 5 December (below): no guide data has aged since. Nothing changed for 5.0.
+- The leveling path (`PathData.lua`) is no longer shown to players: it only weighs the zone ranking.
+
 ### 5 December 2026 (dungeon XP)
 - `DungeonXP.lua`: each dungeon quest's Forever XP (tools/gen_dungeon_xp.py). QuestieDB's Forever traces
   first, then Wowhead's Forever figure where it differs from Classic, then Classic x 1.96. Wowhead

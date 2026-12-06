@@ -1,5 +1,30 @@
 # Changelog
 
+## 5.0.0
+**Play, don't plan.** Headway now works the way you play: a small tracker that says what to do now, and a full window for when you're deciding something.
+
+- **The tracker comes first.** Headway opens as the tracker: **Now** (who to talk to or what to finish, pinned), **Then**, and a few lines not to miss while you're there: quests to pick up nearby, a new flight path, an upgrade in your bags, spells to train when you're in town, bags nearly full, setting your hearth.
+  - Click a quest's line to open it in your quest log; right-click it to do it first, skip it or hide it.
+  - `/hw` and a left-click on the minimap button show or hide it; right-click (or `/hw full`) opens the full window.
+- **Do this first.** Make any quest lead your route, through its whole chain: right-click it, use the new button under the quest log, or `/hw first`.
+  - Class quests are offered when you pick them up ("Class quest: Call of Fire").
+  - Quick stops you pass on the way still come along; a much harder next step asks before it takes over; it's kept across logins.
+- **Just your route.** No session picker and no route styles. Questing is the route.
+  - **What else** in the full window has the other things that make sense now: a **Dungeon Run** (recommended ones first), **other zones** to level in (how many levels each would carry you, your quests there), your **group quests** (one click puts them on the route), and **exploring** for Legacy.
+  - Chill is gone: hard quests stay on the route, marked hard or very hard, for you to skip if you like. Legacy leveling is the "Explore while questing" switch.
+  - It replaces the Out of the way, Other zones, Other continent, Group / elite and No location cards.
+- **Facts, not verdicts.**
+  - **Dungeons** show tags you can hover: quests for you, levels they'd carry you (with Forever's real quest XP, and kill XP measured in play), gear upgrades, Legacy. Dungeons in the other faction's land are marked, and those inside the other faction's capitals aren't listed.
+  - **Gear** isn't rated any more: no priority, no auction house stop. An upgrade in your bags is still said, and reward upgrades are marked on their quests.
+  - Hard quests no longer pull the route toward them, and too-high quests aren't held back or suggested for abandoning.
+  - No route time, XP total or pace in the header; no session card, check-in or recap.
+- **Where to level.** Zones are ranked by how far their quests carry you. Choosing a zone with none of your quests yet takes the route there. Zones you've outgrown aren't listed.
+- **Every quest in town.** When the route stops in a town, every quest to pick up there comes along, up to what your quest log holds.
+- **Training.** A line says when new spells are waiting (from your spellbook, before you've ever visited a trainer); click it to add a trainer stop. Druid spell data, with key spells for feral and balance first.
+- **Hearth.** A suggestion to set your hearth where you're questing, when it's set far away.
+- **Kill XP.** `/hw killxp` gives your measured dungeon kill XP, to share; shared numbers ship with Headway.
+- **Fixes.** Quests Questie wrongly held back for your race are back. Auto-pin keeps going after a `/reload`. Explore steps no longer say "Sell junk". Tags wrap in a narrow window.
+
 ## 4.0.1
 - **Hearth planned even if you haven't been back.** Headway now finds where your hearth is set from the town's innkeeper, so a hearth set in a town you haven't stood in since (with no flight path there yet) is on the route, instead of "location not learned yet".
 
