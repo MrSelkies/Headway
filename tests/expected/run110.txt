@@ -1,5 +1,5 @@
-Now: Rilli Greasygob  (on the way)  [right-click: stop menu: Pin on map, Show on map, Link quest in chat, Do this first, Skip this quest, Hide this quest, Skip this stop]
-   turn in Rilli Greasygob  [right-click: stop menu: Pin on map, Show on map, Link quest in chat, Do this first, Skip this quest, Hide this quest, Skip this stop]
+Now: Rilli Greasygob  (on the way)  [right-click: quest menu]
+   turn in Rilli Greasygob  [right-click: quest menu]
 Then: Orgrimmar 48, 70  [right-click: stop menu: Pin on map, Skip this stop]
 New spell ranks are likely at your trainer  [right-click: nothing]
 Level 19 around stop 12  [right-click: nothing]

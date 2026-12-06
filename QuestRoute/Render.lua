@@ -1326,7 +1326,7 @@ function QR.FirstRows(rows, st, r)
       }) }
     return
   end
-  rows[#rows + 1] = { kind = "note", icon = "star",
+  rows[#rows + 1] = { kind = "note", icon = "star", quest = { id = f.id, title = f.title }, rightHint = "Right-click: stop doing it first",
     text = C(GOLD, "First: ") .. f.title .. ((f.step or 1) > 1 and C(GREY, ", step " .. f.step) or ""),
     tip = { "Doing this first", "You chose it: it leads your route, through its chain.", "", { "Right-click: stop doing it first" } },
     onRightClick = Menu({ { label = "Stop doing this first", desc = "Back to your route; it stays in your quest log.", fn = function() QR.SetFirst(nil) end } }) }
@@ -1399,9 +1399,24 @@ function QR.RenderCompact(st, r, tinfo, verdict, dungeons)
       QR.StopMenu(s, pin)
     end
   end
+  -- Click a quest's line to open it in your quest log (Sam, 5 Dec): the stop's line and the step's
+  -- line are the quest you're doing there, when it's one quest.
+  local function OneQuest(items)
+    local q
+    for _, it in ipairs(items or {}) do
+      local x = it.q and (it.q.parentQ or it.q)
+      if x and x.id then
+        if q and q.id ~= x.id then return nil end
+        q = x
+      end
+    end
+    return q and { id = q.id, title = q.title, level = q.level, notInLog = q.pickup or nil } or nil
+  end
+  local stepQuest = s1 and OneQuest((r.now and r.now.items) or s1.items)
   if s1 then
     for k = n0 + 1, #rows do
       local row = rows[k]
+      if stepQuest and not row.quest and not row.onClick then row.quest = stepQuest end
       row.ownerStop = row.ownerStop or s1
       if not row.quest and not row.onRightClick then row.onRightClick = StopMenuFor(s1) end
       if k == n0 + 1 and not row.tip and not row.quest then
@@ -1439,8 +1454,10 @@ function QR.RenderCompact(st, r, tinfo, verdict, dungeons)
   if s2 and not rows.nowThen then
     local mode = s2.travel and s2.travel.mode or "walk"
     local how = (mode == "fly") and " (fly)" or (mode == "hearth" or mode == "hearth+fly") and " (hearth)" or ""
+    local q2 = OneQuest(s2.items)
     rows[#rows + 1] = { kind = "note", icon = "next", text = C(GREY, "Then: ") .. Where(QR.MapName(s2.uiMap), s2.zx, s2.zy) .. how,
-      onRightClick = StopMenuFor(s2), tip = { "Then", { "Right-click: skip this stop, pin it or show it on the map" } } }
+      quest = q2, ownerStop = s2, onRightClick = not q2 and StopMenuFor(s2) or nil,
+      tip = not q2 and { "Then", { "Right-click: skip this stop, pin it or show it on the map" } } or nil }
   end
   if #r.stops == 0 then rows[#rows + 1] = { text = "Nothing routable right now." } end
 
@@ -1463,6 +1480,7 @@ function QR.RenderCompact(st, r, tinfo, verdict, dungeons)
           end },
         }, 230)
       end,
+      quest = { id = offer.id, title = offer.title }, rightHint = "Right-click: do it first, or don't offer it again",
       tip = { "Class quest: " .. offer.title, { "Right-click: do it first, or don't offer it again" } } }
   end
   -- quests to pick up nearby that come later on the route
@@ -1494,7 +1512,7 @@ function QR.RenderCompact(st, r, tinfo, verdict, dungeons)
   end
   for _, m in ipairs(miss) do
     rows[#rows + 1] = { kind = "note", icon = m.icon, text = m.text, pin = m.pin, onClick = m.onClick,
-      onRightClick = m.onRightClick, tip = m.tip }
+      onRightClick = m.onRightClick, tip = m.tip, quest = m.quest, rightHint = m.rightHint }
   end
 
   -- 4. The next level-up

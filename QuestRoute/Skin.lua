@@ -292,7 +292,7 @@ local function NewRow(parent)
         GameTooltip:AddLine("Click: open in your quest log", 0.8, 0.8, 0.8)
       end
       GameTooltip:AddLine("Shift-click: link in chat", 0.8, 0.8, 0.8)
-      GameTooltip:AddLine("Right-click: skip, hide, map or link", 0.8, 0.8, 0.8)
+      GameTooltip:AddLine(self.rightHint or "Right-click: skip, hide, map or link", 0.8, 0.8, 0.8)
       GameTooltip:Show()
     end
   end)
@@ -793,7 +793,7 @@ function QR.LayoutRows(view, rows, width, opts)
       row.onClick, row.tip, row.item = r.onClick, r.tip, r.item
       row.onRightClick = r.onRightClick
       -- a quest on a line (the tracker's): click opens it, right-click skips or hides it
-      row.quest, row.ownerStop = r.quest, r.ownerStop
+      row.quest, row.ownerStop, row.rightHint = r.quest, r.ownerStop, r.rightHint
       if r.secure then view.secureRows[r.secure] = row; row.secureInfo = r.secureInfo end
       Place(row, cx, cw, TextHeight(row.text, 11) + 5)
 

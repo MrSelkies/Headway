@@ -6,7 +6,7 @@ Shadowfang Keep 18-25 [PIN]
 
 
 --- compact ---
-Now: Rilli Greasygob  (on the way) [PIN]
-   turn in Rilli Greasygob
+Now: Rilli Greasygob  (on the way) [PIN] [CLICK]
+   turn in Rilli Greasygob [CLICK]
 Then: Orgrimmar 48, 70
 Level 19 around stop 6
