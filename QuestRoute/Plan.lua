@@ -118,7 +118,11 @@ function QR.YourChanges()
   for id, title in pairs(db.hidden) do
     out[#out + 1] = { kind = "hide", id = id, title = type(title) == "string" and title or ("Quest " .. id), undo = function() QR.Unhide(id) end }
   end
-  local order = { skip = 1, skipKind = 2, hide = 3 }
+  local f = QR.FirstState and QR.FirstState()
+  if f then
+    out[#out + 1] = { kind = "first", id = f.id, title = f.title, undo = function() QR.SetFirst(nil) end }
+  end
+  local order = { first = 0, skip = 1, skipKind = 2, hide = 3 }
   table.sort(out, function(a, b)
     if a.kind ~= b.kind then return order[a.kind] < order[b.kind] end
     return tostring(a.title) < tostring(b.title)

@@ -709,7 +709,9 @@ function QR.ShowYourChanges()
   end
   local hidden = 0
   for _, c in ipairs(list) do
-    if c.kind == "hide" then
+    if c.kind == "first" then
+      entries[#entries + 1] = { title = "First: " .. c.title, desc = "You chose to do it first. Click to stop.", undo = c.undo }
+    elseif c.kind == "hide" then
       hidden = hidden + 1
       entries[#entries + 1] = { title = "Hidden: " .. c.title, desc = "Off the route until you unhide it. Click to unhide.", undo = c.undo }
     else

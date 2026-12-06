@@ -2,6 +2,7 @@ a stop with The Guns of Northwatch and Chen's Empty Keg
   menu: Open in quest log
   menu: Show on map
   menu: Link in chat
+  menu: Do this first (It leads the route, through its chain, until it's done.)
   menu: Skip for now (Off the route until you log out. Also drops 2 follow-ups.)
   menu: Hide from route (Until you unhide it. It stays in your quest log. Also drops 2 follow-ups.)
   menu: Skip its whole stop (Until you log out.)

@@ -217,3 +217,77 @@ function QR.ChainBonus(q, st)
 end
 
 function QR.ClearChainCache() cache = {} end
+
+------------------------------------------------------------------------------------------
+-- "Do this first" (Sam, 5 Dec): one quest you chose goes to the front of the route, through its
+-- chain, until the chain ends or you stop it. Kept across logins (it's your plan, not a skip).
+-- QuestRouteCharDB.first = { id, title, root, step, ask }; ask: the chain's next step is much
+-- harder (group, or well above your level), so it waits until you say to keep it first.
+------------------------------------------------------------------------------------------
+
+local function FirstDB()
+  QuestRouteCharDB = QuestRouteCharDB or {}
+  return QuestRouteCharDB
+end
+
+local function FirstRefresh()
+  if QR.ClearRouteCache then QR.ClearRouteCache() end
+  if QR.Refresh then QR.Refresh() end
+end
+
+-- The quest that's first now (nil while the chain's next step waits for your yes).
+function QR.FirstQuest()
+  local f = FirstDB().first
+  if f and not f.ask then return f end
+end
+function QR.FirstQuestId() local f = QR.FirstQuest(); return f and f.id end
+function QR.FirstState() return FirstDB().first end
+
+function QR.SetFirst(id, title)
+  local db = FirstDB()
+  if id then
+    title = title or QR.dbGet("Quest", id, "name") or ("Quest " .. id)
+    db.first = { id = id, title = title, root = title, step = 1 }
+    if QR.Unskip then pcall(QR.Unskip, id) end
+    if QR.Unhide then pcall(QR.Unhide, id) end
+  else
+    db.first = nil
+  end
+  db.firstDone = nil
+  FirstRefresh()
+end
+
+function QR.KeepFirst()
+  local f = FirstDB().first
+  if f then f.ask = nil end
+  FirstRefresh()
+end
+
+-- A quest handed in: if it was first, its chain's next step is first now (or the chain is done).
+function QR.OnFirstTurnedIn(id)
+  local db = FirstDB()
+  local f = db.first
+  if not (f and id and f.id == id) then return end
+  local nxt = FollowUps(id)[1]
+  if not nxt then
+    db.first, db.firstDone = nil, { title = f.root or f.title, at = GetTime and GetTime() or 0 }
+    FirstRefresh()
+    return
+  end
+  local level = UnitLevel and UnitLevel("player") or 1
+  local qLevel = QR.dbGet("Quest", nxt, "questLevel")
+  local req = QR.dbGet("Quest", nxt, "requiredLevel")
+  local elite = QR.QuestIsElite and QR.QuestIsElite(nxt)
+  local hard = elite or (qLevel and qLevel >= level + 4) or (req and req > level)
+  db.first = { id = nxt, title = QR.dbGet("Quest", nxt, "name") or ("Quest " .. nxt), root = f.root or f.title,
+    step = (f.step or 1) + 1, ask = hard and true or nil, level = qLevel, elite = elite or nil }
+  FirstRefresh()
+end
+
+-- "Call of Fire done", said once for a minute after the chain ends.
+function QR.FirstDoneNote()
+  local d = FirstDB().firstDone
+  if not d then return nil end
+  if GetTime and d.at and GetTime() - d.at > 60 then FirstDB().firstDone = nil; return nil end
+  return d.title
+end

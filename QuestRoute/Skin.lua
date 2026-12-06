@@ -1061,6 +1061,11 @@ function QR.StopMenu(stop, pin)
   -- the stop's quests, one by one (the tracker shows a stop as one line: Sam, 5 Dec)
   if #quests == 1 then
     local q = quests[1]
+    local f = QR.FirstState and QR.FirstState()
+    if QR.SetFirst and not (f and f.id == q.id) then
+      items[#items + 1] = { label = "Do this first", desc = "It leads the route, through its chain, until it's done.",
+        fn = function() QR.SetFirst(q.id, q.title) end }
+    end
     items[#items + 1] = { label = "Skip this quest", desc = "Off the route until you log out.", fn = function() QR.SkipQuest(q.id, q.title) end }
     items[#items + 1] = { label = "Hide this quest", desc = "Until you unhide it. It stays in your quest log.", fn = function() QR.HideQuest(q.id, q.title) end }
   else
@@ -1083,6 +1088,15 @@ function QR.QuestMenu(quest, ownerStop)
   items[#items + 1] = { label = "Show on map", fn = function() QR.OpenQuest(quest, true) end }
   items[#items + 1] = { label = "Link in chat", fn = function() QR.LinkInChat(QR.QuestLink(quest)) end }
   -- Your route, your call: this one quest, not its whole stop.
+  if quest.id and QR.SetFirst then
+    local f = QR.FirstState and QR.FirstState()
+    if f and f.id == quest.id then
+      items[#items + 1] = { label = "Stop doing this first", fn = function() QR.SetFirst(nil) end }
+    else
+      items[#items + 1] = { label = "Do this first", desc = "It leads the route, through its chain, until it's done.",
+        fn = function() QR.SetFirst(quest.id, quest.title) end }
+    end
+  end
   if quest.id then
     local n = QR.DependentCount and QR.DependentCount(quest.id, quest.level) or 0
     local also = n > 0 and (" Also drops " .. n .. (n == 1 and " follow-up." or " follow-ups.")) or ""

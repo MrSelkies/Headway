@@ -551,6 +551,7 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
 
   -- (No route XP total, time or pace here: Sam, 5 Dec, minutes and xp per hour aren't how a player
   -- plans; the level-up point on the route is the milestone that matters.)
+  if not (run or xrun) then QR.FirstRows(rows, st, r) end
   if r.hearthTip then
     local h = r.hearthTip
     rows[#rows + 1] = { kind = "meta", icon = "hearth", text = C(GOLD, "Suggestion: ") .. "set your hearth at " ..
@@ -1302,6 +1303,62 @@ function QR.RenderAbandon(rows, ab)
 end
 
 -- The compact tracker: the next two stops and the gear priority if it matters.
+-- "Do this first" lines (Chains.lua), at the top of the tracker and the route card.
+function QR.FirstRows(rows, st, r)
+  local f = r.first
+  local done = QR.FirstDoneNote and QR.FirstDoneNote()
+  if done and not f then
+    rows[#rows + 1] = { kind = "note", icon = "check", text = C(GREEN, done .. " done") .. C(GREY, ": back to your route") }
+  end
+  if not f then return end
+  local function Menu(items) return function() QR.ContextMenu(items, 230) end end
+  if f.ask then
+    local bits = {}
+    if f.level then bits[#bits + 1] = "level " .. f.level end
+    if f.elite then bits[#bits + 1] = "group" end
+    rows[#rows + 1] = { kind = "note", icon = "star",
+      text = C(GOLD, "Next in the chain: ") .. f.title .. (#bits > 0 and C(GREY, " (" .. table.concat(bits, ", ") .. ")") or "") ..
+        C(GREY, "  right-click: keep it first?"),
+      tip = { "Next in the chain", "It's harder than the steps before it, so it isn't first until you say so." },
+      onRightClick = Menu({
+        { label = "Keep it first", fn = function() QR.KeepFirst() end },
+        { label = "Stop doing it first", desc = "Back to your route; it stays in your quest log.", fn = function() QR.SetFirst(nil) end },
+      }) }
+    return
+  end
+  rows[#rows + 1] = { kind = "note", icon = "star",
+    text = C(GOLD, "First: ") .. f.title .. ((f.step or 1) > 1 and C(GREY, ", step " .. f.step) or ""),
+    tip = { "Doing this first", "You chose it: it leads your route, through its chain.", "", { "Right-click: stop doing it first" } },
+    onRightClick = Menu({ { label = "Stop doing this first", desc = "Back to your route; it stays in your quest log.", fn = function() QR.SetFirst(nil) end } }) }
+  if f.missing then
+    -- Headway can't place it: say so, with the quest's own words
+    local said = false
+    for _, q in ipairs(st.quests or {}) do
+      if q.id == f.id then
+        for _, o in ipairs(q.objectives or {}) do
+          if o.text and o.text ~= "" and not o.finished then
+            rows[#rows + 1] = { kind = "note", text = "      " .. C(GREY, o.text) }; said = true
+          end
+        end
+      end
+    end
+    rows[#rows + 1] = { kind = "note", icon = "alert", text = "   " .. C(GREY, said and "Headway doesn't know where this is: follow the quest's text"
+      or "Headway doesn't know where this step is yet: see the quest in your log") }
+  end
+end
+
+-- The class quest to offer as "do this first": in your log, not done, not first, not turned down.
+function QR.FirstOffer(st)
+  if QR.FirstState and QR.FirstState() then return nil end
+  local no = QuestRouteCharDB and QuestRouteCharDB.firstOffered or {}
+  for _, q in ipairs(st.quests or {}) do
+    if q.id and not q.complete and not no[q.id] and QR.ClassQuestTier then
+      local tier = QR.ClassQuestTier(q.id, q.title)
+      if tier then return { id = q.id, title = q.title } end
+    end
+  end
+end
+
 -- The compact tracker, Headway's main view (Sam, 5 Dec): what to do now, the stop after, the
 -- things not to miss while you're here, and the next level-up. No cards, no settings.
 QR.trackerRules = { near = 200, dontMiss = 3, quests = 3 }
@@ -1323,6 +1380,9 @@ function QR.RenderCompact(st, r, tinfo, verdict, dungeons)
     local d = QR.Dist(p, x)
     return d and d <= rules.near and d or nil
   end
+
+  -- 0. The quest you're doing first, and where you are in its chain
+  QR.FirstRows(rows, st, r)
 
   -- 1. Now: the stop, then what you do there (each quest and its progress)
   local here = QR.ArrivalChecklist and QR.ArrivalChecklist()
@@ -1389,6 +1449,22 @@ function QR.RenderCompact(st, r, tinfo, verdict, dungeons)
   local function Miss(icon, text, pin, onClick) if #miss < rules.dontMiss then miss[#miss + 1] = { icon = icon, text = text, pin = pin, onClick = onClick } end end
   local bag = (QR.GSBagUpgrades and QR.GSBagUpgrades() or {})[1]
   if bag then Miss("gear", "Equip " .. bag.name .. C(GREY, " from your bags")) end
+  -- a class quest in your log: offered, never forced (some leave totem quests for later)
+  local offer = QR.FirstOffer and QR.FirstOffer(st)
+  if offer and #miss < rules.dontMiss then
+    miss[#miss + 1] = { icon = "star", text = C(GOLD, "Class quest: ") .. offer.title .. C(GREY, "  (right-click: do it first)"),
+      onRightClick = function()
+        QR.ContextMenu({
+          { label = "Do this first", desc = "It leads the route, through its chain, until it's done.", fn = function() QR.SetFirst(offer.id, offer.title) end },
+          { label = "Not now", desc = "Don't offer it again.", fn = function()
+            QuestRouteCharDB.firstOffered = QuestRouteCharDB.firstOffered or {}
+            QuestRouteCharDB.firstOffered[offer.id] = true
+            if QR.Refresh then QR.Refresh() end
+          end },
+        }, 230)
+      end,
+      tip = { "Class quest: " .. offer.title, { "Right-click: do it first, or don't offer it again" } } }
+  end
   -- quests to pick up nearby that come later on the route
   local more = 0
   for k = 2, #r.stops do
@@ -1417,7 +1493,8 @@ function QR.RenderCompact(st, r, tinfo, verdict, dungeons)
     end
   end
   for _, m in ipairs(miss) do
-    rows[#rows + 1] = { kind = "note", icon = m.icon, text = m.text, pin = m.pin, onClick = m.onClick }
+    rows[#rows + 1] = { kind = "note", icon = m.icon, text = m.text, pin = m.pin, onClick = m.onClick,
+      onRightClick = m.onRightClick, tip = m.tip }
   end
 
   -- 4. The next level-up

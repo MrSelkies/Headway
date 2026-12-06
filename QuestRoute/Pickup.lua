@@ -304,6 +304,8 @@ function QR.PickupCandidates(st, items)
               end
             end
             if not near and best.x and NearRoad(best) then near = true end
+            -- the next step of the chain you're doing first: wherever its giver is
+            if not near and QR.FirstQuestId and QR.FirstQuestId() == qid then near = true end
             -- its work is out where you're already going: pick it up before you head out
             local workWith
             if not near and busy and bd and bd <= rules.nextArea then

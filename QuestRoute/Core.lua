@@ -1212,7 +1212,7 @@ function QR.BuildRoute(st)
     QR.MaybeYield()
     local b = QR.Classify(q, st.level, st.gear)
     q.styleHeld = nil
-    if b == "group" and QR.Opt and QR.Opt("groupQuests") then
+    if b == "group" and ((QR.Opt and QR.Opt("groupQuests")) or (QR.FirstQuestId and QR.FirstQuestId() == q.id)) then
       b = "active" -- group quests on the route: you turned them on (What else > Group quests)
     end
     q.bucket = b
@@ -1277,7 +1277,9 @@ function QR.BuildRoute(st)
         local tier, what
         if QR.ClassQuestTier then tier, what = QR.ClassQuestTier(cnd.q.id, cnd.q.title) end
         cnd.q.classTier, cnd.q.classWhat = tier, what
-        if tier == "core" then
+        if QR.FirstQuestId and QR.FirstQuestId() == cnd.q.id then
+          core[#core + 1] = cnd -- the quest you're doing first always comes along
+        elseif tier == "core" then
           cnd.value = cnd.value + QR.classQuestRules.coreBonus
           core[#core + 1] = cnd
           cq.core[#cq.core + 1] = { q = cnd.q, what = what }
@@ -1547,6 +1549,8 @@ function QR.BuildRoute(st)
   end
   QR.PruneOrphanTurnins(ordered, outOfWay)
   if QR.PlanKeepWhole and #ordered > 0 then otherZones = QR.PlanKeepWhole(ordered, outOfWay, otherZones) end
+  local firstInfo
+  ordered, firstInfo = QR.ApplyFirst(ordered, { outOfWay, otherZones, elsewhere }, start)
   for _, s in ipairs(elsewhere) do
     for i = #(s.items or {}), 1, -1 do if s.items[i].q.projected then tremove(s.items, i) end end
   end
@@ -1578,13 +1582,88 @@ function QR.BuildRoute(st)
   for _, s in ipairs(elsewhere) do s.leg = nil end
   for _, s in ipairs(otherZones) do s.leg = nil end
 
-  return { stops = ordered, outOfWay = outOfWay, elsewhere = elsewhere, otherZones = otherZones, buckets = buckets,
+  return { first = firstInfo, stops = ordered, outOfWay = outOfWay, elsewhere = elsewhere, otherZones = otherZones, buckets = buckets,
     held = held }
 end
 
 -- A planned turn-in only makes sense if the stop where you finish that quest is still on the route
 -- (or in the same list). Removes the others; drops stops left empty. `others` are extra lists whose
 -- stops may hold planned turn-ins too (they're checked against the route).
+-- "Do this first" (Chains.lua): the chosen quest's stops lead the route, wherever they are (they're
+-- pulled out of the other lists), in order: pick it up, do its work, hand it in. Quick stops you
+-- pass on the way (pick-ups and hand-ins, no field work) join between them; the rest of the route
+-- follows, ordered from where the quest ends. Returns the new order and what the tracker says.
+QR.firstRules = { onTheWay = 150 }
+
+function QR.ApplyFirst(ordered, others, start)
+  local id = QR.FirstQuestId and QR.FirstQuestId()
+  local state = QR.FirstState and QR.FirstState()
+  if not id then return ordered, state and { title = state.title, step = state.step, ask = state.ask, id = state.id,
+    level = state.level, elite = state.elite } or nil end
+  local info = { title = state.title, step = state.step, id = id }
+  local function phase(s)
+    local p
+    for _, it in ipairs(s.items or {}) do
+      if it.q and it.q.id == id then
+        local b = it.q.bucket
+        local ph = (b == "pickup" and 1) or ((b == "turnin" or it.q.complete) and 3) or 2
+        p = p and math.min(p, ph) or ph
+      end
+    end
+    return p
+  end
+  local mine, rest = {}, {}
+  for _, s in ipairs(ordered) do
+    local ph = phase(s)
+    if ph then s.firstPhase = ph; mine[#mine + 1] = s else rest[#rest + 1] = s end
+  end
+  for _, list in ipairs(others) do
+    for i = #list, 1, -1 do
+      local ph = phase(list[i])
+      if ph then list[i].firstPhase = ph; mine[#mine + 1] = tremove(list, i) end
+    end
+  end
+  if #mine == 0 then info.missing = true; return ordered, info end
+  -- by phase, and within one, the nearest next
+  local path, cur = {}, start
+  for ph = 1, 3 do
+    local left = {}
+    for _, s in ipairs(mine) do if s.firstPhase == ph then left[#left + 1] = s end end
+    while #left > 0 do
+      local bi, bd = 1, nil
+      for i, s in ipairs(left) do
+        local d = cur and cur.cont == s.cont and Dist(cur, s)
+        if d and (not bd or d < bd) then bi, bd = i, d end
+      end
+      local s = tremove(left, bi)
+      path[#path + 1] = s; cur = s
+    end
+  end
+  -- quick stops on the way, each on the leg where it costs least
+  local limit = QR.firstRules.onTheWay
+  for i = #rest, 1, -1 do
+    local s = rest[i]
+    local quick = not s.kind and s.kinds and not s.kinds.field
+    if quick then
+      local bestK, bestCost
+      for k = 1, #path do
+        local a, b = (k == 1) and start or path[k - 1], path[k]
+        if a and a.cont == s.cont and b.cont == s.cont then
+          local d1, d2, d3 = Dist(a, s), Dist(s, b), Dist(a, b)
+          local cost = d1 and d2 and d3 and (d1 + d2 - d3)
+          if cost and cost <= limit and (not bestCost or cost < bestCost) then bestK, bestCost = k, cost end
+        end
+      end
+      if bestK then tinsert(path, bestK, tremove(rest, i)) end
+    end
+  end
+  for _, s in ipairs(path) do s.firstPhase = nil end
+  local tail = #rest > 1 and QR.CachedOrder(rest, path[#path]) or rest
+  for _, s in ipairs(tail) do path[#path + 1] = s end
+  return path, info
+end
+
+
 function QR.PruneOrphanTurnins(route, ...)
   local present = {}
   for _, s in ipairs(route) do for _, it in ipairs(s.items or {}) do present[it] = true end end

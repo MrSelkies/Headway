@@ -634,6 +634,8 @@ function QR.UpdateFooter(result)
   if nskip > 0 then parts[#parts + 1] = nskip .. " skipped" end
   if nhide > 0 then parts[#parts + 1] = nhide .. " hidden" end
   if chose then parts[#parts + 1] = "your zone choice" end
+  local first = QR.FirstState and QR.FirstState()
+  if first then parts[#parts + 1] = first.title .. " first" end
   mainScroll:ClearAllPoints()
   mainScroll:SetPoint("TOPLEFT", 10, -34)
   if #parts > 0 then
@@ -1379,6 +1381,15 @@ SlashCmdList.QUESTROUTE = function(msg)
     Refresh()
   elseif msg == "mark" or msg == "mark turnin" then
     QR.MarkCommand(msg == "mark turnin" and "turnin" or nil)
+  elseif msg == "first" then
+    -- the quest selected in your quest log goes to the front of the route (or stops being first)
+    local id = QR.SelectedQuestId and QR.SelectedQuestId()
+    local f = QR.FirstState and QR.FirstState()
+    if not id then
+      if f then QR.SetFirst(nil); Say("Stopped doing " .. f.title .. " first.")
+      else Say("Select a quest in your quest log, then type /hw first.") end
+    elseif f and f.id == id then QR.SetFirst(nil); Say("Stopped doing " .. f.title .. " first.")
+    else QR.SetFirst(id); Say("Doing " .. ((QR.FirstState() or {}).title or "it") .. " first.") end
   elseif msg == "session" or msg == "start" then
     Say("There's no session to choose any more: your route is just your route. Dungeon Runs and exploring start from What else in the full window.")
   elseif msg == "tour" then
@@ -1463,7 +1474,7 @@ SlashCmdList.QUESTROUTE = function(msg)
   elseif msg == "minimap" then
     if QR.ToggleMinimapButton then QR.ToggleMinimapButton() end
   elseif msg == "help" then
-    Say("/hw (toggle)  /hw compact  /hw full  /hw copy  /hw alts  /hw options  /hw budget 45  /hw killxp  /hw mark  /hw checkin  /hw talents  /hw tour  /hw help  /hw errors  /hw lines  /hw maproute  /hw trail  /hw minimap  /hw refresh  /hw reset")
+    Say("/hw (toggle)  /hw compact  /hw full  /hw copy  /hw alts  /hw options  /hw budget 45  /hw killxp  /hw mark  /hw first  /hw checkin  /hw talents  /hw tour  /hw help  /hw errors  /hw lines  /hw maproute  /hw trail  /hw minimap  /hw refresh  /hw reset")
   else
     if AnyShown() then HideAll() else QR.ShowCompact() end
   end
@@ -1589,6 +1600,7 @@ events:SetScript("OnEvent", function(_, event, ...)
     -- (its XP isn't kill XP, if you hand it in inside a dungeon: XP.lua)
     if QR.OnQuestTurnedInXP then pcall(QR.OnQuestTurnedInXP, select(2, ...)) end
     pcall(QR.OnQuestTurnedIn, ...)
+    if QR.OnFirstTurnedIn then pcall(QR.OnFirstTurnedIn, (...)) end
     if QR.NoteTurnIn then pcall(QR.NoteTurnIn, (...)) end
   elseif event == "PLAYER_LOGOUT" then
     if not QR.last then pcall(function() QR.last = QR.Compute() end) end
