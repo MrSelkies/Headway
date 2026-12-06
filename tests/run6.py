@@ -1,7 +1,7 @@
 import re, sys, lupa.lua51 as l
 ADDON = "../QuestRoute/"
-FILES = ["Core.lua", "Options.lua", "XP.lua", "MapData.lua", "Travel.lua", "Gear.lua", "Services.lua", "GearScout.lua", "Pickup.lua", "Learn.lua", "Chains.lua", "ClassQuests.lua", "Dungeon.lua",
-         "Abandon.lua", "Zones.lua", "PathData.lua", "ZonePlan.lua", "LegacyData.lua", "Legacy.lua", "Budget.lua", "Plan.lua", "Steps.lua", "Moments.lua", "Comfort.lua", "Integration.lua", "Help.lua", "TalentBuilds.lua", "Talents.lua", "Supplies.lua", "Training.lua", "Session.lua", "Party.lua", "Alts.lua", "Skin.lua", "Render.lua", "MapRoute.lua", "UI.lua", "Minimap.lua"]
+FILES = ["Core.lua", "Options.lua", "XP.lua", "DungeonXP.lua", "DungeonKillXP.lua", "MapData.lua", "Travel.lua", "Gear.lua", "Services.lua", "GearScout.lua", "Pickup.lua", "Learn.lua", "Chains.lua", "ClassQuests.lua", "Dungeon.lua",
+         "Abandon.lua", "Zones.lua", "PathData.lua", "ZonePlan.lua", "LegacyData.lua", "Legacy.lua", "Budget.lua", "Plan.lua", "Steps.lua", "Moments.lua", "Comfort.lua", "Integration.lua", "Help.lua", "TalentBuilds.lua", "Talents.lua", "Supplies.lua", "SpellData.lua", "Training.lua", "Session.lua", "Party.lua", "Alts.lua", "Skin.lua", "Render.lua", "MapRoute.lua", "UI.lua", "Minimap.lua"]
 rt = l.LuaRuntime(unpack_returned_tuples=True); G = rt.globals()
 # Random picks (greetings) always take the first choice, so results match on every machine.
 rt.execute("math.random = function(m, n) if n then return m end return 1 end")
@@ -20,8 +20,13 @@ for f in FILES: load(ADDON + f, "QuestRoute", ns)
 QR = G.QuestRouteCore
 # Legacy progress is read in the background in game; the tests read it at once.
 rt.execute('QuestRouteCore.legacySync = true')
+# The mock world's quest IDs are made up and clash with real ones (its Ziz Fizziks is quest 17, a
+# real Uldaman quest): Forever's dungeon quest XP (DungeonXP.lua) is tested apart, in run104.
+rt.execute('QuestRouteCore.realDungeonQuestXP = QuestRouteCore.dungeonQuestXP; QuestRouteCore.dungeonQuestXP = {}')
 rt.execute("""
   QuestRouteCharDB = { taxi = {}, deaths = {}, lastTrained = 16 }
+  -- (the tests open the windows they look at themselves: no tracker at login; run4 checks that)
+  QuestRouteDB = QuestRouteDB or {}; QuestRouteDB.mode = QuestRouteDB.mode or "none"
   for _, f in ipairs(ALL_FRAMES) do
     local s = rawget(f, 'scripts'); local e = rawget(f, 'evts')
     if e and e.PLAYER_LOGIN and s.OnEvent then s.OnEvent(f, 'PLAYER_LOGIN') end

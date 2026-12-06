@@ -1,5 +1,4 @@
-   seen: Bags: 44/64
-20 free: Bags: 44/64  [icon Interface\Icons\INV_Misc_Bag_08] | vendor stop: false
+20 free: nil | vendor stop: false
    seen: Bags: 59/64  - Sell junk  (5 free)
 5 free: Bags: 59/64  - Sell junk  (5 free)  [icon Interface\DialogFrame\UI-Dialog-Icon-AlertNew] | vendor stop: false
    seen: Bags: 63/64  - Sell junk  (1 free)

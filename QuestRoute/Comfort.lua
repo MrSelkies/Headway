@@ -108,7 +108,7 @@ local function BuildHints()
       end
       if numbered and s.fpTip and s.fpTip.name then table.insert(H(s.fpTip.name).extra, "new flight path for you") end
       if numbered and s.hearthTip and s.hearthTip.inn and s.hearthTip.inn.name then
-        table.insert(H(s.hearthTip.inn.name).extra, "set your hearth here (saves ~" .. QR.FormatTime(s.hearthTip.saving) .. ")")
+        table.insert(H(s.hearthTip.inn.name).extra, "suggestion: set your hearth here")
       end
     end
   end
@@ -249,11 +249,9 @@ function QR.CheckInLines(result)
   local lines = {}
 
   -- 1. Something to fix first: gear that's holding you back, an upgrade in your bags
-  local v = result.verdict
   local fix
   local bag = (QR.GSBagUpgrades and QR.GSBagUpgrades() or {})[1]
-  if bag then fix = "Equip " .. bag.name .. " from your bags"
-  elseif v and v.level == "high" then fix = v.advice or "Upgrade your gear" end
+  if bag then fix = "Equip " .. bag.name .. " from your bags" end
   if fix then lines[#lines + 1] = "|cffff9b30First|r  " .. fix end
 
   -- 2. The route: where, how long, how much
@@ -441,11 +439,7 @@ function QR.MaybeShowGoal(result)
   end
   S.goalShown = true
   local function Next()
-    if QR.ShowSessionPicker and not (QR.Opt and QR.Opt("sessionPicker") == false) then
-      QR.ShowSessionPicker(result)
-    else
-      QR.ShowCheckIn(result)
-    end
+    -- (no check-in card and no session picker at login: Sam, 5 Dec; your route is just your route)
   end
   local okW, show = pcall(function() return QR.ShouldShowWhatsNew and QR.ShouldShowWhatsNew() end)
   if okW and show then QR.ShowWhatsNew(Next) else Next() end
@@ -453,6 +447,7 @@ end
 
 -- When you rest in an inn or a city after a while: how the session went.
 function QR.MaybeShowRecap()
+  do return end -- (no session recaps: Sam, 5 Dec, stats about your own session are noise)
   if QR.Opt and QR.Opt("sessionGoal") == false then return end
   if not (IsResting and IsResting()) then return end
   local now = GetTime and GetTime() or 0

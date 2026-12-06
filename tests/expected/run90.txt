@@ -23,7 +23,7 @@ list open: Smart Drinks: do Smart Drinks+pick up A Strange Fang > Nara Wildmane:
    row:      [10] Old Deviate Quest (trivial)  too low for you now (little XP)
    row:      [19] Friends of the Fang  needs reputation first
    row:      [19] Nobody Knows  no location for Lost Druid yet
-   row:      [26] The Glowing Shard (too high)  from level 21
+   row:      [26] The Glowing Shard (very hard)  from level 21
    row:    walk ~13 min
    row:    walk ~9 min
    row:    walk ~13 min

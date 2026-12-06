@@ -1,5 +1,5 @@
 -- Headway: learning quest locations from play. Some quests have no map data in Questie (they
--- land in NO LOCATION DATA). When such a quest's progress goes up, the spot you're standing on is
+-- are counted under What else as "no location yet"). When such a quest's progress goes up, the spot you're standing on is
 -- remembered for it; when you turn one in, that spot is remembered as its turn-in. /hw mark saves
 -- your spot by hand for the quest selected in your quest log. Learned spots are shared by all your
 -- characters, and are only used where Questie has nothing.

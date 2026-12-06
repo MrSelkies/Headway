@@ -118,7 +118,11 @@ function QR.YourChanges()
   for id, title in pairs(db.hidden) do
     out[#out + 1] = { kind = "hide", id = id, title = type(title) == "string" and title or ("Quest " .. id), undo = function() QR.Unhide(id) end }
   end
-  local order = { skip = 1, skipKind = 2, hide = 3 }
+  local f = QR.FirstState and QR.FirstState()
+  if f then
+    out[#out + 1] = { kind = "first", id = f.id, title = f.title, undo = function() QR.SetFirst(nil) end }
+  end
+  local order = { first = 0, skip = 1, skipKind = 2, hide = 3 }
   table.sort(out, function(a, b)
     if a.kind ~= b.kind then return order[a.kind] < order[b.kind] end
     return tostring(a.title) < tostring(b.title)
@@ -192,20 +196,8 @@ function QR.MarkLevelUps(r, st, noFold)
   end
   if not firstDing or noFold then return false end
 
-  -- New spells at that level? Fold a nearby trainer in right after the level-up stop.
-  if not (QR.Opt and QR.Opt("serviceStops")) or QR.IsSkippedKind("trainer") then return false end
-  for _, s in ipairs(r.stops) do if s.kind == "trainer" then return false end end
-  if not (QR.NeedsTraining and QR.NeedsTraining(firstDing)) or QR.NeedsTraining(st.level) then return false end
-  local at = r.stops[firstStop]
-  local p = QR.NearestTownsfolk and QR.NearestTownsfolk("Class Trainer", st, at)
-  if p and p.distance and p.distance <= QR.dingTrainerReach then
-    table.insert(r.stops, firstStop + 1, {
-      kind = "trainer", cont = p.cont, x = p.x, y = p.y, uiMap = p.uiMap, zx = p.zx, zy = p.zy,
-      label = p.name, why = "new spells at level " .. firstDing, items = {}, value = 2.0, n = 1, afterDing = true,
-    })
-    return true
-  end
-  at.dingTrainFar = true
+  -- New spells at that level used to fold a trainer stop into the route here. Training is a line
+  -- at the top of the window now (4.1): it shows when you ding, and its click adds the trainer.
   return false
 end
 

@@ -58,10 +58,12 @@ function QR.QuestStatus(qid)
     return "Dungeon quest: do it with a group"
   end
   if inBucket(b.group) then return "Elite: bring friends (or pick the Group route style)" end
-  q = inBucket(b.later)
-  if q then return q.styleHeld and ("Left out by the Chill style (" .. q.styleHeld .. ")") or "Too high for now: come back in a level or two" end
+  q = inBucket(r.held)
+  if q then return "Left out by the Chill style (" .. (q.styleHeld or "hard") .. ")" end
   if inBucket(b.nodata) then return "No location data yet: type /hw mark where you work on it" end
-  for _, e in ipairs(last.abandon and last.abandon.entries or {}) do
+  -- (abandon advice only when your log needs the room, as in the window)
+  local ab = last.abandon
+  for _, e in ipairs(ab and (ab.nearlyFull or ab.overflow) and ab.entries or {}) do
     if e.q.id == qid then return (e.tier == "abandon" and "Worth abandoning: " or "Consider abandoning: ") .. table.concat(e.reasons, "; ") end
   end
   if QR.IsHiddenQuest and QR.IsHiddenQuest({ id = qid }) then return "Hidden from your route" end
@@ -88,6 +90,8 @@ local function SelectedQuest()
   end
 end
 
+QR.SelectedQuestId = SelectedQuest
+
 -- The quest log that's open: the classic one, or the one built into the world map.
 local function LogFrame()
   local f = rawget(_G, "QuestLogFrame")
@@ -102,8 +106,12 @@ function QR.UpdateQuestLogBar()
   if QR.Opt and QR.Opt("questLogHints") == false then if bar then bar:Hide() end return end
   local host = LogFrame()
   local qid = host and SelectedQuest()
-  local text = qid and QR.QuestStatus(qid)
-  if not text then if bar then bar:Hide() end return end
+  if not qid then if bar then bar:Hide() end return end
+  -- shown for every quest in your log (Sam, 5 Dec: it hid when the route had nothing to say, so it
+  -- was never seen), with what the route plans for it and a "Do this first" button
+  local f = QR.FirstState and QR.FirstState()
+  local isFirst = f and f.id == qid
+  local text = QR.QuestStatus(qid) or (isFirst and "doing this first" or "not on your route right now")
   if not bar then
     bar = CreateFrame("Frame", "QuestRouteQuestLogBar", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
     bar:SetFrameStrata("HIGH")
@@ -113,10 +121,21 @@ function QR.UpdateQuestLogBar()
     bar.icon:SetTexture("Interface\\AddOns\\QuestRoute\\Media\\logo")
     bar.text = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     bar.text:SetPoint("LEFT", bar.icon, "RIGHT", 6, 0)
-    bar.text:SetPoint("RIGHT", -8, 0)
+    bar.btn = CreateFrame("Button", nil, bar, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    bar.btn:SetSize(96, 18); bar.btn:SetPoint("RIGHT", -6, 0)
+    QR.SkinFlat(bar.btn, QR.Theme.bar, QR.Theme.cardBorder)
+    bar.btn.text = bar.btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    bar.btn.text:SetPoint("CENTER")
+    bar.btn:SetScript("OnClick", function(self)
+      if self.first then QR.SetFirst(nil) else QR.SetFirst(self.qid) end
+      pcall(QR.UpdateQuestLogBar)
+    end)
+    bar.text:SetPoint("RIGHT", bar.btn, "LEFT", -6, 0)
     bar.text:SetJustifyH("LEFT")
     if bar.text.SetWordWrap then bar.text:SetWordWrap(true) end
   end
+  bar.btn.qid, bar.btn.first = qid, isFirst
+  bar.btn.text:SetText(isFirst and "Stop doing first" or "Do this first")
   bar:SetParent(host)
   bar:SetFrameStrata(host:GetFrameStrata() or "HIGH")
   bar:SetFrameLevel((host:GetFrameLevel() or 1) + 10)

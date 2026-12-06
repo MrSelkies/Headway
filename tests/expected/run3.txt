@@ -1,46 +1,12 @@
-DUNGEONS  options if you can get a group (Forever dungeons give most of their XP through quests)
-Wailing Caverns (17-24)  GOOD [PIN]
-   A good option if you can get a group: plenty here for you. Questing on is fine too.
-   Start a Dungeon Run: quests to pick up, then the entrance
-   - 2 quests for it in your log
-   - 3 quests you can pick up
-   - 3 guild members online near its level: Julie (19), Rogue (20), Tanky (22)
-   [18] Smart Drinks  > 0/6 Wailing Essence [CLICK]
-   [18] Trouble at the Docks  > 0/1 99-Year-Old Port [CLICK]
-   Pick up: [17] Deviate Hides  > Ebru (The Barrens 46, 36) [PIN] [CLICK]
-   Pick up: [18] Serpentbloom  > Ebru (The Barrens 46, 36) [PIN] [CLICK]
-   Pick up: [22] Leaders of the Fang (hard)  > Nara Wildmane (Thunder Bluff 75, 31) [PIN] [CLICK]
-Shadowfang Keep (18-25)  IF INVITED [PIN]
-   Not much left for you there: its quests are too easy now.
-   Start a Dungeon Run: quests to pick up, then the entrance
-   - 3 guild members online near its level: Julie (19), Rogue (20), Tanky (22)
-   Pick up: [27] Arugal Must Die (too high)  > Dalar Dawnweaver (Silverpine Forest 44, 39) [PIN] [CLICK]
-
-GROUP / ELITE  bring friends
-   [20] WANTED: Bruuz  > 0/1 Bruuz's Dorsal Fin  [The Barrens] [CLICK]
-   [21] Chol'aruk the Ravener (hard)  > 0/1 Chol'aruk's Head  [The Barrens] [CLICK]
-
-NO LOCATION DATA  learned as you make progress, or select it in your quest log and type /hw mark
-   [20] Her Name Is Olgra  > 0/4 Olgra's Adornments  [The Barrens] [CLICK]
-
-ABANDON  frees quest log space (24 of 20 used)
-   Consider abandoning:  your log is nearly full, so these help too
-   [20] Consumed by Hatred  - long grind: 0/60 Bristleback Quilboar Tusk (it's on your route: drop it only if you need the room) [CLICK]
-   [21] Chol'aruk the Ravener (hard)  - elite and above your level: only worth it with a group [CLICK]
-   Click a quest to open it in your quest log, where you can abandon it.
-
-GEAR  priority: MEDIUM
-   You're at an auction house now, so upgrading costs no travel. Worth doing before you leave.
-   - 3 weak slots (weighted score 3.0; 5.0+ means gear first)
-   - 1 hard (orange) quest on the route
-   Empty: Head
-   White/gray: Shoulder (Canvas Shoulderpads), Hands (Frayed Gloves)
-   Gold on hand: 12g 34s. Cheap greens are enough; the weapon matters most.
+DUNGEONS  how each fits you now (Forever dungeons give most of their XP through quests)
+Wailing Caverns 17-24 [PIN]
+   5 quests  |  +0.5 levels + kill xp
+Shadowfang Keep 18-25 [PIN]
+   1 quest  |  +0.2 levels + kill xp
 
 
 --- compact ---
-Now: Rilli Greasygob  (on the way) [PIN]
-   turn in Rilli Greasygob
+Now: Rilli Greasygob  (on the way) [PIN] [CLICK]
+   turn in Rilli Greasygob [CLICK]
 Then: Orgrimmar 48, 70
-Gear: MEDIUM
-Option: Wailing Caverns with a group [PIN]
+Level 19 around stop 6

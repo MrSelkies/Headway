@@ -1,0 +1,32 @@
+-- as planned
+1. Rilli Greasygob (turn in) | 2. Repair Guy | 3. Stolen Booty | 4. The Guns of Northwatch + Chen's Empty Keg | 5. Consumed by Hatred + Egg Hunt | 6. The Angry Scytheclaws
+   hand-ins ahead of their work: 0
+   tracker: Now: Rilli Greasygob  (on the way)
+   tracker:    turn in Rilli Greasygob
+-- Stolen Silver first
+1. Stolen Silver | 2. Stolen Silver (turn in) | 3. Hezrul Bloodmark | 4. Serena Bloodfeather | 5. Report to Kadrak (turn in) | 6. The Angry Scytheclaws
+   hand-ins ahead of their work: 0
+   tracker: First: Stolen Silver
+   tracker: Now: Stolen Silver
+-- Deepmoss Spider Eggs first (another zone)
+1. Deepmoss Spider Eggs | 2. The Spirits of Stonetalon (turn in) | 3. Deepmoss Spider Eggs (turn in) | 4. Ziz Fizziks (turn in) | 5. Hezrul Bloodmark | 6. Serena Bloodfeather
+   hand-ins ahead of their work: 0
+   tracker: First: Deepmoss Spider Eggs
+   tracker: Now: Deepmoss Spider Eggs
+   on the route: work 1, hand-in 1
+after handing it in: first Next Step, step 2, asks nil
+after the next: Hard Step, step 3, asks true, first now nil
+-- a much harder step waits
+1. Rilli Greasygob (turn in) | 2. Repair Guy | 3. Stolen Booty | 4. The Guns of Northwatch + Chen's Empty Keg | 5. Consumed by Hatred + Egg Hunt | 6. The Angry Scytheclaws
+   hand-ins ahead of their work: 0
+   tracker: Next in the chain: Hard Step (level 26)  right-click: keep it first?
+   tracker: Now: Rilli Greasygob  (on the way)
+kept: first now 961
+chain done: first nil, note Stolen Silver
+-- back to the route
+1. Rilli Greasygob (turn in) | 2. Repair Guy | 3. Stolen Booty | 4. The Guns of Northwatch + Chen's Empty Keg | 5. Consumed by Hatred + Egg Hunt | 6. The Angry Scytheclaws
+   hand-ins ahead of their work: 0
+   tracker: Stolen Silver done: back to your route
+   tracker: Now: Rilli Greasygob  (on the way)
+class quest offered: Stolen Silver
+after Not now: nil

@@ -1,6 +1,7 @@
 LibDBIcon path: registered = QuestRoute | own button created = False
-left-click opens full window: True
-right-click opens compact: True
+tracker shown at login: True
+left-click hides the tracker: True
+right-click opens the full window: True
 middle-click opens options: True | copy window: None
 tooltip:
   Headway
@@ -10,12 +11,11 @@ tooltip:
       Orgrimmar 75, 25
    
   Today's route
-  11 stops  -  ~1 h 26 min   |cff9e9e9e+0.4 levels|r
-  |TInterface\AddOns\QuestRoute\Media\Icons\trend:14:14:0:0|t Level 19 at stop 9 (~1 h 17 min)
-  Standard
+  11 stops   |cff9e9e9e+0.4 levels|r
+  |TInterface\AddOns\QuestRoute\Media\Icons\trend:14:14:0:0|t Level 19 at stop 6 (~23 min)
    
-  Left-click   |cff9e9e9eOpen Headway|r
-  Right-click   |cff9e9e9eCompact tracker|r
+  Left-click   |cff9e9e9eShow or hide the tracker|r
+  Right-click   |cff9e9e9eFull window|r
   Middle-click   |cff9e9e9eOptions|r
   Drag   |cff9e9e9eMove this button|r
 /qr minimap hides: True
@@ -23,5 +23,5 @@ tooltip:
 
 Own-button path: created = True
 dragged to angle: 0
-click opens full window: True
-click again closes it: True
+click hides the tracker: True
+click again shows it: True

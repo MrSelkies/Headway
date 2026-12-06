@@ -21,7 +21,7 @@ rt.execute("""
   local okSet = QR.SetRouteStyle('explore')
   tl('style menu Explore: chooser shown ' .. tostring(QuestRouteExplorePicker and QuestRouteExplorePicker.shown) .. ', style still ' .. QR.Opt('routeStyle') .. ' (returned ' .. tostring(okSet) .. ')')
   local cards = {}
-  for _, f in ipairs(ALL_FRAMES) do if f.shown and f.title and f.desc and rawget(f, 'chips') and f:GetParent() ~= QuestRouteSession and f.title.text and f.icon then cards[#cards+1] = f end end
+  for _, f in ipairs(ALL_FRAMES) do if f.shown and f.title and f.desc and rawget(f, 'chips') and (QuestRouteSession == nil or f:GetParent() ~= QuestRouteSession) and f.title.text and f.icon then cards[#cards+1] = f end end
   local first
   for _, f in ipairs(cards) do if QR.StripColors(f.title.text):find('^Stonetalon') then first = f end end
   for _, f in ipairs(cards) do local t = QR.StripColors(f.title.text); if t:find('^Ashenvale') or t:find('^Durotar') or t:find('^Silverpine') or t:find('^The Barrens') or t:find('^Wetlands') then tl('  title: ' .. t) end end

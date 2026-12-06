@@ -1,12 +1,12 @@
 in the Barrens with most quests there:
-  The Barrens 10-25 (yellow) Best pick [best] [your zone]: next on your path (Crossroads, Ratchet), 8 open now, 3 of yours in your log
-  Stonetalon Mountains 15-25 (yellow) Fair: 6 open now, 1 to pick up on the way
+  The Barrens 10-25 (yellow) Best pick [best] [your zone]: about 3.0 levels of questing (15 to 18), 8 open now, 3 of yours in your log
+  Stonetalon Mountains 15-25 (yellow) Fair: about 1.5 levels of questing (15 to 16), 6 open now, 1 to pick up on the way
 when the Barrens is nearly done:
-  The Barrens 10-25 (yellow) Best pick [best] [your zone]: next on your path (Crossroads, Ratchet), 1 open now, 3 of yours in your log, mostly green now
-  Stonetalon Mountains 15-25 (yellow) Good pick: 6 open now, 1 to pick up on the way
-best before picking: The Barrens, after picking Stonetalon: The Barrens, after the Barrens: The Barrens
-Show my best route: plan The Barrens, chosen nil
+  Stonetalon Mountains 15-25 (yellow) Best pick [best]: about 1.5 levels of questing (15 to 16), 6 open now, 1 to pick up on the way
+  The Barrens 10-25 (yellow) Not now [your zone]: about 0.4 of a level of questing, 1 open now, 3 of yours in your log, mostly green now
+best before picking: Stonetalon Mountains, after picking Stonetalon: Stonetalon Mountains, after the Barrens: Stonetalon Mountains
+Show my best route: plan Stonetalon Mountains, chosen nil
 picked Durotar: plan Durotar, chosen true
-chooser cards: The Barrens  10-25  Recommended  Your zone now | Stonetalon Mountains  15-25
+chooser cards: Stonetalon Mountains  15-25  Recommended | The Barrens  10-25  Your zone now
 thin: Nothing great right now. Finish your 3 quests in The Barrens, then head to Stonetalon Mountains (15-25). Or run Wailing Caverns if you can get a group.
-chooser cards: The Barrens  10-25  Recommended  Your zone now | Stonetalon Mountains  15-25 | Run Wailing Caverns  17-24
+chooser cards: Stonetalon Mountains  15-25  Recommended | The Barrens  10-25  Your zone now | Run Wailing Caverns  17-24

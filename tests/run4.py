@@ -23,7 +23,7 @@ def setup(with_lib):
           function LibStub(name, silent) return libs[name] end
         """)
     ns = rt.table()
-    for f in ["Core.lua", "Options.lua", "XP.lua", "Travel.lua", "Gear.lua", "Services.lua", "GearScout.lua", "Pickup.lua", "Learn.lua", "Chains.lua", "ClassQuests.lua", "Dungeon.lua", "Abandon.lua", "Zones.lua", "PathData.lua", "ZonePlan.lua", "Budget.lua", "Plan.lua", "Steps.lua", "Moments.lua", "Comfort.lua", "Integration.lua", "Help.lua", "TalentBuilds.lua", "Talents.lua", "Supplies.lua", "Training.lua", "Session.lua", "Party.lua", "Alts.lua", "Skin.lua", "Render.lua", "MapRoute.lua", "UI.lua", "Minimap.lua"]:
+    for f in ["Core.lua", "Options.lua", "XP.lua", "DungeonXP.lua", "DungeonKillXP.lua", "Travel.lua", "Gear.lua", "Services.lua", "GearScout.lua", "Pickup.lua", "Learn.lua", "Chains.lua", "ClassQuests.lua", "Dungeon.lua", "Abandon.lua", "Zones.lua", "PathData.lua", "ZonePlan.lua", "Budget.lua", "Plan.lua", "Steps.lua", "Moments.lua", "Comfort.lua", "Integration.lua", "Help.lua", "TalentBuilds.lua", "Talents.lua", "Supplies.lua", "SpellData.lua", "Training.lua", "Session.lua", "Party.lua", "Alts.lua", "Skin.lua", "Render.lua", "MapRoute.lua", "UI.lua", "Minimap.lua"]:
         load(ADDON + f, "QuestRoute", ns)
     rt.execute("""
       for _, f in ipairs(ALL_FRAMES) do
@@ -37,8 +37,9 @@ G = None
 rt = setup(True); G = rt.globals(); QR = G.QuestRouteCore
 print("LibDBIcon path: registered =", G.DBI_REG, "| own button created =", G.QuestRouteMinimapButton is not None)
 obj = G.LDB_OBJ
-obj.OnClick(None, "LeftButton"); print("left-click opens full window:", rt.eval("QuestRouteFrame and QuestRouteFrame:IsShown()"))
-obj.OnClick(None, "RightButton"); print("right-click opens compact:", rt.eval("QuestRouteCompact and QuestRouteCompact:IsShown()"))
+print("tracker shown at login:", rt.eval("QuestRouteCompact ~= nil and QuestRouteCompact:IsShown()"))
+obj.OnClick(None, "LeftButton"); print("left-click hides the tracker:", rt.eval("not QuestRouteCompact:IsShown()"))
+obj.OnClick(None, "RightButton"); print("right-click opens the full window:", rt.eval("QuestRouteFrame ~= nil and QuestRouteFrame:IsShown()"))
 obj.OnClick(None, "MiddleButton")
 print("middle-click opens options:", rt.eval("QuestRouteOptions and QuestRouteOptions:IsShown()"), "| copy window:", rt.eval("QuestRouteCopy and QuestRouteCopy:IsShown()"))
 lines = []
@@ -53,6 +54,6 @@ print("\nOwn-button path: created =", b is not None)
 rt.execute("local b = QuestRouteMinimapButton; b.scripts.OnDragStart(b); b.scripts.OnUpdate(b); b.scripts.OnDragStop(b)")
 print("dragged to angle:", G.QuestRouteDB.minimap.minimapPos)
 rt.execute("QuestRouteMinimapButton.scripts.OnClick(QuestRouteMinimapButton, 'LeftButton')")
-print("click opens full window:", rt.eval("QuestRouteFrame:IsShown()"))
+print("click hides the tracker:", rt.eval("not QuestRouteCompact:IsShown()"))
 rt.execute("QuestRouteMinimapButton.scripts.OnClick(QuestRouteMinimapButton, 'LeftButton')")
-print("click again closes it:", not rt.eval("QuestRouteFrame:IsShown()"))
+print("click again shows it:", rt.eval("QuestRouteCompact:IsShown()"))

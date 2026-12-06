@@ -28,10 +28,15 @@ end
 QR.CardOpen, QR.CardClose = CardOpen, CardClose
 
 local function QuestLabel(q, extras)
-  local word = q.bucket ~= "turnin" and (QR.colorWord[q.color or "yellow"] or "") or ""
-  local lvl = q.level and q.level > 0 and tostring(q.level) or "?"
+  local words = {}
+  if q.bucket ~= "turnin" and QR.colorWord[q.color or "yellow"] and QR.colorWord[q.color or "yellow"] ~= "" then
+    words[#words + 1] = QR.colorWord[q.color or "yellow"]
+  end
+  -- a group quest: "[29+]" and "group", like the game's quest log
+  if q.elite and not q.dungeon then words[#words + 1] = "group" end
+  local lvl = (q.level and q.level > 0 and tostring(q.level) or "?") .. ((q.elite and not q.dungeon) and "+" or "")
   local s = C(QR.colorHex[q.color or "yellow"] or "ffffff", "[" .. lvl .. "] " .. (q.title or "?"))
-  if word ~= "" then s = s .. " (" .. word .. ")" end
+  if #words > 0 then s = s .. " (" .. table.concat(words, ", ") .. ")" end
   if extras then
     if q.xp and q.xp > 0 then s = s .. C(GREY, "  +" .. QR.FormatNumber(q.xp) .. " xp") end
     if q.shared and #q.shared > 0 then s = s .. C(GREEN, "  with " .. table.concat(q.shared, ", ")) end
@@ -145,7 +150,7 @@ local function StopRows(rows, s, prefix, withTravel, verdict, bind)
   if s.ding then head = head .. "  [LEVEL " .. s.ding .. " AROUND HERE]" end
   local names = {}
   if s.kind then
-    names[1] = (s.kind == "trainer" and "Class trainer") or (s.kind == "repair" and "Repair") or (s.kind == "vendor" and "Sell junk")
+    names[1] = (s.kind == "trainer" and ("Class trainer" .. (s.brief and (": " .. s.brief) or ""))) or (s.kind == "repair" and "Repair") or (s.kind == "vendor" and "Sell junk")
       or (s.kind == "ah" and "Auction house") or (s.kind == "dungeon" and ((s.label or "Dungeon") .. " entrance"))
       or (s.kind == "explore" and ("explore " .. (s.label or "subzone"))) or s.kind
   else
@@ -192,9 +197,8 @@ local function StopRows(rows, s, prefix, withTravel, verdict, bind)
   end
   if withTravel and s.hearthTip then
     local h = s.hearthTip
-    rows[#rows + 1] = { kind = "note", icon = "hearth", text = "   " .. C(GOLD, "Set your hearth here: ") ..
-      (h.inn.name or "the innkeeper") .. " is " .. Yards(h.distance) .. " away" ..
-      C(GREY, ". Saves ~" .. QR.FormatTime(h.saving) .. " on the rest of this route") }
+    rows[#rows + 1] = { kind = "note", icon = "hearth", text = "   " .. C(GOLD, "Suggestion: ") .. "set your hearth here. " ..
+      (h.inn.name or "The innkeeper") .. " is " .. Yards(h.distance) .. " away" }
   end
   if s.kind == "ah" then
     local need = {}
@@ -298,6 +302,16 @@ local function StepPin(step, p)
     kind = (#(step.items or {}) == 0 and step.services[1] and step.services[1].kind) or nil }
 end
 
+-- What a service step says to do. Every kind is named: anything unnamed used to fall through to
+-- "SELL JUNK", so an explore stop's step said SELL JUNK with half-empty bags (Sam, 5 Dec).
+local SERVICE_WORD = { trainer = "TRAIN", repair = "REPAIR", vendor = "SELL JUNK", ah = "AUCTION HOUSE",
+  explore = "EXPLORE", dungeon = "DUNGEON ENTRANCE" }
+function QR.ServiceStepWord(kind)
+  if SERVICE_WORD[kind] then return SERVICE_WORD[kind] end
+  local word = tostring(kind or ""):gsub("(%l)(%u)", "%1 %2") -- flightMaster: FLIGHT MASTER
+  return string.upper(word)
+end
+
 local function NowRows(rows, s, r, st, verdict, bind, compact)
   local steps, now = r.steps or {}, r.now
   local p = st.player
@@ -398,6 +412,12 @@ local function NowRows(rows, s, r, st, verdict, bind, compact)
   if now.kind == "unknown" then
     rows[#rows + 1] = { kind = "note", icon = "alert", text = "   " .. C(GREY, "No location yet: Headway learns it as you play it") }
   end
+  -- (the first stop's notes: before this, only numbered stops showed the hearth suggestion)
+  if s.hearthTip then
+    local h = s.hearthTip
+    rows[#rows + 1] = { kind = "note", icon = "hearth", text = "   " .. C(GOLD, "Suggestion: ") .. "set your hearth here. " ..
+      (h.inn.name or "The innkeeper") .. " is " .. Yards(h.distance) .. " away" }
+  end
   if not compact then
     -- the quests at this step, with their usual clicks (open in log, skip, hide...)
     local n0 = #rows
@@ -406,7 +426,7 @@ local function NowRows(rows, s, r, st, verdict, bind, compact)
       table.remove(rows, n0 + 1) -- (StopRows' own header: the Now row is the header)
     end
     for _, sv in ipairs(now.services or {}) do
-      local word = sv.kind == "trainer" and "TRAIN" or sv.kind == "repair" and "REPAIR" or "SELL JUNK"
+      local word = QR.ServiceStepWord(sv.kind)
       rows[#rows + 1] = { text = "   " .. C(GOLD, word) .. (sv.why and C(GREY, "  - " .. sv.why) or ""), kind = "item", icon = sv.kind }
     end
   else
@@ -480,6 +500,20 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
       C(GREY, ". It picks up where you left off when you're back outside.") }
   end
 
+  -- What's waiting at your trainer (Training.lua): one line, click to add the trainer stop.
+  local tn = QR.TrainingNotice and select(2, pcall(QR.TrainingNotice, st.level)) or nil
+  if type(tn) == "table" then
+    local act = tn.added and C(GREY, "  - on your route (click to take it off)") or C(GREY, "  - click to add the trainer to your route")
+    local tip = {}
+    for _, l in ipairs(tn.tip or {}) do tip[#tip + 1] = l end
+    tip[#tip + 1] = tn.added and "Click: take the trainer off your route" or "Click: add the trainer to your route"
+    tip[#tip + 1] = "Right-click: hide this until new spells are due"
+    rows[#rows + 1] = { kind = "meta", icon = "star", warn = tn.key or nil, training = true,
+      text = (tn.key and C(GOLD, tn.text) or tn.text) .. act, tip = tip,
+      onClick = function() QR.ToggleTrainerStop() end,
+      onRightClick = function() QR.DismissTrainingNotice() end }
+  end
+
   -- Things to act on now go first. Dungeons aren't among them: a good dungeon is an option
   -- (it needs a group), shown in its own card further down, not a reason to drop the route.
   local allBag = QR.GSBagUpgrades and QR.GSBagUpgrades() or {}
@@ -489,13 +523,9 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
   end
   verdict.bagUpgrades = bagUps
   verdict.bagLater = bagLater
-  if verdict.level == "high" or #bagUps > 0 then
-    local n = (verdict.level == "high" and 1 or 0) + #bagUps
+  if #bagUps > 0 then
+    local n = #bagUps
     CardOpen(rows, "priority", "High priority", C(ORANGE, "HIGH PRIORITY"), n .. (n == 1 and " thing" or " things") .. " to act on", "warn")
-    if verdict.level == "high" then
-      rows[#rows + 1] = { text = "   " .. C(GOLD, "Gear: ") .. (verdict.advice or "") .. C(GREY, "  (details in GEAR below)"),
-        kind = "item", icon = "gear" }
-    end
     for _, b in ipairs(bagUps) do
       local how = QR.GSDescribe(b.pct, b.slot)
       rows[#rows + 1] = { text = "   " .. C(GOLD, "Equip from your bags: ") .. b.name .. C(GREY, "  (" .. how .. ", by GearScout)"),
@@ -516,36 +546,22 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     (rested > 0 and ("  -  rested " .. rested .. "% of a level") or ""),
     kind = "xp", level = st.level, class = st.class, pct = st.xpMax > 0 and st.xp / st.xpMax or 0,
     rested = st.xpMax > 0 and (st.rested or 0) / st.xpMax or 0, restedPct = rested, xpPct = pct,
-    proj = st.xpMax > 0 and projXP / st.xpMax or 0,
+    proj = 0, -- (the route's XP isn't projected on the bar: see below)
     secure = "character" }
 
-  -- XP: this route, and your pace
-  local routeXP = 0
-  for _, s in ipairs(r.stops) do
-    for _, it in ipairs(s.items or {}) do
-      if it.q.bucket ~= "pickup" and not it.q.projected and it.q.xp then routeXP = routeXP + it.q.xp end
-    end
-  end
-  -- One short line; the exact numbers and your pace are in its tooltip.
-  local pace = QR.Pace and QR.Pace()
-  local paceLine = pace and ("Your pace: " .. QR.FormatNumber(pace.perHour) .. " xp/hour, next level in ~" .. QR.FormatTime(pace.toLevel)) or nil
-  local routeTime = tinfo.routeTime or 0
-  if routeXP > 0 and st.xpMax > 0 then
-    local tip = { "This route", "~" .. QR.FormatNumber(routeXP) .. string.format(" xp: %.1f levels", routeXP / st.xpMax) }
-    if routeTime > 60 then
-      tip[#tip + 1] = "About " .. QR.FormatTime(routeTime) .. string.format(", ~%s xp/hour", QR.FormatNumber(math.floor(routeXP / routeTime * 3600 / 100 + 0.5) * 100))
-    end
-    if paceLine then tip[#tip + 1] = paceLine end
-    rows[#rows + 1] = { kind = "summary", text = "Route: ~" .. ShortXP(routeXP) .. string.format(" xp (%.1f levels)", routeXP / st.xpMax) ..
-      (routeTime > 0 and ("  -  about " .. QR.FormatTime(routeTime)) or ""),
-      tip = tip, routeXP = routeXP, routeTime = tinfo.routeTime, pace = pace and pace.perHour or nil }
-  elseif paceLine then
-    rows[#rows + 1] = { kind = "meta", text = C(GREY, paceLine) }
-  end
+  -- (No route XP total, time or pace here: Sam, 5 Dec, minutes and xp per hour aren't how a player
+  -- plans; the level-up point on the route is the milestone that matters.)
+  if not (run or xrun) then QR.FirstRows(rows, st, r) end
   if r.hearthTip then
     local h = r.hearthTip
-    rows[#rows + 1] = { kind = "meta", icon = "hearth", text = C(GOLD, "Tip: ") .. "set your hearth at " .. (h.inn.name or "the inn") ..
-      " (" .. (QR.MapName(h.inn.uiMap) or "?") .. ") when you pass it at stop " .. h.stop .. C(GREY, ": saves ~" .. QR.FormatTime(h.saving)) }
+    rows[#rows + 1] = { kind = "meta", icon = "hearth", text = C(GOLD, "Suggestion: ") .. "set your hearth at " ..
+      (h.town or h.inn.name or "the inn") .. ", near your quests" .. (h.zone and (" in " .. h.zone) or "") ..
+      C(GREY, ". Now: " .. (st.bind or "?") .. ". " .. (h.inn.name or "The innkeeper") ..
+      (h.stop and (h.stop == 1 and ", at your first stop" or (", near stop " .. h.stop)) or "")) }
+  end
+  if st.pickupsLeftOut then
+    rows[#rows + 1] = { kind = "meta", icon = "log", text = "Quest log full: " .. st.pickupsLeftOut .. " more quest" ..
+      (st.pickupsLeftOut == 1 and "" or "s") .. " to pick up on the way" .. C(GREY, " (turn some in, or make room, to add them)") }
   end
   local party = QR.PartySummary and QR.PartySummary(st) or {}
   if #party > 0 then rows[#rows + 1] = { kind = "meta", icon = "party", text = "Party with Headway: " .. table.concat(party, ", ") } end
@@ -567,14 +583,10 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
         secure = hs.have and "hearth" or nil, secureInfo = { bind = st.bind, ready = hs.ready, remaining = hs.remaining } }
     end
   end
-  -- The quest log line shows only when it's nearly full or the route's pick-ups won't fit.
+  -- The quest log line shows only when it's full or nearly (one line, no card: Sam, 5 Dec).
   if abandon and (abandon.nearlyFull or abandon.overflow) then
-    local full = C(ORANGE, "  (nearly full: see ABANDON)")
-    if abandon.overflow then
-      full = C(ORANGE, "  (no room for the route's pick-ups: see ABANDON)")
-    end
-    rows[#rows + 1] = { kind = "meta", icon = "log", text = "Quest log: " .. abandon.count .. " of " .. abandon.capacity .. full,
-      secure = "questlog" }
+    rows[#rows + 1] = { kind = "meta", icon = "log", secure = "questlog",
+      text = "Quest log: " .. abandon.count .. " of " .. abandon.capacity .. (abandon.count >= abandon.capacity and C(ORANGE, "  (full)") or "") }
   end
   local used, total, free
   if QR.BagSlots then used, total, free = QR.BagSlots() end
@@ -587,17 +599,22 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
       rows[#rows + 1] = { pin = pin, kind = "meta", warn = true, iconFull = true, iconTex = "Interface\\DialogFrame\\UI-Dialog-Icon-AlertNew",
         text = C(GOLD, "Bags: ") .. C("ff3333", used .. "/" .. total) .. C(GOLD, "  - Sell junk") ..
           C(GREY, "  (" .. free .. " free)"), secure = "bags", bigger = 2 }
-    else
-      rows[#rows + 1] = { kind = "meta", icon = "bags", text = "Bags: " .. used .. "/" .. total, secure = "bags" }
     end
+    -- (with room in your bags there's nothing to say)
+  end
+  -- Gear: no card (GearScout does that better; Sam, 5 Dec). An item in your bags you can't use yet
+  -- is said once, with the route's facts.
+  for _, b in ipairs(verdict.bagLater or {}) do
+    local need = b.needs:find("^level ") and ("usable at " .. b.needs) or ("needs " .. b.needs .. ": train it at a weapon master")
+    if b.needs == "Mail" or b.needs == "Plate Mail" then need = "needs " .. b.needs .. ": learned at level 40"
+    elseif b.needs == "Shield" then need = "needs Shield: learn it from your class trainer" end
+    rows[#rows + 1] = { kind = "meta", icon = "gear", text = C(GOLD, "In your bags: ") .. b.name ..
+      C(GREY, "  (" .. QR.GSDescribe(b.pct, b.slot) .. ", " .. need .. ")"), item = b.link or (b.item and ("item:" .. b.item)) or nil }
   end
   if not st.hasDB then
     rows[#rows + 1] = { kind = "meta", warn = true, text = C(ORANGE, "Questie's database isn't loaded, so locations are unknown. Quests are grouped but not routed.") }
   elseif st.player and not st.player.x then
     rows[#rows + 1] = { kind = "meta", warn = true, text = C(ORANGE, "Can't read your position here (instances hide it), so the order ignores distance.") }
-  end
-  if verdict.level == "high" then
-    rows[#rows + 1] = { kind = "meta", warn = true, text = C(ORANGE, "Gear is holding you back: see GEAR at the bottom.") }
   end
   if r.budget then
     local b = r.budget
@@ -634,7 +651,7 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     -- The route you're following is the run: it gets the route's card (numbers, focus).
     CardOpen(rows, "route", "Dungeon Run: " .. run.name, C(GOLD, "DUNGEON RUN: " .. run.name:upper()), stopsText)
     rows[#rows + 1] = { kind = "note", icon = "dungeon", text = "   " .. (run.entered
-      and ("You've been inside. " .. (QR.styleNames[run.prev] or "Standard") .. " questing comes back when you leave.")
+      and "You've been inside. Your questing route comes back when you leave."
       or (run.pickups > 0 and "Pick up its quests on the way, then meet your group at the entrance."
         or "Nothing to pick up first: head to the entrance and meet your group.")) }
     if not run.entered then
@@ -688,25 +705,6 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     end
   else
     CardOpen(rows, "route", "Quest route", C(GOLD, "QUEST ROUTE"), stopsText)
-    -- Quick style buttons in the header while questing (the session picker has the rest).
-    local style = (QR.Opt and QR.Opt("routeStyle")) or "efficient"
-    if style == "efficient" or style == "chill" or style == "group" or style == "legacy" then
-      local budget = QR.Opt("budget") or 0
-      local chips = {
-        { kind = "efficient", text = "Standard", tip = "Standard: the most XP for your time." },
-        { kind = "chill", text = "Chill", tip = "Chill: no long grinds or hard quests, fewer pick-ups." },
-      }
-      if style == "group" then chips[#chips + 1] = { kind = "group", text = "Group", tip = "Group: elite quests on the route, dungeons rank higher." } end
-      if style == "legacy" or (QR.LegacyData and QR.LegacyData()) then
-        chips[#chips + 1] = { kind = "legacy", text = "Legacy", tip = "Legacy leveling: Standard, plus quests and subzones that earn Legacy progress." }
-      end
-      for _, c in ipairs(chips) do
-        c.active = c.kind == style and budget == 0
-        local kind = c.kind
-        c.onClick = function() QR.QuickStyle(kind) end
-      end
-      rows[#rows].chips = chips
-    end
     if done > 0 and nStops > 0 then rows[#rows].progress = done / (done + nStops) end
     -- The plan (4.0): which zone the route is about, and a quiet question when it may be time to
     -- switch (left-click switches, right-click keeps the plan).
@@ -733,15 +731,34 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
           local saved = QuestRouteCharDB and QuestRouteCharDB.plan
           if saved and saved.uiMap == plan.uiMap then saved.chosen = nil end
         end
+        -- Why the best pick changed, when it changed on a level-up: the zone that leads is kept with
+        -- the level it took the lead at, so the switch line can say "since you reached 24; next on
+        -- your path: Camp Taurajo" (Sam's druid at 24, sent from Ashenvale back to the Barrens
+        -- with no word why; 4 Dec). A lead that changed between levels (you finished a zone's open
+        -- quests) gets no reason: it's the ordinary course of questing.
+        local lead = QuestRouteCharDB and QuestRouteCharDB.zoneLead
+        if okOpts and best and QuestRouteCharDB and st.level then
+          if not lead or lead.uiMap ~= best.uiMap then
+            local ding = lead and lead.level and st.level > lead.level
+            lead = { uiMap = best.uiMap, level = st.level, ding = ding and st.level or nil }
+            QuestRouteCharDB.zoneLead = lead
+          else
+            lead.level = st.level
+          end
+        end
         if okOpts and best and not best.current then
           local by = (QR.planRules and QR.planRules.betterBy) or 1.5
           local kept = QuestRouteCharDB and QuestRouteCharDB.plan and QuestRouteCharDB.plan.kept
           local keptIt = kept and kept.zone == best.uiMap and kept.at and ((time and time()) or 0) - kept.at < QR.planRules.keepFor
           for _, e in ipairs(list or {}) do
             if e.current and not keptIt then
-              local clearly = best.score >= by * math.max(e.score, 0.1)
+              -- (scores in levels of runway: a level or more further is clearly better)
+              local clearly = (best.runway and e.runway) and (best.score - e.score >= 1) or best.score >= by * math.max(e.score, 0.1)
+              local because = lead and lead.uiMap == best.uiMap and lead.ding and
+                ("since you reached " .. lead.ding)
               plan.suggest = { uiMap = best.uiMap, name = best.name,
-                text = best.name .. (clearly and " is your best pick now" or " is a little better now"),
+                text = best.name .. (clearly and " is your best pick now" or " is a little better now") ..
+                  (because and (" (" .. because .. ")") or ""),
                 whyList = best.whyList }
             end
           end
@@ -782,25 +799,29 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     rows[n0 + 1].stopIndex = i
     for j = n0 + 2, #rows do rows[j].detailOf = i; rows[j].detailSig = s.sig; rows[j].ownerStop = s end
   end
+  -- Quests the Chill style leaves out, named at the end of the route, never in a card of their own.
+  if not (run or xrun) then
+    for _, q in ipairs(r.held or {}) do
+      rows[#rows + 1] = { kind = "item", icon = "skip", q = q, text = "   " .. C(GREY, "Left out by Chill (" .. (q.styleHeld or "hard") .. "): ") ..
+        QuestLabel(q, true) }
+    end
+  end
   -- (Your changes, what you skipped, hid or chose, live in the window's footer: UI.lua.)
 
   -- On a Dungeon Run (or exploring), your questing route waits in its own card, with a button to switch back.
   if run or xrun then
     local qs = r.questStops or {}
-    local back = QR.styleNames[(run or xrun).prev] or "Standard"
     CardOpen(rows, "questroute", "Quest route", C(GOLD, "QUEST ROUTE") .. "  " .. C(GREY, "waiting"),
       #qs .. (#qs == 1 and " stop" or " stops") .. " waiting")
     if xrun then
       local prevStyle = xrun.prev or "efficient"
       rows[#rows].button = { text = "Switch", onClick = function() QR.SetRouteStyle(prevStyle) end,
-        tip = "Stop exploring and go back to " .. back .. " questing." }
-      rows[#rows + 1] = { kind = "note", icon = "clock", text = "   " .. C(GREY, "Your " .. back ..
-        " route, waiting while you explore. Switch to follow it now.") }
+        tip = "Stop exploring and go back to questing." }
+      rows[#rows + 1] = { kind = "note", icon = "clock", text = "   " .. C(GREY, "Your questing route, waiting while you explore. Switch to follow it now.") }
     else
       rows[#rows].button = { text = "Switch", onClick = function() if QR.EndDungeonRun then QR.EndDungeonRun("cancel") end end,
-        tip = "End the Dungeon Run and go back to " .. back .. " questing." }
-      rows[#rows + 1] = { kind = "note", icon = "clock", text = "   " .. C(GREY, "Your " .. back ..
-        " route, waiting until you've been in and come back out. Switch to follow it now.") }
+        tip = "End the Dungeon Run and go back to questing." }
+      rows[#rows + 1] = { kind = "note", icon = "clock", text = "   " .. C(GREY, "Your questing route, waiting until you've been in and come back out. Switch to follow it now.") }
     end
     local shown = 0
     for _, s in ipairs(qs) do
@@ -811,11 +832,6 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     if #qs > shown then add("   " .. C(GREY, "+" .. (#qs - shown) .. " more stops")) end
   end
 
-  local function stopSection(key, cardTitle, title, note, list)
-    if #list == 0 then return end
-    CardOpen(rows, key, cardTitle, C(GOLD, title) .. "  " .. C(GREY, note), #list .. (#list == 1 and " stop" or " stops") .. " - " .. note)
-    for _, s in ipairs(list) do StopRows(rows, s, "- ", false, verdict) end
-  end
   -- Class quests: core ones on the route, optional ones you can add
   local cq = st.classQuests
   if cq and (#cq.core > 0 or #cq.optional > 0) then
@@ -842,13 +858,10 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     end
   end
 
-  stopSection("outofway", "Out of the way", "OUT OF THE WAY", "small reward for a long trip; fit in when passing", r.outOfWay or {})
-  if r.budget and r.cut and #r.cut > 0 then
-    stopSection("cut", "Doesn't fit in " .. r.budget.minutes .. " min", "DOESN'T FIT IN " .. r.budget.minutes .. " MIN",
-      "the least XP for the time they take; next session", r.cut)
-  end
-  stopSection("otherzones", "Other zones", "OTHER ZONES", "not in this zone's plan", r.otherZones or {})
-  stopSection("elsewhere", "Other continent", "OTHER CONTINENT", "when you next travel there", r.elsewhere or {})
+  -- What else: the other things that make sense to do now, each with its facts and one click
+  -- (Sam, 5 Dec: not a second quest log; it replaced Out of the way, Other zones, Other continent,
+  -- Doesn't fit, Group / elite and No location data).
+  if not (run or xrun) then QR.RenderWhatElse(rows, st, r, dungeons) end
 
   -- Legacy: what's left of the challenges Headway can route, with one-click switches
   local L = QR.LegacyData and QR.LegacyData()
@@ -908,76 +921,235 @@ function QR.Render(st, r, tinfo, verdict, dungeons, indexReady, abandon)
     end
   end
 
-  local function section(title, list, note, showRemaining, key, cardTitle)
-    if #list == 0 then return end
-    CardOpen(rows, key, cardTitle, C(GOLD, title) .. "  " .. C(GREY, note), #list .. (#list == 1 and " quest" or " quests"))
-    for _, q in ipairs(list) do
-      local extra = ""
-      if showRemaining then
-        local rem = Remaining(q)
-        if rem ~= "" then extra = extra .. "  > " .. rem end
-      end
-      local pin
-      if q.spot and q.spot.uiMap and q.spot.zx then
-        extra = extra .. "  (" .. Where(QR.MapName(q.spot.uiMap), q.spot.zx, q.spot.zy) .. ")"
-        pin = { uiMap = q.spot.uiMap, zx = q.spot.zx, zy = q.spot.zy, label = q.title }
-      end
-      if q.header then extra = extra .. "  [" .. q.header .. "]" end
-      rows[#rows + 1] = { text = "   " .. QuestLabel(q) .. extra, pin = pin, quest = { id = q.id, title = q.title, where = pin },
-        kind = "item", icon = "objective" }
-    end
-  end
   QR.RenderDungeons(rows, st, r, dungeons, indexReady)
-  section("GROUP / ELITE", r.buckets.group, "bring friends", true, "group", "Group and elite")
-  local style = QR.QuestingStyle and QR.QuestingStyle() or "efficient"
-  section("LATER", r.buckets.later, style == "chill" and "too high for now, or left out by the Chill style" or "too high for now", false, "later", "Later")
-  section("NO LOCATION DATA", r.buckets.nodata, "learned as you make progress, or select it in your quest log and type /hw mark", true, "nodata", "No location yet")
-  QR.RenderAbandon(rows, abandon)
-  if QR.RenderSession then QR.RenderSession(rows) end
 
-  -- Gear
-  local g = st.gear
-  local word = verdict.level == "high" and C(ORANGE, "HIGH") or verdict.level == "medium" and C(MID, "MEDIUM") or C(GREEN, "LOW")
-  local weakN = #g.empty + #g.poor + #g.outdated
-  CardOpen(rows, "gear", "Gear", C(GOLD, "GEAR") .. "  priority: " .. word,
-    (verdict.level == "high" and "high" or verdict.level == "medium" and "medium" or "low") .. " priority" ..
-    (weakN > 0 and (" - " .. weakN .. " weak slot" .. (weakN == 1 and "" or "s")) or ""),
-    verdict.level == "high" and "warn" or nil)
-  add("   " .. verdict.advice)
-  for _, reason in ipairs(verdict.reasons) do add("   - " .. reason) end
-  if #g.empty > 0 then add("   Empty: " .. table.concat(g.empty, ", ")) end
-  if #g.poor > 0 then add("   White/gray: " .. table.concat(g.poor, ", ")) end
-  if #g.outdated > 0 then add("   Outdated: " .. table.concat(g.outdated, ", ")) end
-  if verdict.level ~= "low" then
-    add("   " .. C(GREY, "Gold on hand: " .. QR.FormatMoney(st.money) .. ". Cheap greens are enough; the weapon matters most."))
-  end
-  if QR.GS and QR.GS() then
-    local okR, role = pcall(QR.GS().GetRole)
-    if not okR then role = nil end
-    add("   " .. C(GREY, "Quest rewards and dungeon gear are scored by GearScout" .. (role and (" for your " .. role .. " stats") or "") .. "."))
-  end
-  for _, b in ipairs(verdict.bagLater or {}) do
-    local need = b.needs:find("^level ") and ("usable at " .. b.needs) or ("needs " .. b.needs .. ": train it at a weapon master")
-    if b.needs == "Mail" or b.needs == "Plate Mail" then need = "needs " .. b.needs .. ": learned at level 40"
-    elseif b.needs == "Shield" then need = "needs Shield: learn it from your class trainer" end
-    rows[#rows + 1] = { kind = "note", icon = "gear", text = "   " .. C(GOLD, "In your bags: ") .. b.name ..
-      C(GREY, "  (" .. QR.GSDescribe(b.pct, b.slot) .. ", " .. need .. ")"), item = b.link or (b.item and ("item:" .. b.item)) or nil }
-  end
-  if not (QR.GS and QR.GS()) and QR.GSInstalled and QR.GSInstalled() and QR.Opt("useGearScout") ~= false then
-    add("   " .. C(GREY, "GearScout is still scanning; its scores will show here shortly."))
-  end
-  if QR.GSInstalled and QR.GSInstalled() then
-    rows[#rows + 1] = { kind = "note", icon = "gear", text = C(GOLD, "Open GearScout"),
-      onClick = function() QR.OpenGearScout() end, tip = { "GearScout", "Click: open GearScout's window (/gs ui)" } }
-  end
   CardClose(rows)
   return rows
 end
 
 
-local DUNGEON_WORD = {
-  high = "GOOD", medium = "MAYBE", low = "IF INVITED", wait = "TOO LOW", outgrown = "OUTGROWN",
-}
+local zoneOptCache = {}
+-- The What else card (see QR.Render). One title row and a tag row per direction; a click takes
+-- you there (plans the zone, opens the dungeon picker, switches the style).
+function QR.RenderWhatElse(rows, st, r, dungeons)
+  local function Zone(uiMap)
+    local z = uiMap and (QR.ZoneMapOf and QR.ZoneMapOf(uiMap) or uiMap)
+    return z, z and QR.MapName(z) or nil
+  end
+  local function Plural(n, word) return n .. " " .. word .. (n == 1 and "" or "s") end
+  local function Tags(list)
+    local t = {}
+    for _, c in ipairs(list) do t[#t + 1] = c.text end
+    return "   " .. C(GREY, table.concat(t, "  |  "))
+  end
+  local dirs = {}
+  local function Direction(title, icon, tags, onClick, tip)
+    dirs[#dirs + 1] = { title = title, icon = icon, tags = tags, onClick = onClick, tip = tip }
+  end
+  local style = QR.Opt and QR.Opt("routeStyle") or "efficient"
+
+  -- Dungeons
+  local rec, inRange = 0, 0
+  local recNames, rangeNames = {}, {}
+  for _, d in ipairs(dungeons or {}) do
+    if d.level ~= "wait" and d.level ~= "outgrown" then
+      inRange = inRange + 1
+      rangeNames[#rangeNames + 1] = d.name .. "  " .. d.minL .. "-" .. d.maxL
+      if d.recommended then rec = rec + 1; recNames[#recNames + 1] = d.name end
+    end
+  end
+  if inRange > 0 then
+    local tags = {}
+    if rec > 0 then tags[#tags + 1] = { icon = "star", text = rec .. " recommended", tip = { "Recommended", unpack(recNames) } } end
+    tags[#tags + 1] = { icon = "dungeon", text = inRange .. " in your range", tip = { "In your range", unpack(rangeNames) } }
+    local tip = { "Dungeon Run" }
+    for _, n in ipairs(recNames) do tip[#tip + 1] = { left = n, right = "Recommended" } end
+    tip[#tip + 1] = ""
+    tip[#tip + 1] = { "Click: pick a dungeon" }
+    Direction("Dungeon Run", "dungeon", tags, function() if QR.ShowDungeonPicker then QR.ShowDungeonPicker(QR.last) end end, tip)
+  end
+
+  -- Other zones: your quests there, by zone, most first. "Ready to turn in" only for quests whose
+  -- work you've done (Sam, 5 Dec: a quest that only sends you to talk to someone is just a quest).
+  -- A quest's planned turn-in isn't counted: the quest is counted where its work is.
+  local planZone = Zone(st.plan and st.plan.uiMap)
+  local byZone, zones, more = {}, {}, {}
+  local function Ready(q) return q.complete and QR.QuestHasWork and QR.QuestHasWork(q.id) end
+  local function addStop(s)
+    local z, name = Zone(s.uiMap)
+    if not z then return end
+    local e = byZone[z]
+    if not e then e = { uiMap = z, name = name or "?", quests = 0, ready = 0, seen = {} }; byZone[z] = e; zones[#zones + 1] = e end
+    for _, it in ipairs(s.items or {}) do
+      local q = it.q
+      if q and not q.projected and not e.seen[q] then
+        e.seen[q] = true
+        if Ready(q) then e.ready = e.ready + 1 else e.quests = e.quests + 1 end
+      end
+    end
+  end
+  for _, s in ipairs(r.otherZones or {}) do addStop(s) end
+  for _, s in ipairs(r.elsewhere or {}) do addStop(s) end
+  -- Stops left off the route: in another zone they're that zone's; in the zone you're questing in,
+  -- they're just more quests there (Sam, 5 Dec: Steelsnap is a Thousand Needles quest).
+  for _, s in ipairs(r.outOfWay or {}) do
+    if planZone and Zone(s.uiMap) ~= planZone then addStop(s)
+    else
+      local best
+      for _, o in ipairs(r.stops or {}) do
+        if o.cont == s.cont and o.x and s.x then
+          local d = QR.Dist(o, s)
+          if d and (not best or d < best) then best = d end
+        end
+      end
+      for _, it in ipairs(s.items or {}) do if it.q and not it.q.projected then more[#more + 1] = { q = it.q, d = best } end end
+    end
+  end
+  for i = #zones, 1, -1 do if zones[i].quests + zones[i].ready == 0 then byZone[zones[i].uiMap] = nil; table.remove(zones, i) end end
+  table.sort(zones, function(a, b) return (a.quests + a.ready) > (b.quests + b.ready) end)
+  -- Other zones as the zone chooser would show them: where you could level next, with what each
+  -- holds for you (Sam, 5 Dec: a preview of the chooser, not your quest log by zone). Weighed at
+  -- most once a minute, or when your level or zone plan changes: it looks at every zone's quests.
+  local options
+  if QR.PlanZoneOptions and st.plan then
+    local key = (st.level or 0) .. ":" .. tostring(st.plan.uiMap) .. ":" .. #(st.quests or {})
+    local now = GetTime and GetTime() or 0
+    if zoneOptCache.key ~= key or now - (zoneOptCache.t or 0) > 60 then
+      local ok, list = pcall(QR.PlanZoneOptions, { st = st, dungeons = dungeons })
+      zoneOptCache.key, zoneOptCache.t, zoneOptCache.list = key, now, ok and list or nil
+    end
+    options = {}
+    for _, e in ipairs(zoneOptCache.list or {}) do if not e.current and #options < 4 then options[#options + 1] = e end end
+    if #options == 0 then options = nil end
+  end
+  if options then
+    local tags = { { icon = "zone", text = Plural(#options, "zone") .. " to level in" } }
+    local nlog, nready = 0, 0
+    for _, e in ipairs(zones) do nlog, nready = nlog + e.quests, nready + e.ready end
+    local where = { "Your quests elsewhere" }
+    for _, e in ipairs(zones) do
+      local bits = {}
+      if e.quests > 0 then bits[#bits + 1] = Plural(e.quests, "quest") end
+      if e.ready > 0 then bits[#bits + 1] = e.ready .. " ready to turn in" end
+      where[#where + 1] = { left = e.name, right = table.concat(bits, ", ") }
+    end
+    if nlog > 0 then tags[#tags + 1] = { icon = "log", text = Plural(nlog, "quest") .. " of yours elsewhere", tip = where } end
+    if nready > 0 then tags[#tags + 1] = { icon = "check", text = nready .. " ready to turn in elsewhere", tip = where } end
+    dirs[#dirs + 1] = { title = "Other zones", icon = "zone", tags = tags, options = options,
+      onClick = function() if QR.ShowZoneChooser then QR.ShowZoneChooser(QR.last) end end,
+      tip = { "Other zones", "Where you could level instead, as the zone chooser weighs them.", "", { "Click: open the zone chooser" } } }
+  elseif #zones > 0 then
+    local nq, nt = 0, 0
+    for _, e in ipairs(zones) do nq, nt = nq + e.quests, nt + e.ready end
+    local tags = {}
+    if nq > 0 then tags[#tags + 1] = { icon = "log", text = Plural(nq, "quest") } end
+    if nt > 0 then tags[#tags + 1] = { icon = "check", text = nt .. " ready to turn in" } end
+    tags[#tags + 1] = { icon = "zone", text = Plural(#zones, "zone") }
+    dirs[#dirs + 1] = { title = "Other zones", icon = "zone", tags = tags, zones = zones,
+      tip = { "Other zones", "Your quests in other zones. Click a zone to plan your route there." } }
+  end
+
+  -- Group quests here
+  -- (a switch: on, they're on the route and this says so; off, they wait here)
+  local on = QR.Opt and QR.Opt("groupQuests")
+  local group = {}
+  if on then
+    for _, q in ipairs(st.quests or {}) do if q.elite and not q.dungeon and not q.complete then group[#group + 1] = q end end
+  else
+    group = r.buckets and r.buckets.group or {}
+  end
+  if #group > 0 then
+    local tip = { "Group quests" }
+    for _, q in ipairs(group) do tip[#tip + 1] = { left = q.title or "?", right = q.level and ("level " .. q.level) or "" } end
+    tip[#tip + 1] = ""
+    tip[#tip + 1] = { on and "Click: take them off your route" or "Click: put them on your route (for when you have a group)" }
+    Direction("Group quests", "party", { { icon = "party", text = #group .. (on and " on your route" or " in your log") } },
+      function() QR.SetOpt("groupQuests", not on); if QR.ClearRouteCache then QR.ClearRouteCache() end; if QR.Refresh then QR.Refresh() end end, tip)
+  end
+
+  -- Explore (Legacy: Explorer): the undiscovered subzones of the zone you're in
+  local L = QR.LegacyData and QR.LegacyData()
+  local here = L and st.player and st.player.mapID and L.explore.zones[(QR.MapName(st.player.mapID) or ""):lower()]
+  if here and not here.done and here.left > 0 and style ~= "explore" then
+    local names = {}
+    for _, sz in ipairs(here.subs) do if not sz.done then names[#names + 1] = sz.name end end
+    local tip = { "Legacy: Explorer", "Undiscovered in " .. here.name .. ": " .. table.concat(names, ", "), "",
+      { "Click: route through them (your questing route waits)" } }
+    local zname = here.name
+    Direction("Legacy: explore " .. here.name, "explore",
+      { { icon = "star", text = "Explorer" }, { icon = "zone", text = Plural(here.left, "subzone") .. " left" } },
+      function() QR.SetRouteStyle("explore", zname) end, tip)
+  end
+
+  -- More quests in the zone you're questing in, left off this route (far from the rest of it)
+  if #more > 0 then
+    local zname = planZone and QR.MapName(planZone) or "this zone"
+    local tip = { "More in " .. zname, "Your quests here that this route leaves out." }
+    for _, f in ipairs(more) do tip[#tip + 1] = { left = f.q.title or "?", right = f.d and (Yards(f.d) .. " from the route") or "" } end
+    Direction("More in " .. zname, "log", { { icon = "log", text = Plural(#more, "quest") } }, nil, tip)
+  end
+
+  -- Past your time budget
+  if r.budget and r.cut and #r.cut > 0 then
+    Direction("After your " .. r.budget.minutes .. " min", "clock", { { icon = "clock", text = Plural(#r.cut, "stop") } }, nil,
+      { "After your time budget", "The stops that don't fit; they're first next session." })
+  end
+
+  local nodata = r.buckets and r.buckets.nodata or {}
+  if #dirs == 0 and #nodata == 0 then return end
+  CardOpen(rows, "whatelse", "What else", C(GOLD, "WHAT ELSE"), Plural(#dirs, "option"))
+  for _, d in ipairs(dirs) do
+    -- (a tag is a button of its own: it takes the row's click, and shows its own tip if it has one)
+    for _, t in ipairs(d.tags) do t.onClick = t.onClick or d.onClick end
+    rows[#rows + 1] = { kind = "stop", icon = d.icon, title = d.title, text = d.title, onClick = d.onClick, tip = d.tip }
+    rows[#rows + 1] = { kind = "tags", tags = d.tags, onClick = d.onClick, tip = d.tip, text = Tags(d.tags) }
+    for _, e in ipairs(d.options or {}) do
+      local chips = {}
+      if e.best then chips[#chips + 1] = { icon = "star", text = "Recommended" } end
+      if e.runway and e.runway >= 0.1 then
+        chips[#chips + 1] = { icon = "trend", text = string.format("+%.1f level%s", e.runway, (e.runway >= 0.95 and e.runway < 1.05) and "" or "s") }
+      end
+      if (e.log or 0) > 0 then chips[#chips + 1] = { icon = "log", text = e.log .. " in your log" } end
+      if e.farAway then chips[#chips + 1] = { icon = "zone", text = "another continent" } end
+      local ui = e.uiMap
+      local tip = { e.name .. (e.min and ("  " .. e.min .. "-" .. e.max) or "") }
+      for _, w in ipairs(e.whyList or {}) do tip[#tip + 1] = w end
+      tip[#tip + 1] = ""
+      tip[#tip + 1] = { "Click: plan your route in " .. e.name }
+      local go = function() QR.SetPlanZone(ui) end
+      for _, c in ipairs(chips) do c.onClick = go end
+      local chipText = {}
+      for _, c in ipairs(chips) do chipText[#chipText + 1] = c.text end
+      local label = e.name .. (e.min and ("  " .. C(GREY, e.min .. "-" .. e.max)) or "")
+      rows[#rows + 1] = { kind = "item", icon = "zone", label = label, chips = chips, onClick = go, tip = tip,
+        text = "     " .. label .. C(GREY, "  [" .. table.concat(chipText, ", ") .. "]") }
+    end
+    for i, e in ipairs(d.zones or {}) do
+      if i > 5 then
+        rows[#rows + 1] = { kind = "note", text = "     " .. C(GREY, "+" .. Plural(#d.zones - 5, "more zone")) }
+        break
+      end
+      local bits = {}
+      if e.quests > 0 then bits[#bits + 1] = Plural(e.quests, "quest") end
+      if e.ready > 0 then bits[#bits + 1] = e.ready .. " ready to turn in" end
+      local tip = { e.name }
+      for q in pairs(e.seen) do tip[#tip + 1] = Ready(q) and { left = q.title or "?", right = "ready to turn in" } or (q.title or "?") end
+      tip[#tip + 1] = ""
+      tip[#tip + 1] = { "Click: plan your route in " .. e.name }
+      local ui = e.uiMap
+      rows[#rows + 1] = { kind = "note", icon = "zone", text = "     " .. e.name .. C(GREY, ": " .. table.concat(bits, ", ")),
+        onClick = function() QR.SetPlanZone(ui) end, tip = tip }
+    end
+  end
+  if #nodata > 0 then
+    local tip = { "No location yet", "Headway learns where these are as you make progress." }
+    for _, q in ipairs(nodata) do tip[#tip + 1] = q.title or "?" end
+    rows[#rows + 1] = { kind = "note", icon = "alert", tip = tip,
+      text = "   " .. C(GREY, Plural(#nodata, "quest") .. " with no location yet") }
+  end
+  CardClose(rows)
+end
+
 local function DUNGEON_COLOR(level)
   return ({ high = GREEN, medium = MID, low = GREY, wait = GREY, outgrown = GREY })[level] or GREY
 end
@@ -1007,20 +1179,38 @@ function QR.RenderDungeons(rows, st, r, dungeons, indexReady)
     local parts = {}
     for i = 1, math.min(2, #dungeons) do
       local d = dungeons[i]
-      parts[#parts + 1] = (d.name:gsub("^The ", "")) .. " " .. (DUNGEON_WORD[d.level] or "?"):lower()
+      parts[#parts + 1] = (d.name:gsub("^The ", "")) .. " " .. QR.DungeonTag(d):lower()
     end
-    CardOpen(rows, "dungeons", "Dungeons", C(GOLD, "DUNGEONS") .. "  " .. C(GREY, "options if you can get a group (Forever dungeons give most of their XP through quests)"),
+    CardOpen(rows, "dungeons", "Dungeons", C(GOLD, "DUNGEONS") .. "  " .. C(GREY, "how each fits you now (Forever dungeons give most of their XP through quests)"),
       #parts > 0 and table.concat(parts, " - ") or "checking...")
   end
   if not indexReady then
     add("   " .. C(GREY, "Still checking which dungeon quests you could pick up..."))
   end
+  QuestRouteDB = QuestRouteDB or {}
+  QuestRouteDB.dungeonOpen = QuestRouteDB.dungeonOpen or {}
   for _, d in ipairs(dungeons) do
-    local word = C(DUNGEON_COLOR(d.level), DUNGEON_WORD[d.level] or "?")
-    rows[#rows + 1] = { text = string.format("%s (%d-%d)  %s", d.name, d.minL, d.maxL, word), pin = d.entrance,
-      kind = "stop", title = string.format("%s (%d-%d)", d.name, d.minL, d.maxL), right = word, icon = "dungeon" }
-    add("   " .. (d.advice or ""))
-    if d.level ~= "wait" and d.level ~= "outgrown" then
+    -- Title and facts at a glance (tags); a click opens its quests; hover for the rest (Sam, 5 Dec:
+    -- the card was a wall of text).
+    local name = d.name
+    local open = QuestRouteDB.dungeonOpen[name]
+    local rec = d.recommended and C(GREEN, "Recommended") or nil
+    local tipLines = QR.DungeonTipLines and QR.DungeonTipLines(d) or { d.name }
+    tipLines[#tipLines + 1] = ""
+    tipLines[#tipLines + 1] = { open and "Click: hide its quests" or "Click: show its quests and Start a Dungeon Run" }
+    local toggle = function() QuestRouteDB.dungeonOpen[name] = not QuestRouteDB.dungeonOpen[name] or nil; if QR.Relayout then QR.Relayout() end end
+    rows[#rows + 1] = { text = string.format("%s %d-%d", d.name, d.minL, d.maxL) .. (rec and ("  " .. rec) or ""), pin = d.entrance,
+      kind = "stop", title = string.format("%s  %d-%d", d.name, d.minL, d.maxL), right = rec, icon = "dungeon",
+      onClick = toggle, tip = tipLines }
+    local tags = QR.DungeonTags and QR.DungeonTags(d) or {}
+    local tagText = {}
+    for _, t in ipairs(tags) do tagText[#tagText + 1] = t.text end
+    -- (text: the same facts for /hw copy and anything else that reads rows as text)
+    rows[#rows + 1] = { kind = "tags", tags = tags, onClick = toggle, tip = tipLines,
+      text = "   " .. C(GREY, table.concat(tagText, "  |  ")) }
+    if not open then
+      -- (closed: title and tags only)
+    elseif d.level ~= "wait" and d.level ~= "outgrown" then
       local cur = QR.DungeonRun and QR.DungeonRun()
       if cur and cur.name == d.name then
         rows[#rows + 1] = { kind = "note", icon = "check", text = "   " .. C(GREEN, "Dungeon Run under way") .. C(GREY, ": the route leads here") }
@@ -1030,7 +1220,8 @@ function QR.RenderDungeons(rows, st, r, dungeons, indexReady)
           text = "   " .. C(GOLD, "Start a Dungeon Run") .. C(GREY, ": quests to pick up, then the entrance") }
       end
     end
-    for _, reason in ipairs(d.reasons) do add("   - " .. reason) end
+    for _, q in ipairs(d.log) do covered[q] = true end
+    if open then
     for _, q in ipairs(d.log) do
       covered[q] = true
       local rem = Remaining(q)
@@ -1055,6 +1246,7 @@ function QR.RenderDungeons(rows, st, r, dungeons, indexReady)
           { id = a.id, title = a.title, where = pin, notInLog = true })
       end
     end
+    end
   end
   -- Dungeon/raid quests the analysis doesn't cover (raids, or dungeons outside its list).
   local rest = {}
@@ -1073,7 +1265,12 @@ function QR.RenderDungeons(rows, st, r, dungeons, indexReady)
 end
 
 function QR.RenderAbandon(rows, ab)
-  if not ab or (#ab.entries == 0 and not ab.overflow) then return end
+  if not ab then return end
+  -- Suggestions to drop quests only when you need the room: your log nearly full (fullShare), or
+  -- the route's pick-ups won't fit. With half a 40-quest log free, the card second-guessed the
+  -- player for nothing (Sam, 5 Dec).
+  if not (ab.nearlyFull or ab.overflow) then return end
+  if #ab.entries == 0 and not ab.overflow then return end
   local function add(text, quest) rows[#rows + 1] = { text = text or "", quest = quest, kind = quest and "item" or nil, icon = quest and "abandon" or nil } end
   local nA = 0
   for _, e in ipairs(ab.entries) do if e.tier == "abandon" then nA = nA + 1 end end
@@ -1106,9 +1303,70 @@ function QR.RenderAbandon(rows, ab)
 end
 
 -- The compact tracker: the next two stops and the gear priority if it matters.
+-- "Do this first" lines (Chains.lua), at the top of the tracker and the route card.
+function QR.FirstRows(rows, st, r)
+  local f = r.first
+  local done = QR.FirstDoneNote and QR.FirstDoneNote()
+  if done and not f then
+    rows[#rows + 1] = { kind = "note", icon = "check", text = C(GREEN, done .. " done") .. C(GREY, ": back to your route") }
+  end
+  if not f then return end
+  local function Menu(items) return function() QR.ContextMenu(items, 230) end end
+  if f.ask then
+    local bits = {}
+    if f.level then bits[#bits + 1] = "level " .. f.level end
+    if f.elite then bits[#bits + 1] = "group" end
+    rows[#rows + 1] = { kind = "note", icon = "star",
+      text = C(GOLD, "Next in the chain: ") .. f.title .. (#bits > 0 and C(GREY, " (" .. table.concat(bits, ", ") .. ")") or "") ..
+        C(GREY, "  right-click: keep it first?"),
+      tip = { "Next in the chain", "It's harder than the steps before it, so it isn't first until you say so." },
+      onRightClick = Menu({
+        { label = "Keep it first", fn = function() QR.KeepFirst() end },
+        { label = "Stop doing it first", desc = "Back to your route; it stays in your quest log.", fn = function() QR.SetFirst(nil) end },
+      }) }
+    return
+  end
+  rows[#rows + 1] = { kind = "note", icon = "star", quest = { id = f.id, title = f.title }, rightHint = "Right-click: stop doing it first",
+    text = C(GOLD, "First: ") .. f.title .. ((f.step or 1) > 1 and C(GREY, ", step " .. f.step) or ""),
+    tip = { "Doing this first", "You chose it: it leads your route, through its chain.", "", { "Right-click: stop doing it first" } },
+    onRightClick = Menu({ { label = "Stop doing this first", desc = "Back to your route; it stays in your quest log.", fn = function() QR.SetFirst(nil) end } }) }
+  if f.missing then
+    -- Headway can't place it: say so, with the quest's own words
+    local said = false
+    for _, q in ipairs(st.quests or {}) do
+      if q.id == f.id then
+        for _, o in ipairs(q.objectives or {}) do
+          if o.text and o.text ~= "" and not o.finished then
+            rows[#rows + 1] = { kind = "note", text = "      " .. C(GREY, o.text) }; said = true
+          end
+        end
+      end
+    end
+    rows[#rows + 1] = { kind = "note", icon = "alert", text = "   " .. C(GREY, said and "Headway doesn't know where this is: follow the quest's text"
+      or "Headway doesn't know where this step is yet: see the quest in your log") }
+  end
+end
+
+-- The class quest to offer as "do this first": in your log, not done, not first, not turned down.
+function QR.FirstOffer(st)
+  if QR.FirstState and QR.FirstState() then return nil end
+  local no = QuestRouteCharDB and QuestRouteCharDB.firstOffered or {}
+  for _, q in ipairs(st.quests or {}) do
+    if q.id and not q.complete and not no[q.id] and QR.ClassQuestTier then
+      local tier = QR.ClassQuestTier(q.id, q.title)
+      if tier then return { id = q.id, title = q.title } end
+    end
+  end
+end
+
+-- The compact tracker, Headway's main view (Sam, 5 Dec): what to do now, the stop after, the
+-- things not to miss while you're here, and the next level-up. No cards, no settings.
+QR.trackerRules = { near = 200, dontMiss = 3, quests = 3 }
+
 function QR.RenderCompact(st, r, tinfo, verdict, dungeons)
   UsePalette()
   local rows = {}
+  local rules = QR.trackerRules
   local pausedIn = QR.InstancePaused and QR.InstancePaused()
   if pausedIn then
     rows[#rows + 1] = { kind = "note", icon = "clock", text = C(GOLD, "Route paused") .. C(GREY, " - " .. pausedIn) }
@@ -1116,24 +1374,153 @@ function QR.RenderCompact(st, r, tinfo, verdict, dungeons)
     if s1 then rows[#rows + 1] = { kind = "note", icon = "next", text = C(GREY, "Afterwards: ") .. Where(QR.MapName(s1.uiMap), s1.zx, s1.zy) } end
     return rows
   end
+  local p = st.player
+  local function Near(x)
+    if not (p and p.x and x and x.x and x.cont == p.cont) then return nil end
+    local d = QR.Dist(p, x)
+    return d and d <= rules.near and d or nil
+  end
+
+  -- 0. The quest you're doing first, and where you are in its chain
+  QR.FirstRows(rows, st, r)
+
+  -- 1. Now: the stop, then what you do there (each quest and its progress)
   local here = QR.ArrivalChecklist and QR.ArrivalChecklist()
-  if r.now and r.stops[1] then NowRows(rows, r.stops[1], r, st, verdict, st.bind, true)
-  elseif here then
-    HereRows(rows, here, r.stops[1])
-  elseif r.stops[1] then StopRows(rows, r.stops[1], "1. ", true, verdict, st.bind) end
+  local s1 = r.stops[1]
+  local n0 = #rows
+  if r.now and s1 then NowRows(rows, s1, r, st, verdict, st.bind, true)
+  elseif here then HereRows(rows, here, s1)
+  elseif s1 then StopRows(rows, s1, "1. ", true, verdict, st.bind) end
+  -- Right-click works here as in the full window (Sam, 5 Dec: the tracker is where you play): the
+  -- stop's line offers skipping the stop; a quest's line, skipping or hiding that quest.
+  local function StopMenuFor(s)
+    return function()
+      local pin = s.zx and s.uiMap and { uiMap = s.uiMap, zx = s.zx, zy = s.zy, label = s.label or QR.MapName(s.uiMap) } or nil
+      QR.StopMenu(s, pin)
+    end
+  end
+  -- Click a quest's line to open it in your quest log (Sam, 5 Dec): the stop's line and the step's
+  -- line are the quest you're doing there, when it's one quest.
+  local function OneQuest(items)
+    local q
+    for _, it in ipairs(items or {}) do
+      local x = it.q and (it.q.parentQ or it.q)
+      if x and x.id then
+        if q and q.id ~= x.id then return nil end
+        q = x
+      end
+    end
+    return q and { id = q.id, title = q.title, level = q.level, notInLog = q.pickup or nil } or nil
+  end
+  local stepQuest = s1 and OneQuest((r.now and r.now.items) or s1.items)
+  if s1 then
+    for k = n0 + 1, #rows do
+      local row = rows[k]
+      if stepQuest and not row.quest and not row.onClick then row.quest = stepQuest end
+      row.ownerStop = row.ownerStop or s1
+      if not row.quest and not row.onRightClick then row.onRightClick = StopMenuFor(s1) end
+      if k == n0 + 1 and not row.tip and not row.quest then
+        row.tip = { "This stop", { "Right-click: skip it, pin it or show it on the map" } }
+      end
+    end
+  end
+  -- (the step you're on is already said above: the rest of this stop's quests, with their progress)
+  if s1 and r.now and not here and not s1.kind then
+    local inStep = {}
+    for _, it in ipairs(r.now.items or {}) do inStep[it.q or it] = true end
+    local items = {}
+    for _, it in ipairs(s1.items or {}) do if it.q and not inStep[it.q] then items[#items + 1] = it end end
+    for i, it in ipairs(items) do
+      if i > rules.quests then
+        rows[#rows + 1] = { kind = "note", text = "      " .. C(GREY, "+" .. (#items - rules.quests) .. " more here") }
+        break
+      end
+      local q = it.q
+      local what
+      if q.bucket == "turnin" then what = C(GREEN, "turn in")
+      elseif q.bucket == "pickup" then what = C(GOLD, "pick up")
+      else
+        local rem = Remaining(q)
+        what = rem ~= "" and C(GREY, rem) or nil
+      end
+      rows[#rows + 1] = { kind = "note", icon = q.bucket == "turnin" and "turnin" or q.bucket == "pickup" and "pickup" or "objective",
+        quest = { id = q.id, title = q.title, level = q.level, notInLog = q.pickup }, ownerStop = s1,
+        text = "   " .. (q.title or "?") .. (what and ("  " .. what) or "") }
+    end
+  end
+
+  -- 2. Then: the stop after
   local s2 = r.stops[2]
   if s2 and not rows.nowThen then
     local mode = s2.travel and s2.travel.mode or "walk"
     local how = (mode == "fly") and " (fly)" or (mode == "hearth" or mode == "hearth+fly") and " (hearth)" or ""
-    rows[#rows + 1] = { kind = "note", icon = "next", text = C(GREY, "Then: ") .. Where(QR.MapName(s2.uiMap), s2.zx, s2.zy) .. how }
+    local q2 = OneQuest(s2.items)
+    rows[#rows + 1] = { kind = "note", icon = "next", text = C(GREY, "Then: ") .. Where(QR.MapName(s2.uiMap), s2.zx, s2.zy) .. how,
+      quest = q2, ownerStop = s2, onRightClick = not q2 and StopMenuFor(s2) or nil,
+      tip = not q2 and { "Then", { "Right-click: skip this stop, pin it or show it on the map" } } or nil }
   end
   if #r.stops == 0 then rows[#rows + 1] = { text = "Nothing routable right now." } end
-  if verdict.level ~= "low" then
-    rows[#rows + 1] = { kind = "note", icon = "gear", text = C(GOLD, "Gear: ") .. (verdict.level == "high" and C(ORANGE, "HIGH") or C(MID, "MEDIUM")) }
+
+  -- 3. Don't miss: only what you can act on here and now
+  local miss = {}
+  local function Miss(icon, text, pin, onClick) if #miss < rules.dontMiss then miss[#miss + 1] = { icon = icon, text = text, pin = pin, onClick = onClick } end end
+  local bag = (QR.GSBagUpgrades and QR.GSBagUpgrades() or {})[1]
+  if bag then Miss("gear", "Equip " .. bag.name .. C(GREY, " from your bags")) end
+  -- a class quest in your log: offered, never forced (some leave totem quests for later)
+  local offer = QR.FirstOffer and QR.FirstOffer(st)
+  if offer and #miss < rules.dontMiss then
+    miss[#miss + 1] = { icon = "star", text = C(GOLD, "Class quest: ") .. offer.title .. C(GREY, "  (right-click: do it first)"),
+      onRightClick = function()
+        QR.ContextMenu({
+          { label = "Do this first", desc = "It leads the route, through its chain, until it's done.", fn = function() QR.SetFirst(offer.id, offer.title) end },
+          { label = "Not now", desc = "Don't offer it again.", fn = function()
+            QuestRouteCharDB.firstOffered = QuestRouteCharDB.firstOffered or {}
+            QuestRouteCharDB.firstOffered[offer.id] = true
+            if QR.Refresh then QR.Refresh() end
+          end },
+        }, 230)
+      end,
+      quest = { id = offer.id, title = offer.title }, rightHint = "Right-click: do it first, or don't offer it again",
+      tip = { "Class quest: " .. offer.title, { "Right-click: do it first, or don't offer it again" } } }
   end
-  local top = dungeons and dungeons[1]
-  if top and top.level == "high" and not r.dungeonRun then
-    rows[#rows + 1] = { kind = "note", icon = "dungeon", text = C(GREY, "Option: ") .. top.name .. C(GREY, " with a group"), pin = top.entrance }
+  -- quests to pick up nearby that come later on the route
+  local more = 0
+  for k = 2, #r.stops do
+    local s = r.stops[k]
+    if Near(s) then for _, it in ipairs(s.items or {}) do if it.q and it.q.bucket == "pickup" then more = more + 1 end end end
+  end
+  if more > 0 then Miss("pickup", more .. " more quest" .. (more == 1 and "" or "s") .. " to pick up nearby") end
+  for _, s in ipairs(r.stops) do
+    local f = s.fpTip
+    local d = f and f.fm and Near(f.fm)
+    if d then Miss("fly", "New flight path: " .. (f.name or "flight master") .. C(GREY, ", " .. Yards(d))); break end
+  end
+  local h = r.hearthTip
+  local hd = h and h.inn and Near(h.inn)
+  if hd then Miss("hearth", "Suggestion: set your hearth here" .. C(GREY, ", " .. (h.inn.name or "innkeeper") .. " " .. Yards(hd))) end
+  if IsResting and IsResting() then
+    local tn = QR.TrainingNotice and select(2, pcall(QR.TrainingNotice, st.level)) or nil
+    if type(tn) == "table" then Miss("star", tn.text, nil, function() QR.ToggleTrainerStop() end) end
+  end
+  if QR.BagSlots then
+    local used, total, free = QR.BagSlots()
+    if used and free <= (QR.serviceRules.bagsWarnAt or 5) then
+      local v = QR.NearestVendor and QR.NearestVendor(st)
+      local pin = v and v.uiMap and { uiMap = v.uiMap, zx = v.zx, zy = v.zy, label = (v.name or "Vendor") .. " (sell junk)" } or nil
+      Miss("bags", "Bags nearly full" .. C(GREY, " (" .. free .. " free)" .. (v and v.distance and (": vendor " .. Yards(v.distance)) or "")), pin)
+    end
+  end
+  for _, m in ipairs(miss) do
+    rows[#rows + 1] = { kind = "note", icon = m.icon, text = m.text, pin = m.pin, onClick = m.onClick,
+      onRightClick = m.onRightClick, tip = m.tip, quest = m.quest, rightHint = m.rightHint }
+  end
+
+  -- 4. The next level-up
+  for k, s in ipairs(r.stops) do
+    if s.ding then
+      rows[#rows + 1] = { kind = "note", icon = "trend", text = C(GREEN, "Level " .. s.ding) .. C(GREY, k == 1 and " at this stop" or (" around stop " .. k)) }
+      break
+    end
   end
   return rows
 end
@@ -1188,6 +1575,8 @@ function QR.ExportText(st, r, tinfo, verdict, rows)
   end
   add("")
 
+  if QR.KillXPLine then add(QR.KillXPLine()); add("") end
+
   add("== Headway's plan ==")
   for _, row in ipairs(rows) do add(QR.StripColors(row.text)) end
   return table.concat(L, "\n")
@@ -1220,13 +1609,6 @@ function QR.Compute()
     inRun = ok and applied or false
   end
   if not inRun and QR.ApplyExploreOnTheWay then QR.YPcall(QR.ApplyExploreOnTheWay, r, st) end
-  if not inRun and verdict.ah and verdict.ah.x and not (QR.IsSkippedKind and QR.IsSkippedKind("ah")) then
-    local ah = verdict.ah
-    table.insert(r.stops, 1, {
-      kind = "ah", cont = ah.cont, x = ah.x, y = ah.y, uiMap = ah.uiMap, zx = ah.zx, zy = ah.zy,
-      label = ah.label, items = {}, value = 0,
-    })
-  end
   local tinfo = QR.AdviseLegs(r.stops, st)
   QR.MaybeYield()
   if QR.FoldHearthStops then

@@ -17,6 +17,14 @@ QR.planRules = {
   passBy = 300,           -- yards: another zone's stop this close to the route goes on it
   nearYou = 600,          -- yards: ...or this close to you, in the zone you're standing in (a whole city)
   keepFor = 1800,         -- after "keep", the same suggestion waits this long
+  -- Runway (QR.ZoneRunway): how many levels a zone's quests carry you from where you are.
+  horizon = 6,            -- levels ahead it looks; more runway than this counts the same
+  questShare = 0.7,       -- share of leveling XP that comes from quests (the rest: kills on the way)
+  moveMinutes = 10,       -- getting to another zone on your continent (another continent: x2.5)
+  pathNudge = 0.25,       -- levels: the leveling guides' path tips a close call
+  switchAt = 0.5,         -- levels: a zone must carry you this much further to be worth the move
+  grindMax = 1,           -- levels: when a zone's next quests open a level up, kills get you there
+  grindWorth = 0.5,       -- ...counted at half (grinding is slow)
 }
 
 local function DB()
@@ -152,7 +160,14 @@ function QR.PlanSplit(items, st)
   local plan = db.plan
   -- No plan yet, or nothing left there for you (its quests done or abandoned, nothing to pick up):
   -- choose again, quietly. A zone you chose with only quests to pick up is still a plan.
-  if not plan or not plan.uiMap or ((count[plan.uiMap] or 0) + (pickups[plan.uiMap] or 0)) == 0 then
+  -- A zone that still has quests for you (the chooser's count) stays the plan even before any of
+  -- them is in your log or on the route.
+  local left = 0
+  if plan and plan.uiMap and ((count[plan.uiMap] or 0) + (pickups[plan.uiMap] or 0)) == 0 and QR.ZoneQuestsForYou then
+    local ok, good, green, soon = pcall(QR.ZoneQuestsForYou, plan.uiMap, st)
+    if ok then left = (good or 0) + (green or 0) + (soon or 0) end
+  end
+  if not plan or not plan.uiMap or ((count[plan.uiMap] or 0) + (pickups[plan.uiMap] or 0) + left) == 0 then
     local z = ChooseZone(count, st, pickups)
     -- (the same zone again, say an empty one you're standing in: leave it, don't reset it every refresh)
     if z and not (plan and plan.uiMap == z) then SetPlan(z, false) end
@@ -378,7 +393,8 @@ end
 local zoneQuests, zqBuilding -- [questieArea] = { { id, questLevel, requiredLevel, pre }, ... }
 local areasOf -- [zone map] = { questieArea, ... } (see AreasOf)
 local zqCache = {}
-function QR.SetZoneQuestIndex(map) zoneQuests, areasOf, zqCache = map, nil, {} end -- (for the tests)
+local runwayCache = {} -- (QR.ZoneRunway)
+function QR.SetZoneQuestIndex(map) zoneQuests, areasOf, zqCache, runwayCache = map, nil, {}, {} end -- (for the tests)
 function QR.BuildZoneQuestIndex(onDone)
   if zoneQuests or zqBuilding then return end
   local lib = rawget(_G, "LibQuestieDB")
@@ -532,6 +548,124 @@ function QR.ZoneQuestsForYou(uiMap, st)
   return good, green, soon, worth
 end
 
+-- How far a zone's quests carry you: walk your next levels in order, doing each quest from the level
+-- it opens (and only while it's neither red nor gray), at the XP it gives you then, with the kills on
+-- the way (questShare). Returns the levels gained (capped at planRules.horizon), the level you'd
+-- reach, and how many quests that took. A zone you're outgrowing runs out fast (its quests go gray);
+-- one for your level keeps opening new ones. Replaces counting quests, which made a zone you're
+-- nearly done with look as good as one you're just starting (Sam, 5 Dec: the Barrens at 24 over
+-- Thousand Needles).
+function QR.ZoneRunway(uiMap, st)
+  if not zoneQuests then return nil end
+  local R = QR.planRules
+  local L = st.level or 1
+  local done = DoneSet()
+  local nDone = 0
+  for _ in pairs(done) do nDone = nDone + 1 end
+  local inLog = {}
+  for _, q in ipairs(st.quests or {}) do if q.id then inLog[q.id] = true end end
+  local xpNow = (UnitXP and UnitXP("player")) or 0
+  local key = uiMap .. ":" .. L .. ":" .. math.floor(xpNow / 500) .. ":" .. nDone .. ":" .. #(st.quests or {})
+  local c0 = runwayCache[key]
+  if c0 then return c0.levels, c0.reach, c0.quests end
+  local top = L + R.horizon
+  local cand = {}
+  for _, area in ipairs(AreasOf(uiMap)) do
+    for _, e in ipairs(zoneQuests[area] or {}) do
+      local id, ql, rl = e[1], e[2], e[3]
+      if not done[id] and (inLog[id] or (rl <= top and QR.Difficulty(ql, L) ~= "gray"))
+        and (not QR.QuestForMe or QR.QuestForMe(id)) then
+        cand[id] = { id = id, ql = ql, rl = rl, pre = e[4], ex = e[5] }
+      end
+    end
+  end
+  -- (the same chain rule as ZoneQuestsForYou: what a quest needs is done, in your log, or here)
+  local function ok(p) p = math.abs(p); return done[p] or inLog[p] or cand[p] ~= nil end
+  local changed = true
+  while changed do
+    changed = false
+    for id, c in pairs(cand) do
+      local pre, keep = c.pre, true
+      if pre and pre.g then for _, p in pairs(pre.g) do if not ok(p) then keep = false break end end end
+      if keep and pre and pre.s then
+        local any = false
+        for _, p in pairs(pre.s) do if ok(p) then any = true break end end
+        keep = any
+      end
+      if not keep then cand[id] = nil; changed = true end
+    end
+  end
+  local list, taken = {}, {}
+  local ids = {}
+  for id in pairs(cand) do ids[#ids + 1] = id end
+  table.sort(ids)
+  for _, id in ipairs(ids) do
+    if not taken[id] then
+      for _, x in pairs(cand[id].ex or {}) do taken[math.abs(x)] = true end
+      list[#list + 1] = cand[id]
+    end
+  end
+  -- lowest first: those go gray soonest
+  table.sort(list, function(a, b) if a.ql ~= b.ql then return a.ql < b.ql end return a.id < b.id end)
+  local function need(lv) return (QR.xpToLevel and QR.xpToLevel[lv]) or (lv * 1000) end
+  local function xpFor(c, lv)
+    local x = QR.QuestXP and QR.QuestXP(c.id, lv)
+    if not x then
+      -- no XP data for it: about 1/15 of a level of its own, scaled like the game does
+      local base = need(c.ql) / 15
+      local mult = math.max(1, math.min(10, 2 * (c.ql - lv) + 20)) / 10
+      x = base * mult
+    end
+    return x / R.questShare
+  end
+  local lv, xp = L, math.min(xpNow, need(L))
+  local start = L + xp / need(L)
+  local usedQ, n = {}, 0
+  local progress = true
+  local grind = 0
+  while progress and lv < top do
+    progress = false
+    -- Nothing open at this level, but quests open at the next: kill your way there (at most
+    -- grindMax levels in all). Thousand Needles at 23 had none open and so no runway at all.
+    local opensNext = false
+    for _, c in ipairs(list) do
+      if not usedQ[c.id] and c.rl <= lv + 1 then
+        local col = QR.Difficulty(c.ql, lv + 1)
+        if col ~= "red" and col ~= "gray" then opensNext = true break end
+      end
+    end
+    local openNow = false
+    for _, c in ipairs(list) do
+      if not usedQ[c.id] and c.rl <= lv then
+        local col = QR.Difficulty(c.ql, lv)
+        if col ~= "red" and col ~= "gray" then openNow = true break end
+      end
+    end
+    if not openNow and opensNext and grind < R.grindMax then
+      local short = (need(lv) - xp) / need(lv)
+      if grind + short <= R.grindMax then
+        grind = grind + short
+        xp, lv = 0, lv + 1
+      end
+    end
+    for _, c in ipairs(list) do
+      if not usedQ[c.id] and c.rl <= lv then
+        local col = QR.Difficulty(c.ql, lv)
+        if col ~= "red" and col ~= "gray" then
+          usedQ[c.id] = true; n = n + 1; progress = true
+          xp = xp + xpFor(c, lv)
+          while xp >= need(lv) and lv < top do xp = xp - need(lv); lv = lv + 1 end
+          if lv >= top then break end
+        end
+      end
+    end
+  end
+  local reach = lv + (lv < top and xp / need(lv) or 0)
+  local levels = math.max(0, reach - start - grind * (1 - R.grindWorth))
+  runwayCache[key] = { levels = levels, reach = reach, quests = n }
+  return levels, reach, n
+end
+
 -- The zone chooser's list: zones with your quests, and zones for your level with quests waiting.
 -- Each has why it fits; the best one (what "Show my best route" picks) comes first.
 function QR.PlanZoneOptions(result)
@@ -624,9 +758,33 @@ function QR.PlanZoneOptions(result)
         e.pathText = "behind you on your path"
       else
         e.score = e.score * (onPath.kind == "next" and 1.5 or 1.1)
+        if onPath.kind == "next" then e.hubs = onPath.hubs end
         e.pathText = onPath.kind == "next" and ("next on your path" .. (onPath.hubs and (" (" .. onPath.hubs .. ")") or ""))
           or "an alternative on your path"
       end
+    end
+  end
+  -- Runway: how many levels each zone's quests carry you from here (QR.ZoneRunway), less the time
+  -- it takes to get there, counted in levels at your pace. The leveling guides' path tips a close
+  -- call (pathNudge). This is the ranking whenever the quest index is built; the counting above
+  -- stays only as the fallback while it builds.
+  local R = QR.planRules
+  local haveRunway = zoneQuests ~= nil
+  if haveRunway then
+    local pace = QR.Pace and QR.Pace()
+    local xpMax = UnitXPMax and UnitXPMax("player") or 0
+    -- minutes a level takes you: your pace this session, or about 2.5 minutes a level of character
+    local minPerLevel = (pace and pace.perHour and pace.perHour > 0 and xpMax > 0) and (xpMax / pace.perHour * 60) or (2.5 * L)
+    for _, e in ipairs(list) do
+      local levels, reach, n = QR.ZoneRunway(e.uiMap, st)
+      e.runway, e.reach, e.runwayQuests = levels or 0, reach, n or 0
+      local move = 0
+      if not e.current then
+        move = R.moveMinutes * (e.farAway and 2.5 or 1) / math.max(minPerLevel, 1)
+      end
+      e.moveCost = move
+      local nudge = (e.path == "next" and R.pathNudge) or (e.path and e.path ~= "behind" and R.pathNudge / 2) or 0
+      e.score = math.min(e.runway, R.horizon) - move + nudge
     end
   end
   -- Best: the best weighed. Not the zone advice's "move on to": that works from your current zone,
@@ -635,17 +793,39 @@ function QR.PlanZoneOptions(result)
   local best
   for _, e in ipairs(list) do if not best or e.score > best.score then best = e end end
   -- The verdict, beside each zone: how recommended it is for you, against the best.
+  -- Your zone stays the best unless another carries you clearly further (switchAt levels): a close
+  -- call isn't worth the move, and finishing quests in your zone shouldn't flip the advice.
+  if haveRunway and best and not best.current then
+    for _, e in ipairs(list) do
+      if e.current and best.score - e.score < R.switchAt then best = e end
+    end
+  end
   local top = best and best.score or 0
   for _, e in ipairs(list) do
     local r = top > 0 and e.score / top or 0
     if e == best then e.verdict, e.verdictLevel = "Best pick", "high"
+    elseif haveRunway then
+      -- in levels: a good pick carries you 2+ levels and nearly as far as the best
+      if e.runway >= 2 and e.score >= top - 1 then e.verdict, e.verdictLevel = "Good pick", "high"
+      elseif e.runway >= 1 then e.verdict, e.verdictLevel = "Fair", "medium"
+      else e.verdict, e.verdictLevel = "Not now", "low" end
     elseif r >= 0.6 and e.fitFactor >= 0.8 then e.verdict, e.verdictLevel = "Good pick", "high"
     elseif r >= 0.3 then e.verdict, e.verdictLevel = "Fair", "medium"
     else e.verdict, e.verdictLevel = "Not now", "low" end
   end
   for _, e in ipairs(list) do
     local why = {}
-    if e.pathText then why[#why + 1] = e.pathText end
+    if e.runway then
+      -- the reason, in levels: how far its quests carry you from here
+      local from = math.floor(e.reach and (e.reach - e.runway) or L)
+      local to = e.reach and math.floor(e.reach) or from
+      if e.runway < 0.3 then why[#why + 1] = "little questing left here for you"
+      elseif e.runway >= R.horizon then why[#why + 1] = string.format("%d+ levels of questing (%d to %d and on)", R.horizon, from, from + R.horizon)
+      elseif to > from then why[#why + 1] = string.format("about %.1f levels of questing (%d to %d)", e.runway, from, to)
+      else why[#why + 1] = string.format("about %.1f of a level of questing", e.runway) end
+    end
+    -- (the leveling guides' path weighs the ranking, but isn't shown: Sam, 5 Dec, it isn't something
+    -- the player needs to see; the zone's quests and levels are)
     why[#why + 1] = (e.waiting == 0 and "none" or tostring(e.waiting)) .. " open now"
     if e.total then
       local all = e.total + (e.totalGreen or 0)
@@ -655,8 +835,7 @@ function QR.PlanZoneOptions(result)
     if e.log > 0 then why[#why + 1] = e.log .. " of yours in your log" end
     if e.pick > 0 then why[#why + 1] = e.pick .. " to pick up on the way" end
     if e.green > e.waiting and e.green > 0 then why[#why + 1] = "mostly green now" end
-    -- ("behind you on your path" already says what "near the top of its range" would)
-    if e.fit and not (e.path == "behind" and e.rangeColor == "green") then why[#why + 1] = e.fit end
+    if e.fit then why[#why + 1] = e.fit end
     e.why = table.concat(why, ", ")
     e.whyList = why
     e.best = e == best
@@ -673,7 +852,10 @@ function QR.PlanZoneOptions(result)
     -- worth listing: quests at your level, a real share of your log, or it's your zone now (a stray
     -- turn-in somewhere doesn't make it a place to level)
     local worth = e.current or e.best or e.worth >= 1 or e.log >= QR.planRules.minQuests
-    if named and worth then out[#out + 1] = e end
+    -- a zone you're past the top of isn't a place to level (Sam, 5 Dec: Durotar 1-10 at 18); your
+    -- quests there are still counted under What else
+    local outgrown = e.max and L > e.max and not e.current
+    if named and worth and not outgrown then out[#out + 1] = e end
   end
   -- When even the best is thin, say what to do: finish here, move on, or a dungeon.
   local advice, dungeon

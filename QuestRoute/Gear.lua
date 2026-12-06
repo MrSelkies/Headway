@@ -1,5 +1,4 @@
--- Headway: gear. Finds empty, white/grey and outdated slots, then weighs them against how
--- the questing is going to say whether gear or quests should come first.
+-- Headway: gear. Finds empty, white/grey and outdated slots and shows them as facts.
 
 local _, ns = ...
 local QR = ns.QR
@@ -19,12 +18,8 @@ QR.gearRules = {
   poorFactor = 0.75,    -- ...when the item is white/grey
   outdatedFactor = 0.5, -- ...when its required level is far below yours
   outdatedGap = 12,     -- levels below you before an item counts as outdated
-  high = 5,             -- weighted score that means "gear first"
-  medium = 2.5,         -- weighted score that means "upgrade at your next city stop"
-  deathWindow = 3600,   -- seconds: deaths this recent count as a sign you're under-geared
-  starterLevel = 10,    -- below this, starter gear is normal: never a gear priority
+  deathWindow = 3600,   -- seconds: deaths in the export count back this far
   whiteOkBelow = 12,    -- white/grey items are normal below this level
-  ahMaxDistance = 2500, -- yards (about 6 minutes on foot): farther than this, no AH stop is added
 }
 
 -- Slots that usually stay empty (or white) until a certain level: don't count them before then.
@@ -134,88 +129,11 @@ function QR.NearestAuctionHouse(st)
   return best
 end
 
--- The verdict: should fixing gear come before more questing?
+-- Gear facts, no verdict (Sam, 5 Dec: facts, not a priority; no auction house stops). Deaths in
+-- the last hour are kept for the export.
 function QR.GearVerdict(st, route)
-  local g = st.gear
-  local rules = QR.gearRules
-  local deaths = QR.RecentDeaths and QR.RecentDeaths(rules.deathWindow) or 0
-  local atAH = QR.ahCities[st.zone] or QR.ahCities[st.subzone] or false
-  local hard = 0
-  for _, s in ipairs(route.stops or {}) do
-    for _, it in ipairs(s.items or {}) do
-      if it.q and it.q.color == "orange" then hard = hard + 1 end
-    end
-  end
-  local heldBack = 0
-  for _, q in ipairs((route.buckets or {}).later or {}) do
-    if q.color == "orange" then heldBack = heldBack + 1 end
-  end
-
-  local level, reasons = "low", {}
-  local starter = (st.level or 1) < rules.starterLevel
-  if starter then
-    level = "low"
-  elseif g.score >= rules.high or (g.score >= rules.medium and deaths >= 2) then
-    level = "high"
-  elseif g.score >= rules.medium or deaths >= 2 then
-    level = "medium"
-  end
-
-  local weakTotal = #g.empty + #g.poor + #g.outdated
-  if weakTotal > 0 then
-    reasons[#reasons + 1] = string.format("%d weak slot%s (weighted score %.1f; %.1f+ means gear first)",
-      weakTotal, weakTotal == 1 and "" or "s", g.score, rules.high)
-  end
-  for _, s in ipairs(g.slots) do
-    if s.slot == 16 and s.state ~= "ok" then
-      reasons[#reasons + 1] = "your weapon is " .. (s.state == "empty" and "missing" or s.state) ..
-        ", and that matters more than any other slot"
-    end
-  end
-  if deaths > 0 then
-    reasons[#reasons + 1] = deaths .. " death" .. (deaths == 1 and "" or "s") .. " in the last hour"
-  end
-  if heldBack > 0 then
-    reasons[#reasons + 1] = heldBack .. " hard quest" .. (heldBack == 1 and " is" or "s are") .. " waiting on better gear"
-  elseif hard > 0 then
-    reasons[#reasons + 1] = hard .. " hard (orange) quest" .. (hard == 1 and "" or "s") .. " on the route"
-  end
-
-  -- Is an auction house close enough to be worth the trip? (Or does your hearth go to one?)
-  local ah, ahFar
-  if level == "high" and not atAH then
-    ah = QR.NearestAuctionHouse(st)
-    local hs = QR.HearthStatus and QR.HearthStatus() or {}
-    local hearthToAH = st.bind and QR.ahCities[st.bind] and hs.ready
-    if not ah or ((ah.distance or 1e9) > rules.ahMaxDistance and not hearthToAH) then
-      ahFar, ah = true, nil
-    end
-  end
-
-  local advice
-  if starter then
-    advice = "Starter gear is normal at this level. Quest rewards and vendors will cover it."
-  elseif level == "high" and ahFar then
-    advice = "Gear is your priority, but no auction house is close. Upgrade next time you're in a city; until then, pick quests with gear rewards."
-  elseif level == "high" then
-    advice = "Gear first: an auction house trip now will speed up everything after it."
-  elseif level == "medium" then
-    advice = "Keep questing, but buy upgrades at your next city stop."
-  else
-    advice = "Keep questing; quest rewards will cover your gear."
-  end
-  if atAH and weakTotal > 0 and not starter then
-    if level == "high" then
-      advice = "Gear first, and you're next to an auction house: upgrade before you leave."
-    else
-      advice = "You're at an auction house now, so upgrading costs no travel. Worth doing before you leave."
-    end
-  end
-
-  if starter then reasons = {} end
-  local verdict = { level = level, advice = advice, reasons = reasons, atAH = atAH, deaths = deaths }
-  if level == "high" then verdict.ah = ah end
-  return verdict
+  local deaths = QR.RecentDeaths and QR.RecentDeaths(QR.gearRules.deathWindow) or 0
+  return { deaths = deaths }
 end
 
 function QR.FormatMoney(copper)

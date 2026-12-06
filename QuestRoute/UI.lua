@@ -42,6 +42,33 @@ function QR.IsPinActive(pin)
   return true
 end
 
+-- The map pin itself outlives a /reload, but QR.activePin doesn't: without a note of where
+-- Headway's own pin was, the pin left over from before the reload looked like one of yours, and
+-- auto-pin stopped for good (Sam, 5 Dec). The note is the pin as the game holds it.
+local function GamePin()
+  if not (C_Map and C_Map.HasUserWaypoint and C_Map.GetUserWaypoint) then return nil end
+  local ok, has = pcall(C_Map.HasUserWaypoint)
+  if not (ok and has) then return nil end
+  local ok2, p = pcall(C_Map.GetUserWaypoint)
+  local pos = ok2 and p and (p.position or p)
+  if not (p and p.uiMapID and pos and pos.x) then return nil end
+  return { uiMap = p.uiMapID, x = pos.x, y = pos.y }
+end
+
+local function NotePin(auto)
+  local db = QR.CharDB and QR.CharDB()
+  if not db then return end
+  local g = auto ~= nil and GamePin() or nil
+  db.lastPin = g and { uiMap = g.uiMap, x = g.x, y = g.y, auto = auto or nil } or nil
+end
+
+-- The map pin is the one Headway set by itself before a reload.
+local function LeftoverAutoPin()
+  local db = QR.CharDB and QR.CharDB()
+  local n, g = db and db.lastPin, GamePin()
+  return n and n.auto and g and n.uiMap == g.uiMap and math.abs(n.x - g.x) < 0.0005 and math.abs(n.y - g.y) < 0.0005
+end
+
 function QR.ClearWaypoint(silent)
   local a = QR.activePin
   if C_Map and C_Map.ClearUserWaypoint and (not a or a.via == "map") then
@@ -51,6 +78,7 @@ function QR.ClearWaypoint(silent)
     pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, false)
   end
   QR.activePin = nil
+  NotePin(nil)
   if not silent then Say("Pin removed.") end
   if QR.UpdatePinButtons then QR.UpdatePinButtons() end
 end
@@ -65,6 +93,7 @@ function QR.SetWaypoint(pin, quiet, auto)
     local cont, wx, wy = QR.ToWorld(pin.uiMap, pin.zx / 100, pin.zy / 100)
     QR.activePin = { key = PinKey(pin), via = via, world = wx and { cont = cont, x = wx, y = wy } or nil,
       ids = pin.ids, kind = pin.kind, label = pin.label, taxiAt = pin.taxiAt, auto = auto }
+    if via == "map" then NotePin(auto and true or false) end
   end
   if QR.UpdatePinButtons then QR.UpdatePinButtons() end
 end
@@ -167,7 +196,8 @@ function QR.CheckAutoPin(result)
   end
   if not a and C_Map and C_Map.HasUserWaypoint then
     local ok, has = pcall(C_Map.HasUserWaypoint)
-    if ok and has then return true end -- a map waypoint of your own
+    -- a map waypoint of your own; Headway's own from before a reload is still Headway's
+    if ok and has and not LeftoverAutoPin() then return true end
   end
   -- The step that's Now (Steps.lua): its own spot, so the pin is on the person or the mobs, and it
   -- moves on by itself as you finish each step. A step with no known spot gets no pin.
@@ -604,6 +634,8 @@ function QR.UpdateFooter(result)
   if nskip > 0 then parts[#parts + 1] = nskip .. " skipped" end
   if nhide > 0 then parts[#parts + 1] = nhide .. " hidden" end
   if chose then parts[#parts + 1] = "your zone choice" end
+  local first = QR.FirstState and QR.FirstState()
+  if first then parts[#parts + 1] = first.title .. " first" end
   mainScroll:ClearAllPoints()
   mainScroll:SetPoint("TOPLEFT", 10, -34)
   if #parts > 0 then
@@ -965,7 +997,9 @@ local function BuildMain()
     GameTooltip:Show()
   end)
   styleBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  QR.styleButton = styleBtn
+  -- (no session picker since 5 Dec, Sam: you just get your route; dungeons and exploring start
+  -- from What else. The button stays built, hidden, so nothing that updates it breaks.)
+  styleBtn:Hide()
 
   mainScroll = CreateFrame("ScrollFrame", "QuestRouteScroll", main, "UIPanelScrollFrameTemplate")
   mainScroll:SetPoint("TOPLEFT", 10, -34)
@@ -1076,7 +1110,7 @@ local function BuildCompact()
   logo:SetTexture("Interface\\AddOns\\QuestRoute\\Media\\logo")
   local title = compact:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   title:SetPoint("LEFT", logo, "RIGHT", 5, 0)
-  title:SetText("Next stop")
+  title:SetText("Headway")
   local prev = compact.closeBtn
   local function add(icon, tip, fn)
     local b = QR.IconButton(compact, icon, tip, fn, 15)
@@ -1245,7 +1279,7 @@ local function HideAll()
   if main then main:Hide() end
   if compact then compact:Hide() end
   QuestRouteDB = QuestRouteDB or {}
-  QuestRouteDB.mode = nil
+  QuestRouteDB.mode = "none"
 end
 
 ------------------------------------------------------------------------------------------
@@ -1333,6 +1367,9 @@ SlashCmdList.QUESTROUTE = function(msg)
     QR.ShowMain()
   elseif msg == "copy" or msg == "export" then
     ShowCopy()
+  elseif msg == "killxp" then
+    -- your measured dungeon kill XP, one line to send in (DungeonKillXP.lua)
+    ShowCopy(QR.KillXPLine and QR.KillXPLine() or "")
   elseif msg:match("^budget") then
     local arg = msg:match("^budget%s+(%S+)")
     local n = tonumber(arg or "")
@@ -1344,8 +1381,17 @@ SlashCmdList.QUESTROUTE = function(msg)
     Refresh()
   elseif msg == "mark" or msg == "mark turnin" then
     QR.MarkCommand(msg == "mark turnin" and "turnin" or nil)
+  elseif msg == "first" then
+    -- the quest selected in your quest log goes to the front of the route (or stops being first)
+    local id = QR.SelectedQuestId and QR.SelectedQuestId()
+    local f = QR.FirstState and QR.FirstState()
+    if not id then
+      if f then QR.SetFirst(nil); Say("Stopped doing " .. f.title .. " first.")
+      else Say("Select a quest in your quest log, then type /hw first.") end
+    elseif f and f.id == id then QR.SetFirst(nil); Say("Stopped doing " .. f.title .. " first.")
+    else QR.SetFirst(id); Say("Doing " .. ((QR.FirstState() or {}).title or "it") .. " first.") end
   elseif msg == "session" or msg == "start" then
-    if QR.ShowSessionPicker then QR.ShowSessionPicker() end
+    Say("There's no session to choose any more: your route is just your route. Dungeon Runs and exploring start from What else in the full window.")
   elseif msg == "tour" then
     if QR.StartTour then QR.StartTour() end
   elseif msg == "help" or msg == "guide" then
@@ -1428,9 +1474,9 @@ SlashCmdList.QUESTROUTE = function(msg)
   elseif msg == "minimap" then
     if QR.ToggleMinimapButton then QR.ToggleMinimapButton() end
   elseif msg == "help" then
-    Say("/hw (toggle)  /hw compact  /hw full  /hw copy  /hw alts  /hw options  /hw budget 45  /hw mark  /hw session  /hw checkin  /hw talents  /hw tour  /hw help  /hw errors  /hw lines  /hw maproute  /hw trail  /hw minimap  /hw refresh  /hw reset")
+    Say("/hw (toggle)  /hw compact  /hw full  /hw copy  /hw alts  /hw options  /hw budget 45  /hw killxp  /hw mark  /hw first  /hw checkin  /hw talents  /hw tour  /hw help  /hw errors  /hw lines  /hw maproute  /hw trail  /hw minimap  /hw refresh  /hw reset")
   else
-    if AnyShown() then HideAll() else QR.ShowMain() end
+    if AnyShown() then HideAll() else QR.ShowCompact() end
   end
 end
 
@@ -1531,8 +1577,9 @@ events:SetScript("OnEvent", function(_, event, ...)
     pcall(QR.SetupRouteDrawing)
     UpdateTicker()
     C_Timer.After(2, Refresh)
-    if QuestRouteDB.mode == "compact" then QR.ShowCompact()
-    elseif QuestRouteDB.mode == "full" then QR.ShowMain() end
+    -- The tracker is Headway's main view (Sam, 5 Dec): it opens unless you closed Headway with /hw.
+    if QuestRouteDB.mode == "full" then QR.ShowMain()
+    elseif QuestRouteDB.mode ~= "none" then QR.ShowCompact() end
     return
   elseif event == "TAXIMAP_OPENED" then
     pcall(QR.LearnTaxiMap)
@@ -1550,7 +1597,10 @@ events:SetScript("OnEvent", function(_, event, ...)
   elseif event == "TRAINER_SHOW" then
     pcall(QR.OnTrainerShow)
   elseif event == "QUEST_TURNED_IN" then
+    -- (its XP isn't kill XP, if you hand it in inside a dungeon: XP.lua)
+    if QR.OnQuestTurnedInXP then pcall(QR.OnQuestTurnedInXP, select(2, ...)) end
     pcall(QR.OnQuestTurnedIn, ...)
+    if QR.OnFirstTurnedIn then pcall(QR.OnFirstTurnedIn, (...)) end
     if QR.NoteTurnIn then pcall(QR.NoteTurnIn, (...)) end
   elseif event == "PLAYER_LOGOUT" then
     if not QR.last then pcall(function() QR.last = QR.Compute() end) end

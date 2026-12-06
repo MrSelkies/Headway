@@ -58,7 +58,8 @@ end
 
 -- The spellbook only changes when you learn something, so it's read once and kept until then.
 local knownCache
-function QR.ClearKnownSpells() knownCache = nil end
+local bookCache -- the spellbook's spells you haven't learned yet (BookSpells below)
+function QR.ClearKnownSpells() knownCache, bookCache = nil, nil end
 -- The spellbook also lists spells you haven't learned yet (greyed out, "future" spells): those
 -- aren't known, or a spell the trainer offers right now would look already learned.
 local function Future(i, bank)
@@ -116,6 +117,73 @@ local function KnownRanks()
   knownCache = known
   return known
 end
+
+-- The spellbook also lists your class's spells you haven't learned yet, each with the level it's
+-- learned at. That's enough to know a new spell is waiting before Headway has ever seen your
+-- trainer's list: Sam's druid reached 24 with Rake and Ferocious Bite waiting and no trainer list
+-- recorded, and Headway said nothing (4 Dec). New ranks aren't listed this way; the trainer's list
+-- still covers those.
+local function BookSpellID(i, bank)
+  if C_SpellBook and C_SpellBook.GetSpellBookItemInfo then
+    local ok, info = pcall(C_SpellBook.GetSpellBookItemInfo, i, bank)
+    if ok and type(info) == "table" then return info.spellID or info.actionID end
+  end
+  if GetSpellBookItemInfo then
+    local ok, _, id = pcall(GetSpellBookItemInfo, i, type(bank) == "string" and bank or (BOOKTYPE_SPELL or "spell"))
+    if ok then return id end
+  end
+end
+
+local function LevelLearned(id)
+  if not id then return nil end
+  -- (three places it may live; ipairs would stop at the first missing one, so each is tried in turn)
+  local fns = { C_Spell and C_Spell.GetSpellLevelLearned or false, C_SpellBook and C_SpellBook.GetSpellLevelLearned or false,
+    rawget(_G, "GetSpellLevelLearned") or false }
+  for _, f in ipairs(fns) do
+    if f then
+      local ok, lvl = pcall(f, id)
+      if ok and tonumber(lvl) and tonumber(lvl) > 0 then return tonumber(lvl) end
+    end
+  end
+end
+
+local function BookSpells()
+  if bookCache then return bookCache end
+  local list = {}
+  local function add(i, bank, name, sub)
+    if name and Future(i, bank) then
+      local lvl = LevelLearned(BookSpellID(i, bank))
+      if lvl then list[#list + 1] = { name = name, rank = RankNum(sub), req = lvl, cost = 0, book = true } end
+    end
+  end
+  if C_SpellBook and C_SpellBook.GetNumSpellBookSkillLines and C_SpellBook.GetSpellBookItemName then
+    local bank = Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player or 0
+    local okN, lines = pcall(C_SpellBook.GetNumSpellBookSkillLines)
+    for l = 1, (okN and lines or 0) do
+      local okL, info = pcall(C_SpellBook.GetSpellBookSkillLineInfo, l)
+      if okL and type(info) == "table" and info.itemIndexOffset and info.numSpellBookItems then
+        for i = info.itemIndexOffset + 1, info.itemIndexOffset + info.numSpellBookItems do
+          local ok, name, sub = pcall(C_SpellBook.GetSpellBookItemName, i, bank)
+          if ok then add(i, bank, name, sub) end
+        end
+      end
+    end
+  elseif GetNumSpellTabs and GetSpellTabInfo then
+    local getName = GetSpellBookItemName or GetSpellName
+    for tab = 1, (GetNumSpellTabs() or 0) do
+      local ok, _, _, offset, num = pcall(GetSpellTabInfo, tab)
+      if ok and offset and num then
+        for i = offset + 1, offset + num do
+          local okN, name, sub = pcall(getName, i, BOOKTYPE_SPELL or "spell")
+          if okN then add(i, BOOKTYPE_SPELL or "spell", name, sub) end
+        end
+      end
+    end
+  end
+  bookCache = list
+  return list
+end
+QR.BookSpells = BookSpells
 
 ------------------------------------------------------------------------------------------
 -- The trainer's list
@@ -202,6 +270,38 @@ function QR.TrainerDump()
   for _, e in ipairs(t and t.list or {}) do
     add(string.format("  %s rank %d req %d cost %d  known rank %s", e.name, e.rank, e.req, e.cost, tostring(known[e.name])))
   end
+  -- what the spellbook holds, by item type, with the first few that aren't plain spells
+  if C_SpellBook and C_SpellBook.GetNumSpellBookSkillLines then
+    local bank = Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player or 0
+    local okN, lines = pcall(C_SpellBook.GetNumSpellBookSkillLines)
+    local kinds, shown = {}, 0
+    for l = 1, (okN and lines or 0) do
+      local okL, info = pcall(C_SpellBook.GetSpellBookSkillLineInfo, l)
+      if okL and type(info) == "table" and info.itemIndexOffset and info.numSpellBookItems then
+        add(string.format("  line %d %s: %d items", l, tostring(info.name), info.numSpellBookItems))
+        for i = info.itemIndexOffset + 1, info.itemIndexOffset + info.numSpellBookItems do
+          local okI, it = pcall(C_SpellBook.GetSpellBookItemInfo, i, bank)
+          local kind = okI and type(it) == "table" and tostring(it.itemType) or "?"
+          kinds[kind] = (kinds[kind] or 0) + 1
+          if kind ~= "1" and shown < 8 then
+            shown = shown + 1
+            local id = okI and type(it) == "table" and (it.spellID or it.actionID)
+            add(string.format("    %s type %s id %s learned at %s/%s/%s", tostring(okI and type(it) == "table" and it.name),
+              kind, tostring(id), call(C_Spell and C_Spell.GetSpellLevelLearned, id),
+              call(C_SpellBook.GetSpellLevelLearned, id), call(rawget(_G, "GetSpellLevelLearned"), id)))
+          end
+        end
+      end
+    end
+    local k = {}
+    for kind, n in pairs(kinds) do k[#k + 1] = kind .. "=" .. n end
+    table.sort(k)
+    add("  item types: " .. table.concat(k, ", ") .. "  (" .. tostring(Enum and Enum.SpellBookItemType and
+      ("Spell " .. tostring(Enum.SpellBookItemType.Spell) .. ", Future " .. tostring(Enum.SpellBookItemType.FutureSpell))) .. ")")
+  end
+  local book = BookSpells()
+  add("spellbook, not learned yet: " .. #book)
+  for _, e in ipairs(book) do add(string.format("  %s rank %d at level %d", e.name, e.rank, e.req)) end
   local adv = QR.TrainingAdvice()
   add("advice: train " .. #adv.train .. ", skip " .. #adv.skip .. ", casts recorded " .. tostring(db.casts and db.casts.total))
   add("spellbook API: " .. ((C_SpellBook and C_SpellBook.GetNumSpellBookSkillLines) and "C_SpellBook" or "classic") ..
@@ -223,18 +323,35 @@ end
 function QR.TrainingAdvice(level, exact)
   local db = DB()
   local t = db.trainer
-  local out = { train = {}, skip = {}, cost = 0, known = t ~= nil }
-  if not t then return out end
   level = level or (UnitLevel and UnitLevel("player")) or 1
+  -- the trainer's list, plus new spells from your spellbook that it doesn't have (or all of
+  -- them, before you've opened a trainer with Headway running)
+  -- Without a recorded list, the guide data for your class (SpellData.lua) stands in for it.
+  local guide = QR.ClassSpellList and QR.ClassSpellList() or nil
+  local list, listed = {}, {}
+  for _, e in ipairs(t and t.list or guide or {}) do list[#list + 1] = e; listed[e.name .. "#" .. e.rank] = true end
+  local book = BookSpells()
+  for _, e in ipairs(book) do
+    if not listed[e.name .. "#" .. e.rank] and not listed[e.name .. "#1"] and not listed[e.name .. "#0"] then list[#list + 1] = e end
+  end
+  -- Spells whose first rank comes from a class quest, a talent or a tome: the trainer only teaches
+  -- their later ranks, and only once you have the spell.
+  local notTrainer = {}
+  for _, e in ipairs(guide or {}) do if e.how and e.rank <= 1 then notTrainer[e.name] = e.how end end
+  local out = { train = {}, skip = {}, cost = 0, known = t ~= nil or guide ~= nil or #book > 0,
+    fromBook = not t and not guide or nil, fromGuide = not t and guide ~= nil or nil }
+  if not out.known then return out end
   local known = KnownRanks()
+  local keys = QR.KeySpellSet and QR.KeySpellSet() or {}
   local casts = db.casts
   local enough = (casts.total or 0) >= QR.trainingRules.minCasts
-  for _, e in ipairs(t.list) do
+  for _, e in ipairs(list) do
     local have = known[e.name] or 0
     local rank = e.rank > 0 and e.rank or 1 -- spells without ranks count as rank 1
     local due = exact and e.req == level or (not exact and e.req <= level)
-    if due and rank > have and e.req > 0 then
-      local entry = { name = e.name, rank = e.rank, req = e.req, cost = e.cost }
+    local fromTrainer = e.how ~= "quest" and e.how ~= "tome" and not (have == 0 and (notTrainer[e.name] or e.how))
+    if due and rank > have and e.req > 0 and fromTrainer then
+      local entry = { name = e.name, rank = e.rank, req = e.req, cost = e.cost, key = keys[e.name] or nil }
       if have == 0 then
         entry.why = "new"
         out.train[#out.train + 1] = entry
@@ -298,7 +415,8 @@ function QR.FormatMoney(copper)
   return c .. "c"
 end
 
-local function Label(e) return e.name .. (e.rank > 0 and (" " .. e.rank) or "") end
+-- "Shadow Bolt 4"; a new spell is just its name ("Rake", not "Rake 1").
+local function Label(e) return e.name .. ((e.rank > 1 or (e.rank == 1 and e.why ~= "new")) and (" " .. e.rank) or "") end
 
 -- "Shadow Bolt 4, Corruption 3 and 1 more (1g 20s)" or nil. Short of money: "Train 2 now (2s):
 -- Shadow Bolt 4, Corruption 3. The rest when you have 1s 40c more".
@@ -328,6 +446,82 @@ function QR.TrainingSkipText(adv)
   local names = {}
   for i = 1, math.min(3, #adv.skip) do names[i] = Label(adv.skip[i]) end
   return table.concat(names, ", ") .. (#adv.skip > 3 and (" and " .. (#adv.skip - 3) .. " more") or "")
+end
+
+------------------------------------------------------------------------------------------
+-- The training line at the top of the main window
+------------------------------------------------------------------------------------------
+
+-- What's waiting at your trainer, as one line: { text, key, added, tip } or nil.
+-- "New at your trainer: Rake, Ferocious Bite (+4 ranks, 3g)". A key spell for your build (new, or a
+-- new rank) makes it stand out (key = true); ranks of other spells alone stay quiet. It hides once
+-- you've trained (your spellbook has them) or dismissed it, until something new is due.
+function QR.TrainingNotice(level)
+  local db = DB()
+  level = level or (UnitLevel and UnitLevel("player")) or 1
+  local ok, adv = pcall(QR.TrainingAdvice, level)
+  if not ok or not adv then return nil end
+  local n = db.trainNotice
+  local added = db.trainerStop ~= nil
+  if not adv.known then
+    -- No list for your class and none recorded: the old reminder, on the old timing.
+    if not (QR.NeedsTraining and QR.NeedsTraining(level)) then return nil end
+    if n and n.dismissed and n.dismissed >= level then return nil end
+    return { text = "New spell ranks are likely at your trainer", added = added, top = level,
+      tip = { "Training", "Open your trainer once with Headway running, and from then on this line says exactly what's worth training." } }
+  end
+  if #adv.train == 0 then return nil end
+  local top, key, newNames, ranks = 0, false, {}, 0
+  for _, e in ipairs(adv.train) do
+    if e.req > top then top = e.req end
+    if e.key then key = true end
+    if e.why == "new" then newNames[#newNames + 1] = e else ranks = ranks + 1 end
+  end
+  -- your build's key spells first, then by level (the sort is stable enough: ties keep list order)
+  for i, e in ipairs(newNames) do e.order = i end
+  table.sort(newNames, function(a, b)
+    if (a.key or false) ~= (b.key or false) then return a.key == true end
+    if a.req ~= b.req then return a.req < b.req end
+    return a.order < b.order
+  end)
+  for i, e in ipairs(newNames) do newNames[i] = e.name end
+  -- dismissed: hidden until a spell or rank for a later level is due
+  if n and n.dismissed and top <= n.dismissed then return nil end
+  local cost = adv.cost > 0 and QR.FormatMoney(adv.cost) or nil
+  local text
+  if #newNames > 0 then
+    local shown = {}
+    for i = 1, math.min(3, #newNames) do shown[i] = newNames[i] end
+    local extra = {}
+    if #newNames > 3 then extra[#extra + 1] = "+" .. (#newNames - 3) .. " more" end
+    if ranks > 0 then extra[#extra + 1] = "+" .. ranks .. " rank" .. (ranks == 1 and "" or "s") end
+    if cost then extra[#extra + 1] = cost end
+    text = "New at your trainer: " .. table.concat(shown, ", ") .. (#extra > 0 and (" (" .. table.concat(extra, ", ") .. ")") or "")
+  else
+    text = "New at your trainer: " .. ranks .. " spell rank" .. (ranks == 1 and "" or "s") .. (cost and (" (" .. cost .. ")") or "")
+  end
+  local tip = { "Training", QR.TrainingText(adv, 6) }
+  local skip = QR.TrainingSkipText(adv)
+  if skip then tip[#tip + 1] = "Can skip (you haven't cast these lately): " .. skip end
+  if adv.fromGuide then tip[#tip + 1] = "From the class guides; opening your trainer once makes it exact." end
+  return { text = text, key = key, added = added, top = top, tip = tip }
+end
+
+-- Click on the line: add the trainer to your route, or take it off again.
+function QR.ToggleTrainerStop()
+  local db = DB()
+  if db.trainerStop then db.trainerStop = nil
+  else db.trainerStop = UnitLevel and UnitLevel("player") or 1 end
+  if QR.Refresh then QR.Refresh() end
+end
+
+-- Right-click: hide the line until something new is due. Also takes the trainer stop off.
+function QR.DismissTrainingNotice()
+  local db = DB()
+  local n = QR.TrainingNotice()
+  db.trainNotice = { dismissed = n and n.top or (UnitLevel and UnitLevel("player")) or 1 }
+  db.trainerStop = nil
+  if QR.Refresh then QR.Refresh() end
 end
 
 ------------------------------------------------------------------------------------------

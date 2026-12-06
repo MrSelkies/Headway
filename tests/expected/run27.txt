@@ -17,9 +17,9 @@ demo missing: Master Summoner, Improved Voidwalker, Demonic Brand, Fel Dominatio
 chosen -> Affliction (chosen)
 off -> nil, reminder nil
 no tree: Affliction, checked false, unspent 2, next Improved Corruption (2 points, rank 5), then Grim Reach (rank 1)
-check-in: Route  The Barrens, 12 stops, ~1 h 27 min  (+8,250 xp)
-check-in: Next level  in ~1 h 18 min (stop 10)
-check-in: Also  Train new spells, spend 4 talent points
+check-in: Route  The Barrens, 11 stops, ~1 h 21 min  (+8,250 xp)
+check-in: Next level  in ~23 min (stop 6)
+check-in: Also  Spend 4 talent points
 level toast: Level 19! | New spells at your class trainer / Talent: Fel Vitality (1/3)
 tooltip: |TInterface\AddOns\QuestRoute\Media\Icons\alert:14:14:0:0|t 4 talent points to spend: Fel Vitality (3 points, 3/3), then Suppression (4 points, 4/5)
 slash: Headway: Demonology leveling build (matches your talents)
@@ -60,7 +60,7 @@ PRIEST shadow: 51 points; at 30 with 3 unspent -> Dark Inspiration (5 points, ra
 WARLOCK affliction: 51 points; at 30 with 3 unspent -> Malevolence (2 points, rank 3), then Siphon Life (rank 1)
 WARLOCK demonology: 51 points; at 30 with 3 unspent -> Fel Domination (rank 1), then Demonic Sacrifice (rank 1)
 WARLOCK destruction: 51 points; at 30 with 3 unspent -> Intensity (rank 3), then Agonizing Flames (rank 1)
-DRUID feral: 51 points; at 30 with 3 unspent -> Predatory Discipline (rank 1), then Predatory Strikes (rank 1)
+DRUID feral: 51 points; at 30 with 3 unspent -> Predatory Strikes (2 points, rank 3), then Leader of the Pack (rank 1)
 DRUID balance: 51 points; at 30 with 3 unspent -> Nature's Focus (3 points, rank 5), then Reflection (3 points, rank 3)
 SHAMAN enhancement: 51 points; at 30 with 3 unspent -> Flurry (2 points, rank 2), then Improved Stormstrike (2 points, rank 2)
 PALADIN retribution: 51 points; at 30 with 3 unspent -> Two-Handed Weapon Specialization (rank 3), then Conviction (rank 3)

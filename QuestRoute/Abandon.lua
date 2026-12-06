@@ -9,7 +9,6 @@ QR.abandonRules = {
   grindMin = 25,        -- objectives needing this many of something count as a grind...
   grindProgress = 0.3,  -- ...while you're below this share of the way through
   fullShare = 0.8,      -- the log counts as nearly full at this share of its capacity
-  farAbove = 5,         -- levels above you before "drop it and come back later" applies
 }
 
 local function LogCapacity()
@@ -21,6 +20,8 @@ local function LogCapacity()
   if type(MAX_QUESTLOG_QUESTS) == "number" and MAX_QUESTLOG_QUESTS > 0 then return MAX_QUESTLOG_QUESTS end
   return 20
 end
+
+QR.LogCapacity = LogCapacity
 
 local function IsCompleted(qid)
   if not qid then return false end
@@ -114,14 +115,13 @@ function QR.AbandonAnalysis(st, route, dungeons)
       if grind and (not onRoute[q] or nearlyFull) then
         suggest(q, "consider", "long grind: " .. grind .. (onRoute[q] and " (it's on your route: drop it only if you need the room)" or ""))
       end
-      if q.level and q.level - st.level >= rules.farAbove then
-        suggest(q, "consider", (q.level - st.level) .. " levels above you: drop it and pick it up again later")
-      end
+      -- (No "too high: drop it and pick it up again later": a 40-quest log has room, and how hard a
+      -- quest is for you is yours to judge. Sam, 5 Dec.)
     end
   end
   for _, s in ipairs(route.outOfWay or {}) do
     for _, it in ipairs(s.items or {}) do
-      suggest(it.q, "consider", "out of the way for a small reward")
+      suggest(it.q, "consider", "far from the route")
     end
   end
   for _, s in ipairs(route.elsewhere or {}) do
@@ -129,12 +129,8 @@ function QR.AbandonAnalysis(st, route, dungeons)
       suggest(it.q, "consider", "on another continent")
     end
   end
-  local grouped = IsInGroup and IsInGroup() or false
-  for _, q in ipairs((route.buckets or {}).group or {}) do
-    if not grouped and (q.color == "orange" or q.color == "red") then
-      suggest(q, "consider", "elite and above your level: only worth it with a group")
-    end
-  end
+  -- (No "elite and above your level: only worth it with a group": whether a group quest is too hard
+  -- is the player's call. Sam, 5 Dec.)
 
   -- Will the route's pick-ups fit? Walk the route: each stop's turn-ins free a slot first,
   -- then its pick-ups take one.

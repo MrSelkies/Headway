@@ -34,13 +34,28 @@ local function Adjust(xp, qLevel, charLevel)
   return floor(xp)
 end
 
+-- The game's own XP figure for a quest in your log, at your level now (exact, Forever's numbers).
+local function LogRewardXP(qid)
+  local f = rawget(_G, "GetQuestLogRewardXP")
+  if not f then return nil end
+  local ok, x = pcall(f, qid)
+  return ok and type(x) == "number" and x > 0 and x or nil
+end
+
 local cache, cacheLevel = {}, nil
 function QR.QuestXP(qid, level)
   if not qid then return nil end
   if cacheLevel ~= level then cache, cacheLevel = {}, level end
   if cache[qid] ~= nil then return cache[qid] or nil end
+  -- In order of trust: the game's figure for a quest in your log (at your level now), Forever's
+  -- dungeon quest XP (DungeonXP.lua: dungeon quests give about twice their Classic XP), then
+  -- Questie's data (Forever traces where it has them, else Classic).
+  if UnitLevel and level == UnitLevel("player") then
+    local x = LogRewardXP(qid)
+    if x then cache[qid] = x; return x end
+  end
   local db = XPData()
-  local row = db and db[qid]
+  local row = (QR.dungeonQuestXP and QR.dungeonQuestXP[qid]) or (db and db[qid])
   local value = false
   if row and row[1] and row[2] and row[1] > 0 and row[2] > 0 then
     local maxLevel = GetMaxPlayerLevel and GetMaxPlayerLevel() or 60
@@ -48,6 +63,17 @@ function QR.QuestXP(qid, level)
   end
   cache[qid] = value
   return value or nil
+end
+
+-- A quest's XP for you at `level`, or an estimate when Questie has no figure for it: about 1/11
+-- of a level of its own level (Classic's quests run about 10-12 to a level), scaled the way the game scales quest XP by level difference.
+function QR.QuestXPOr(qid, level, qLevel)
+  local x = QR.QuestXP(qid, level)
+  if x then return x end
+  qLevel = qLevel or (qid and QR.dbGet and QR.dbGet("Quest", qid, "questLevel"))
+  if not (qLevel and qLevel > 0) then return 0 end
+  local need = (QR.xpToLevel and QR.xpToLevel[qLevel]) or qLevel * 1000
+  return Adjust(need / 11, qLevel, level)
 end
 
 function QR.FormatNumber(n)
@@ -84,8 +110,71 @@ function QR.OnXPUpdate()
       QR.sessionXP = (QR.sessionXP or 0) + gained
     end
   end
+  if last and QR.NoteDungeonXP then QR.NoteDungeonXP(level == last.level and (xp - last.xp) or (level == last.level + 1 and ((last.max - last.xp) + xp)) or 0, last.max) end
   last = { level = level, xp = xp, max = UnitXPMax and UnitXPMax("player") or 1 }
   if not QR.sessionStart then QR.sessionStart = now end
+end
+
+------------------------------------------------------------------------------------------
+-- Kill XP in dungeons, measured: XP gained inside a dungeon, less its quest turn-ins, is what
+-- killing its mobs gave you. Kept per dungeon (account-wide), the best visit, as a share of a
+-- level at the level you were. Forever changed dungeon kill XP twice; measuring beats guessing.
+------------------------------------------------------------------------------------------
+
+local turnedInXP = 0
+local visit -- { name, xp, max, level }
+function QR.OnQuestTurnedInXP(xpReward) turnedInXP = turnedInXP + (tonumber(xpReward) or 0) end
+
+local function CurrentDungeon()
+  if not GetInstanceInfo then return nil end
+  local ok, name, kind = pcall(GetInstanceInfo)
+  if ok and kind == "party" and name then return name end
+  return nil
+end
+
+function QR.NoteDungeonXP(gained, max)
+  local name = CurrentDungeon()
+  if not name then visit, turnedInXP = nil, 0; return end
+  local level = UnitLevel and UnitLevel("player") or 1
+  if not visit or visit.name ~= name then visit = { name = name, xp = 0, level = level } end
+  local kills = (gained or 0) - turnedInXP
+  turnedInXP = 0
+  if kills <= 0 then return end
+  visit.xp = visit.xp + kills
+  QuestRouteDB = QuestRouteDB or {}
+  QuestRouteDB.dungeonKillXP = QuestRouteDB.dungeonKillXP or {}
+  local levels = visit.xp / math.max(max or 1, 1)
+  local had = QuestRouteDB.dungeonKillXP[name]
+  if not had or levels > had.levels or math.abs(level - (had.level or level)) > 3 then
+    QuestRouteDB.dungeonKillXP[name] = { levels = levels, level = visit.level }
+  end
+end
+
+-- Kill XP of a dungeon run (by name), as levels, when measured near your level: your own
+-- measurement first, then what players have measured (DungeonKillXP.lua), the nearest level.
+function QR.DungeonKillLevels(name, level)
+  local m = QuestRouteDB and QuestRouteDB.dungeonKillXP and QuestRouteDB.dungeonKillXP[name]
+  if m and math.abs((m.level or 0) - level) <= 3 and m.levels and m.levels > 0.02 then return m.levels end
+  local best, gap
+  for _, e in ipairs(QR.dungeonKillXPShipped and QR.dungeonKillXPShipped[name] or {}) do
+    local g = math.abs(e[1] - level)
+    if g <= 3 and e[2] and e[2] > 0.02 and (not gap or g < gap) then best, gap = e[2], g end
+  end
+  return best
+end
+
+-- Your measurements as one line to send in (/hw killxp), for DungeonKillXP.lua.
+function QR.KillXPLine()
+  local parts = {}
+  local names = {}
+  for name in pairs(QuestRouteDB and QuestRouteDB.dungeonKillXP or {}) do names[#names + 1] = name end
+  table.sort(names)
+  for _, name in ipairs(names) do
+    local m = QuestRouteDB.dungeonKillXP[name]
+    if m.levels and m.levels > 0.02 then parts[#parts + 1] = string.format("%s @%d %.2f", name, m.level or 0, m.levels) end
+  end
+  if #parts == 0 then return "Headway kill xp: nothing measured yet (run a dungeon with Headway on, then try again)" end
+  return "Headway kill xp: " .. table.concat(parts, " | ")
 end
 
 function QR.Pace()

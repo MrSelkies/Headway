@@ -1,10 +1,10 @@
-xp row: at 72%, route adds 43% of a level
+xp row: at 72%, route adds 0% of a level
 focus view: stops in full 1, one-line stops 2
 after opening stop 2: in full 2, one-line 1
 focus view off: in full 3, one-line 0
 next stop: turnin:Rilli Greasygob
 after skipping it: toasts 0
-after finishing it: Stop done  +1,450 xp | 12 stops to level 19
-route card: 1 done  -  12 stops to go | progress 0.076923076923077
+after finishing it: no toast
+route card: 1 done  -  11 stops to go | progress 0.083333333333333
 level up: Level 19! | New spells at your class trainer
 Talent: Suppression (rank 1)

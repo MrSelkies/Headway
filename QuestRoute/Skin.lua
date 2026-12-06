@@ -43,7 +43,7 @@ local GAME = {
 }
 local GLYPH_TINT = {
   walk = "dim", objective = "gold", chain = "dim", next = "dim", clock = "gold", star = "gold", trend = "gold",
-  log = "dim", zone = "warn", alert = "warn", abandon = "warn", party = "good", dot = "gold", check = "good",
+  log = "dim", helmet = "gold", swords = "warn", zone = "warn", alert = "warn", abandon = "warn", party = "good", dot = "gold", check = "good",
 }
 local FALLBACK = { fly = "next", dungeon = "objective", reward = "star", hearth = "dot", gear = "objective",
   trainer = "dot", repair = "dot", vendor = "dot", bags = "dot", explore = "zone", ah = "dot", turnin = "objective", pickup = "objective" }
@@ -275,6 +275,9 @@ local function NewRow(parent)
       for k, line in ipairs(self.tip) do
         if k == 1 then GameTooltip:AddLine(line)
         elseif line == "" then GameTooltip:AddLine(" ")
+        elseif type(line) == "table" and line.left then
+          -- a label and its value, in two columns (a dungeon's facts)
+          GameTooltip:AddDoubleLine(line.left, line.right or "", 0.6, 0.6, 0.6, 1, 1, 1)
         elseif type(line) == "table" then GameTooltip:AddLine(line[1], 0.6, 0.6, 0.6, true)
         else GameTooltip:AddLine(line, 0.9, 0.9, 0.9, true) end
       end
@@ -289,7 +292,7 @@ local function NewRow(parent)
         GameTooltip:AddLine("Click: open in your quest log", 0.8, 0.8, 0.8)
       end
       GameTooltip:AddLine("Shift-click: link in chat", 0.8, 0.8, 0.8)
-      GameTooltip:AddLine("Right-click: more", 0.8, 0.8, 0.8)
+      GameTooltip:AddLine(self.rightHint or "Right-click: skip, hide, map or link", 0.8, 0.8, 0.8)
       GameTooltip:Show()
     end
   end)
@@ -341,25 +344,56 @@ local function RowButton(row, label, onClick, tip)
   return b
 end
 
--- Small toggle buttons in a card header (the Quest route card's styles); the active one is gold.
-local function Chips(row, chips, x)
+-- Small rectangles: toggle buttons in a card header (the Quest route card's styles; the active one
+-- is gold), and fact tags with an icon (a dungeon's quests, levels, gear upgrades). `y` is the
+-- offset from the row's top (default 4).
+-- Tags, left to right from x. With maxW, a tag that would run past it starts a new line (the
+-- window can be narrow); returns the x after the last tag and the number of lines used.
+local function Chips(row, chips, x, y, maxW)
   row.chipPool = row.chipPool or {}
+  local x0, lines = x, 1
   for k, c in ipairs(chips) do
     local b = row.chipPool[k]
     if not b then
       b = CreateFrame("Button", nil, row, BackdropTemplateMixin and "BackdropTemplate" or nil)
       QR.SkinFlat(b, T.bar, T.cardBorder)
       b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-      b.text:SetPoint("CENTER", 0, 0)
+      b.icon = b:CreateTexture(nil, "OVERLAY")
+      b.icon:SetSize(11, 11)
       b:SetScript("OnClick", function(self) if self.onClick and not self.active then QR.UISound("click"); self.onClick() end end)
       b:SetScript("OnEnter", function(self)
-        if self.tip then GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:AddLine(self.tip, 1, 1, 1, true); GameTooltip:Show() end
+        -- a tag's own tip (a list: title first), or else the row's
+        local tip = self.tip or (self.GetParent and self:GetParent() and self:GetParent().tip)
+        if not tip then return end
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        if type(tip) == "table" then
+          for k, line in ipairs(tip) do
+            if k == 1 then GameTooltip:AddLine(line)
+            elseif line == "" then GameTooltip:AddLine(" ")
+            elseif type(line) == "table" and line.left then GameTooltip:AddDoubleLine(line.left, line.right or "", 0.6, 0.6, 0.6, 1, 1, 1)
+            elseif type(line) == "table" then GameTooltip:AddLine(line[1], 0.6, 0.6, 0.6, true)
+            else GameTooltip:AddLine(line, 0.9, 0.9, 0.9, true) end
+          end
+        else
+          GameTooltip:AddLine(tip, 1, 1, 1, true)
+        end
+        GameTooltip:Show()
       end)
       b:SetScript("OnLeave", function() GameTooltip:Hide() end)
       row.chipPool[k] = b
     end
     b.text:SetText(c.text)
-    b:SetSize((b.text:GetStringWidth() or 30) + 12, 15)
+    b.text:ClearAllPoints()
+    if c.icon then
+      QR.SetIcon(b.icon, c.icon)
+      b.icon:ClearAllPoints(); b.icon:SetPoint("LEFT", 5, 0)
+      b.text:SetPoint("LEFT", b.icon, "RIGHT", 3, 0)
+      b:SetSize((b.text:GetStringWidth() or 30) + 24, 15)
+    else
+      b.icon:Hide()
+      b.text:SetPoint("CENTER", 0, 0)
+      b:SetSize((b.text:GetStringWidth() or 30) + 12, 15)
+    end
     b.onClick, b.tip, b.active = c.onClick, c.tip, c.active
     if c.active then
       b:SetBackdropColor(T.gold[1], T.gold[2], T.gold[3], 0.3)
@@ -370,14 +404,22 @@ local function Chips(row, chips, x)
       b:SetBackdropBorderColor(T.cardBorder[1], T.cardBorder[2], T.cardBorder[3], 1)
       b.text:SetTextColor(T.dim[1], T.dim[2], T.dim[3])
     end
+    if c.icon then b.text:SetTextColor(T.text[1], T.text[2], T.text[3]) end
+    if c.warn then
+      local r, g, bl = Pal("warn")
+      if r then b.text:SetTextColor(r, g, bl); b:SetBackdropBorderColor(r, g, bl, 1) end
+    end
     b:ClearAllPoints()
-    b:SetPoint("TOPLEFT", row, "TOPLEFT", x, -4)
+    local w = b:GetWidth() or 40
+    if maxW and x > x0 and x + w > maxW then x, lines = x0, lines + 1 end
+    b:SetPoint("TOPLEFT", row, "TOPLEFT", x, -((y or 4) + (lines - 1) * 18))
     b:SetFrameLevel((row:GetFrameLevel() or 1) + 2)
     b:Show()
-    x = x + (b:GetWidth() or 40) + 4
+    x = x + w + 4
   end
-  return x
+  return x, lines
 end
+QR.Chips = Chips
 
 local function SetPin(row, pin, x)
   if not pin then return 0 end
@@ -679,10 +721,19 @@ function QR.LayoutRows(view, rows, width, opts)
         if closed and r.brief and r.brief ~= "" then txt = txt .. "\n|cff9a9484" .. r.brief .. "|r" end
         row.text:SetText(txt)
         row.stop, row.stopTitle = r.stop, (r.num and (r.num .. ". ") or "") .. (r.title or "")
+        if r.onClick or r.tip then row.onClick, row.tip = r.onClick, r.tip end
         if focus and cardKey == "route" and r.num and r.num >= 2 then row.focusSig = r.stop and r.stop.sig end
         local h = math.max(big and 28 or 24, TextHeight(row.text, 13) + 10)
         Place(row, cx, cw, h)
       end
+
+    elseif kind == "tags" then
+      -- a row of fact tags (a dungeon's quests, levels, gear upgrades) under its title row
+      local row = Row()
+      local indent = inCard and 26 or 6
+      local _, lines = Chips(row, r.tags or {}, indent, 1, cw - 8)
+      row.onClick, row.tip = r.onClick, r.tip
+      Place(row, cx, cw, 1 + 18 * lines)
 
     elseif kind == "item" then
       local row = Row()
@@ -710,8 +761,14 @@ function QR.LayoutRows(view, rows, width, opts)
         if r.progress > 0 then row.barFill:Show() end
         h = h + 6
       end
+      -- fact tags under the line (why a quest isn't on the route: "Orgrimmar", "group")
+      if r.chips and #r.chips > 0 then
+        local _, lines = Chips(row, r.chips, indent + 20, h, cw - 8)
+        h = h + 18 * lines
+      end
       row.quest = r.quest
       row.ownerStop = r.ownerStop
+      row.onClick, row.tip = r.onClick, r.tip
       Place(row, cx, cw, math.max(h, 18))
 
     elseif kind == "note" or kind == "meta" or kind == "summary" then
@@ -735,6 +792,8 @@ function QR.LayoutRows(view, rows, width, opts)
       row.text:SetText(Strip(r.text))
       row.onClick, row.tip, row.item = r.onClick, r.tip, r.item
       row.onRightClick = r.onRightClick
+      -- a quest on a line (the tracker's): click opens it, right-click skips or hides it
+      row.quest, row.ownerStop, row.rightHint = r.quest, r.ownerStop, r.rightHint
       if r.secure then view.secureRows[r.secure] = row; row.secureInfo = r.secureInfo end
       Place(row, cx, cw, TextHeight(row.text, 11) + 5)
 
@@ -999,9 +1058,25 @@ function QR.StopMenu(stop, pin)
       QR.LinkInChat(table.concat(links, " "))
     end }
   end
+  -- the stop's quests, one by one (the tracker shows a stop as one line: Sam, 5 Dec)
+  if #quests == 1 then
+    local q = quests[1]
+    local f = QR.FirstState and QR.FirstState()
+    if QR.SetFirst and not (f and f.id == q.id) then
+      items[#items + 1] = { label = "Do this first", desc = "It leads the route, through its chain, until it's done.",
+        fn = function() QR.SetFirst(q.id, q.title) end }
+    end
+    items[#items + 1] = { label = "Skip this quest", desc = "Off the route until you log out.", fn = function() QR.SkipQuest(q.id, q.title) end }
+    items[#items + 1] = { label = "Hide this quest", desc = "Until you unhide it. It stays in your quest log.", fn = function() QR.HideQuest(q.id, q.title) end }
+  else
+    for i, q in ipairs(quests) do
+      if i > 4 then break end
+      items[#items + 1] = { label = "Skip: " .. (q.title or "?"), desc = "This quest only, until you log out.", fn = function() QR.SkipQuest(q.id, q.title) end }
+    end
+  end
   items[#items + 1] = { label = "Skip this stop", desc = "Until you log out. \"Your changes\" on the route undoes it.",
     fn = function() QR.SkipStop(stop) end }
-  QR.ContextMenu(items, 210)
+  QR.ContextMenu(items, 230)
 end
 
 -- What a right-click on a quest offers.
@@ -1013,6 +1088,15 @@ function QR.QuestMenu(quest, ownerStop)
   items[#items + 1] = { label = "Show on map", fn = function() QR.OpenQuest(quest, true) end }
   items[#items + 1] = { label = "Link in chat", fn = function() QR.LinkInChat(QR.QuestLink(quest)) end }
   -- Your route, your call: this one quest, not its whole stop.
+  if quest.id and QR.SetFirst then
+    local f = QR.FirstState and QR.FirstState()
+    if f and f.id == quest.id then
+      items[#items + 1] = { label = "Stop doing this first", fn = function() QR.SetFirst(nil) end }
+    else
+      items[#items + 1] = { label = "Do this first", desc = "It leads the route, through its chain, until it's done.",
+        fn = function() QR.SetFirst(quest.id, quest.title) end }
+    end
+  end
   if quest.id then
     local n = QR.DependentCount and QR.DependentCount(quest.id, quest.level) or 0
     local also = n > 0 and (" Also drops " .. n .. (n == 1 and " follow-up." or " follow-ups.")) or ""

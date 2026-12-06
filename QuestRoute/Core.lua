@@ -639,10 +639,13 @@ function QR.Difficulty(qLevel, pLevel)
   else return "gray" end
 end
 
-QR.colorFactor = { red = 1.6, orange = 1.4, yellow = 1.0, green = 0.6, gray = 0.15 }
+-- A quest's worth by colour, when Questie has no XP for it. Harder isn't worth more: a hard quest
+-- takes longer and may need a group, so orange and red count the same as yellow (Sam, 5 Dec: what
+-- makes sense to do, not what's fastest).
+QR.colorFactor = { red = 1.0, orange = 1.0, yellow = 1.0, green = 0.6, gray = 0.15 }
 QR.colorHex = { red = "ff4040", orange = "ff8040", yellow = "ffff00", green = "40c040", gray = "9d9d9d" }
 -- Words as well as colours, so difficulty never depends on telling colours apart.
-QR.colorWord = { red = "too high", orange = "hard", yellow = "", green = "easy", gray = "trivial" }
+QR.colorWord = { red = "very hard", orange = "hard", yellow = "", green = "easy", gray = "trivial" }
 
 ------------------------------------------------------------------------------------------
 -- Quest log
@@ -698,6 +701,19 @@ local function QuestTag(id)
     if ok then return tid, tname end
   end
   return nil, nil
+end
+
+-- Is a quest elite or for a group (by its tag), for quests not in your log too (pick-ups). Cached.
+local eliteCache = {}
+function QR.QuestIsElite(id)
+  if not id then return false end
+  local c = eliteCache[id]
+  if c ~= nil then return c end
+  local tid, tname = QuestTag(id)
+  local tn = tname and tname:lower() or ""
+  c = (tn:find("elite", 1, true) or tn:find("group", 1, true) or tid == 1) and true or false
+  eliteCache[id] = c
+  return c
 end
 
 -- Is the player looking at their quest log right now (the classic one, or the one in the map)?
@@ -861,6 +877,17 @@ local function ObjectiveSources(qid)
   local te = dbGet("Quest", qid, "triggerEnd")
   if type(te) == "table" then srcs[#srcs + 1] = { kind = "Event", spawns = te[2], name = te[1] } end
   return srcs
+end
+
+-- Does the quest have work out in the world (kill, collect, use, explore)? Questie lists it; a
+-- quest that only sends you to talk to someone has none, though the game shows it with one
+-- objective, already done (Sam, 5 Dec: Letter to Jin'Zil counted as "ready to turn in").
+function QR.QuestHasWork(qid)
+  if not qid then return false end
+  if #ObjectiveSources(qid) > 0 then return true end
+  local obj = dbGet("Quest", qid, "objectives")
+  if type(obj) == "table" and (type(obj[4]) == "table" or type(obj[6]) == "table") then return true end
+  return false
 end
 
 local function SourcePoints(src, list, ctx)
@@ -1111,9 +1138,8 @@ function QR.Classify(q, pLevel, gear)
   if q.complete then return "turnin" end
   if q.dungeon then return "dungeon" end
   if q.elite then return "group" end
-  if q.color == "red" then return "later" end
-  if q.color == "orange" and gear and (pLevel or 1) >= ((QR.gearRules and QR.gearRules.starterLevel) or 10)
-    and (gear.score or 0) >= ((QR.gearRules and QR.gearRules.high) or 5) then return "later" end
+  -- (Red quests are routed like any other: how hard is too hard is the player's call, not
+  -- Headway's. Its label says so, and a right-click skips it. Sam, 5 Dec.)
   if q.color == "gray" then return "skip" end
   return "active"
 end
@@ -1133,7 +1159,14 @@ function QR.Value(q, bucket, st)
   local base = QR.colorFactor[q.color] or 1
   local xp = st and QR.QuestXP and q.id and QR.QuestXP(q.id, st.level)
   q.xp = xp
-  if xp and xp > 0 and st.xpMax and st.xpMax > 0 then base = xp / (st.xpMax * 0.05) end
+  if xp and xp > 0 and st.xpMax and st.xpMax > 0 then
+    base = xp / (st.xpMax * 0.05)
+    -- A hard quest's extra XP comes from its higher level, not from being a better use of your
+    -- time: count it like a quest at your own level (quest XP grows about in step with quest level).
+    if (q.color == "orange" or q.color == "red") and q.level and st.level and q.level > st.level then
+      base = base * st.level / q.level
+    end
+  end
   local v
   if bucket == "turnin" then
     v = 1.2 * base + 0.5
@@ -1172,18 +1205,15 @@ end
 function QR.BuildRoute(st)
   local buckets = { later = {}, group = {}, dungeon = {}, skip = {}, nodata = {} }
   local items = {}
+  -- held: left out by the Chill style, named at the end of the route (never in a card of its own)
+  local held = {}
   local style = QR.QuestingStyle()
   for _, q in ipairs(st.quests) do
     QR.MaybeYield()
     local b = QR.Classify(q, st.level, st.gear)
     q.styleHeld = nil
-    if style == "group" and b == "group" then
-      b = "active" -- elites go on the route when you're playing with others
-    elseif style == "chill" and b == "active" and not q.complete then
-      local grind = QR.GrindText and QR.GrindText(q)
-      if grind or q.color == "orange" or q.color == "red" then
-        b, q.styleHeld = "skip", (grind and "long grind" or "hard")
-      end
+    if b == "group" and ((QR.Opt and QR.Opt("groupQuests")) or (QR.FirstQuestId and QR.FirstQuestId() == q.id)) then
+      b = "active" -- group quests on the route: you turned them on (What else > Group quests)
     end
     q.bucket = b
     if b == "turnin" or b == "active" then
@@ -1211,7 +1241,7 @@ function QR.BuildRoute(st)
         tinsert(buckets.nodata, q)
       end
     elseif q.styleHeld then
-      tinsert(buckets.later, q)
+      held[#held + 1] = q
     else
       tinsert(buckets[b], q)
     end
@@ -1232,7 +1262,10 @@ function QR.BuildRoute(st)
     if ok and cands then
       local cq = st.classQuests or { core = {}, optional = {} }
       st.classQuests = cq
-      local core, rest = {}, {}
+      -- hub: the first givers of the zone you chose, with none of your quests there yet (Pickup.lua).
+      -- They have their own share of the limit: nearer givers in the zone you're leaving outranked
+      -- them all, and the route had nothing in the new zone (Sam, 5 Dec).
+      local core, rest, hub = {}, {}, {}
       for i = #cands, 1, -1 do -- skipped and hidden quests aren't suggested (before the limit)
         if QR.IsSkippedQuest and QR.IsSkippedQuest(cands[i].q) then tremove(cands, i) end
       end
@@ -1244,7 +1277,9 @@ function QR.BuildRoute(st)
         local tier, what
         if QR.ClassQuestTier then tier, what = QR.ClassQuestTier(cnd.q.id, cnd.q.title) end
         cnd.q.classTier, cnd.q.classWhat = tier, what
-        if tier == "core" then
+        if QR.FirstQuestId and QR.FirstQuestId() == cnd.q.id then
+          core[#core + 1] = cnd -- the quest you're doing first always comes along
+        elseif tier == "core" then
           cnd.value = cnd.value + QR.classQuestRules.coreBonus
           core[#core + 1] = cnd
           cq.core[#cq.core + 1] = { q = cnd.q, what = what }
@@ -1254,16 +1289,57 @@ function QR.BuildRoute(st)
           if tier == "optional" then cq.optional[#cq.optional + 1] = { q = cnd.q, what = what, id = cnd.q.id, added = true } end
           -- a pick-up whose work is where you're going anyway costs only the trip to its giver
           cnd.rank = cnd.value / ((cnd.before and 0 or (cnd.dist or 0)) + QR.config.baseDistance)
-          rest[#rest + 1] = cnd
+          if cnd.planHub then hub[#hub + 1] = cnd else rest[#rest + 1] = cnd end
         end
       end
       tsort(rest, function(a, b) return a.rank > b.rank end)
+      tsort(hub, function(a, b) return a.rank > b.rank end)
+      -- The limit keeps the route from sprawling across the zone to far-off givers. It applies in
+      -- every style: picking a quest up is worth it even when Chill leaves its work off the route,
+      -- so you don't come back for it later (Sam, 5 Dec).
       local limit = (QR.Opt and QR.Opt("maxPickups")) or 8
-      if style == "chill" then limit = math.min(limit, 3) end
+      -- Every other giver in a town you're visiting anyway comes along too: same stop, no extra
+      -- walking (Sam, 5 Dec: show everything at the hub).
+      local town = QR.pickupRules and QR.pickupRules.sameTown or 150
+      local function Take(list, n0)
+        local out = {}
+        for i = 1, math.min(limit, #list) do out[#out + 1] = list[i] end
+        local function Near(c)
+          for _, o in ipairs(out) do
+            if o.spot.cont == c.spot.cont and (QR.StraightDist(o.spot, c.spot) or 1e9) <= town then return true end
+          end
+          for k = 1, n0 do
+            local it = items[k]
+            if it.spot and it.spot.cont == c.spot.cont and it.q and it.q.bucket == "turnin"
+              and (QR.StraightDist(it.spot, c.spot) or 1e9) <= town then return true end
+          end
+          return false
+        end
+        for i = limit + 1, #list do if list[i].spot and Near(list[i]) then out[#out + 1] = list[i] end end
+        return out
+      end
+      local n0 = #items
+      local near, hubPicked = Take(rest, n0), Take(hub, n0)
+      -- Only as many as your quest log can take (counting the quests you've finished, which you'll
+      -- hand in on the way): the least worthwhile wait, and the route card says how many. The zone
+      -- you chose keeps its givers longest, so the plan there still has a route.
+      local open = 0
+      for _, q in ipairs(st.quests) do if not q.complete then open = open + 1 end end
+      local room = math.max((QR.LogCapacity and QR.LogCapacity() or 20) - open - #core, 0)
+      st.pickupsLeftOut = nil
+      if #near + #hubPicked > room then
+        st.pickupsLeftOut = #near + #hubPicked - room
+        tsort(near, function(a, b) return a.rank > b.rank end)
+        local keepHub = math.min(#hubPicked, room)
+        for i = #hubPicked, keepHub + 1, -1 do hubPicked[i] = nil end
+        for i = #near, room - keepHub + 1, -1 do near[i] = nil end
+      end
+      local picked = near
+      for _, c in ipairs(hubPicked) do picked[#picked + 1] = c end
       -- core class quests always come along; they don't use up the pick-up limit
       for _, c in ipairs(core) do items[#items + 1] = c end
-      for i = 1, math.min(limit, #rest) do items[#items + 1] = rest[i] end
-      st.pickupCount = #core + math.min(limit, #rest)
+      for _, c in ipairs(picked) do items[#items + 1] = c end
+      st.pickupCount = #core + #picked
     end
   end
 
@@ -1421,7 +1497,24 @@ function QR.BuildRoute(st)
 
   -- The plan's route never runs past something worth doing in another zone (a city turn-in, a quest
   -- giver just over the border): those close to the route go on it, where they cost least. The rest
-  -- wait under Other zones; pick-ups there are dropped (they were only suggestions).
+  -- wait under What else; pick-ups there are dropped (they were only suggestions).
+  -- The quest you're doing first is on the route wherever it is: its stops in other zones come
+  -- onto it now, so its hand-in there is kept (it's kept only after its work: Sam, 5 Dec, Call of
+  -- Fire's hand-in in Durotar was dropped while questing in the Barrens).
+  local firstId = QR.FirstQuestId and QR.FirstQuestId()
+  if firstId then
+    local function HasFirst(x)
+      for _, it in ipairs(x.items or {}) do if it.q and it.q.id == firstId then return true end end
+    end
+    for _, x in ipairs(ordered) do if HasFirst(x) then x.isFirst = true end end
+    for i = #otherZones, 1, -1 do
+      if HasFirst(otherZones[i]) then
+        local x = tremove(otherZones, i)
+        x.isFirst = true
+        ordered[#ordered + 1] = x
+      end
+    end
+  end
   if #otherZones > 0 and QR.PlanPassBy then otherZones = QR.PlanPassBy(ordered, otherZones, start, homeCont, st.player) end
 
   -- Drop low-value stops that cost a long detour; list them separately.
@@ -1437,7 +1530,7 @@ function QR.BuildRoute(st)
       local d2 = nxt and Dist(s, nxt) or 0
       local d3 = (prev and nxt) and Dist(prev, nxt) or 0
       local detour = d1 + d2 - d3
-      if detour > QR.config.detourLimit and s.value < QR.config.detourMinValue then
+      if detour > QR.config.detourLimit and s.value < QR.config.detourMinValue and not s.isFirst then
         local ratio = detour / s.value
         if not worstRatio or ratio > worstRatio then worstI, worstRatio = i, ratio end
       end
@@ -1448,8 +1541,33 @@ function QR.BuildRoute(st)
     end
   end
 
+  -- A trainer stop you asked for (from the training line) comes early: in the first few stops,
+  -- where it costs the least walking (after the quest givers where you're standing). Placed by
+  -- distance like any errand, it was 6th of 8 for Sam's druid with Rake and Ferocious Bite waiting
+  -- (4 Dec).
+  do
+    local soon
+    for i, s in ipairs(ordered) do if s.soon then soon = tremove(ordered, i) break end end
+    if not soon then for i, s in ipairs(outOfWay) do if s.soon then soon = tremove(outOfWay, i) break end end end
+    if soon then
+      local first = 1
+      while ordered[first] and ordered[first].hereFirst do first = first + 1 end
+      local bestI, bestCost
+      for i = first, math.min(first + 2, #ordered + 1) do
+        local prev, nxt = ordered[i - 1] or start, ordered[i]
+        local d1 = prev and Dist(prev, soon) or 0
+        local d2 = nxt and Dist(soon, nxt) or 0
+        local d3 = (prev and nxt) and Dist(prev, nxt) or 0
+        local cost = (d1 or 1e6) + (d2 or 1e6) - (d3 or 0)
+        if not bestCost or cost < bestCost then bestI, bestCost = i, cost end
+      end
+      tinsert(ordered, bestI or first, soon)
+    end
+  end
   QR.PruneOrphanTurnins(ordered, outOfWay)
   if QR.PlanKeepWhole and #ordered > 0 then otherZones = QR.PlanKeepWhole(ordered, outOfWay, otherZones) end
+  local firstInfo
+  ordered, firstInfo = QR.ApplyFirst(ordered, { outOfWay, otherZones, elsewhere }, start)
   for _, s in ipairs(elsewhere) do
     for i = #(s.items or {}), 1, -1 do if s.items[i].q.projected then tremove(s.items, i) end end
   end
@@ -1481,12 +1599,125 @@ function QR.BuildRoute(st)
   for _, s in ipairs(elsewhere) do s.leg = nil end
   for _, s in ipairs(otherZones) do s.leg = nil end
 
-  return { stops = ordered, outOfWay = outOfWay, elsewhere = elsewhere, otherZones = otherZones, buckets = buckets }
+  return { first = firstInfo, stops = ordered, outOfWay = outOfWay, elsewhere = elsewhere, otherZones = otherZones, buckets = buckets,
+    held = held }
 end
 
 -- A planned turn-in only makes sense if the stop where you finish that quest is still on the route
 -- (or in the same list). Removes the others; drops stops left empty. `others` are extra lists whose
 -- stops may hold planned turn-ins too (they're checked against the route).
+-- "Do this first" (Chains.lua): the chosen quest's stops lead the route, wherever they are (they're
+-- pulled out of the other lists), in order: pick it up, do its work, hand it in. Quick stops you
+-- pass on the way (pick-ups and hand-ins, no field work) join between them; the rest of the route
+-- follows, ordered from where the quest ends. Returns the new order and what the tracker says.
+QR.firstRules = { onTheWay = 150 }
+
+function QR.ApplyFirst(ordered, others, start)
+  local id = QR.FirstQuestId and QR.FirstQuestId()
+  local state = QR.FirstState and QR.FirstState()
+  if not id then return ordered, state and { title = state.title, step = state.step, ask = state.ask, id = state.id,
+    level = state.level, elite = state.elite } or nil end
+  local info = { title = state.title, step = state.step, id = id }
+  local function phase(s)
+    local p
+    for _, it in ipairs(s.items or {}) do
+      if it.q and it.q.id == id then
+        local b = it.q.bucket
+        local ph = (b == "pickup" and 1) or ((b == "turnin" or it.q.complete) and 3) or 2
+        p = p and math.min(p, ph) or ph
+      end
+    end
+    return p
+  end
+  local mine, rest = {}, {}
+  for _, s in ipairs(ordered) do
+    local ph = phase(s)
+    if ph then s.firstPhase = ph; mine[#mine + 1] = s else rest[#rest + 1] = s end
+  end
+  for _, list in ipairs(others) do
+    for i = #list, 1, -1 do
+      local ph = phase(list[i])
+      if ph then list[i].firstPhase = ph; mine[#mine + 1] = tremove(list, i) end
+    end
+  end
+  if #mine == 0 then info.missing = true; return ordered, info end
+  -- The first quest's stops keep its own items and what's done there now; other quests' planned
+  -- hand-ins there ("once it's done") stay with the rest of the route, after their work.
+  for _, x in ipairs(mine) do
+    local keep, wait = {}, {}
+    for _, it in ipairs(x.items or {}) do
+      if it.q and it.q.projected and it.q.id ~= id then wait[#wait + 1] = it else keep[#keep + 1] = it end
+    end
+    if #wait > 0 then
+      local copy = {}
+      for k, v in pairs(x) do copy[k] = v end
+      copy.items, copy.kinds, copy.firstPhase, copy.isFirst = wait, { later = true }, nil, nil
+      for k, v in pairs(x.kinds or {}) do if k ~= "field" then copy.kinds[k] = v end end
+      x.items = keep
+      rest[#rest + 1] = copy
+    end
+  end
+  -- by phase, and within one, the nearest next
+  local path, cur = {}, start
+  for ph = 1, 3 do
+    local left = {}
+    for _, s in ipairs(mine) do if s.firstPhase == ph then left[#left + 1] = s end end
+    while #left > 0 do
+      local bi, bd = 1, nil
+      for i, s in ipairs(left) do
+        local d = cur and cur.cont == s.cont and Dist(cur, s)
+        if d and (not bd or d < bd) then bi, bd = i, d end
+      end
+      local s = tremove(left, bi)
+      path[#path + 1] = s; cur = s
+    end
+  end
+  -- quick stops on the way, each on the leg where it costs least
+  local limit = QR.firstRules.onTheWay
+  for i = #rest, 1, -1 do
+    local s = rest[i]
+    local quick = not s.kind and s.kinds and not s.kinds.field
+    -- (a planned hand-in, "once it's done", waits for its work: only the stop's other quests come)
+    local now = {}
+    if quick then
+      for _, it in ipairs(s.items or {}) do if not (it.q and it.q.projected) then now[#now + 1] = it end end
+      if #now == 0 then quick = false end
+    end
+    if quick then
+      local bestK, bestCost
+      for k = 1, #path do
+        local a, b = (k == 1) and start or path[k - 1], path[k]
+        if a and a.cont == s.cont and b.cont == s.cont then
+          local d1, d2, d3 = Dist(a, s), Dist(s, b), Dist(a, b)
+          local cost = d1 and d2 and d3 and (d1 + d2 - d3)
+          if cost and cost <= limit and (not bestCost or cost < bestCost) then bestK, bestCost = k, cost end
+        end
+      end
+      if bestK then
+        if #now == #(s.items or {}) then
+          tinsert(path, bestK, tremove(rest, i))
+        else
+          local copy = {}
+          for k, v in pairs(s) do copy[k] = v end
+          copy.items, copy.kinds = now, {}
+          for k, v in pairs(s.kinds or {}) do copy.kinds[k] = v end
+          copy.kinds.later = nil
+          local later = {}
+          for _, it in ipairs(s.items) do if it.q and it.q.projected then later[#later + 1] = it end end
+          s.items = later
+          tinsert(path, bestK, copy)
+        end
+      end
+    end
+  end
+  for _, s in ipairs(path) do s.firstPhase, s.isFirst = nil, nil end
+  for _, s in ipairs(rest) do s.isFirst = nil end
+  local tail = #rest > 1 and QR.CachedOrder(rest, path[#path]) or rest
+  for _, s in ipairs(tail) do path[#path + 1] = s end
+  return path, info
+end
+
+
 function QR.PruneOrphanTurnins(route, ...)
   local present = {}
   for _, s in ipairs(route) do for _, it in ipairs(s.items or {}) do present[it] = true end end

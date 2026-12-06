@@ -18,9 +18,9 @@ local function OnClick(button)
   if button == "MiddleButton" then
     QR.ShowOptions()
   elseif button == "RightButton" then
-    QR.ToggleCompact()
-  else
     QR.ToggleMain()
+  else
+    QR.ToggleCompact() -- (the tracker is Headway's main view; the full window is a right-click away)
   end
 end
 
@@ -104,7 +104,7 @@ local function FillTooltip(tooltip)
     local t = last.travel and last.travel.routeTime or 0
     local st = last.st or {}
     local levels = (st.xpMax and st.xpMax > 0 and xp > 0) and string.format("+%.1f levels", xp / st.xpMax) or ""
-    tt:AddDoubleLine(#stops .. " stops" .. (t > 0 and ("  -  ~" .. QR.FormatTime(t)) or ""), levels,
+    tt:AddDoubleLine(#stops .. " stops", levels,
       WHITE[1], WHITE[2], WHITE[3], GREEN[1], GREEN[2], GREEN[3])
     for k, s in ipairs(stops) do
       if s.ding then
@@ -113,16 +113,18 @@ local function FillTooltip(tooltip)
         break
       end
     end
-    local style = ((QR.styleNames or {})[(QR.Opt and QR.Opt("routeStyle")) or "efficient"] or "Standard")
+    -- (only a Dungeon Run or exploring is named: questing is just the route)
+    local cur = QR.Opt and QR.Opt("routeStyle")
     local run = QR.DungeonRun and QR.DungeonRun()
-    if run then style = style .. ": " .. run.name end
     local budget = QR.Opt and QR.Opt("budget") or 0
-    tt:AddLine(style .. (budget > 0 and ("  -  " .. budget .. " min budget") or ""), GREY[1], GREY[2], GREY[3])
+    local style = run and ("Dungeon Run: " .. run.name) or (cur == "explore" and "Explore") or nil
+    if style or budget > 0 then
+      tt:AddLine((style or "Questing") .. (budget > 0 and ("  -  " .. budget .. " min budget") or ""), GREY[1], GREY[2], GREY[3])
+    end
   end
 
   -- anything urgent
   local pri = {}
-  if last and last.verdict and last.verdict.level == "high" then pri[#pri + 1] = "Gear first" end
   for _, b in ipairs(QR.GSBagUpgrades and QR.GSBagUpgrades() or {}) do pri[#pri + 1] = "Equip " .. b.name end
   local talentText = QR.TalentReminder and QR.TalentReminder()
   if talentText then pri[#pri + 1] = talentText end
@@ -142,8 +144,8 @@ local function FillTooltip(tooltip)
   -- what the clicks do
   tt:AddLine(" ")
   local keys = {
-    { "Left-click", "Open Headway" },
-    { "Right-click", "Compact tracker" },
+    { "Left-click", "Show or hide the tracker" },
+    { "Right-click", "Full window" },
     { "Middle-click", "Options" },
     { "Drag", "Move this button" },
   }

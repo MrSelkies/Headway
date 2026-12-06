@@ -279,8 +279,6 @@ function QR.ShowSessionPicker(result)
     if s.ding then bits[#bits + 1] = "level " .. s.ding .. " in ~" .. QR.FormatTime(s.eta or 0) break end
   end
   local status = GREYC .. table.concat(bits, "  -  ") .. "|r"
-  local v = result.verdict
-  if v and v.level == "high" then status = status .. "\n" .. ORANGEC .. "Priority|r  Gear: " .. (v.advice or "") end
   for _, b in ipairs(QR.GSBagUpgrades and QR.GSBagUpgrades() or {}) do
     status = status .. "\n" .. ORANGEC .. "Priority|r  Equip " .. b.name .. " from your bags"
   end
@@ -404,9 +402,10 @@ function QR.BeginDungeonRun(d)
 end
 
 local RATING = {
-  high = { "GOOD", "Good with a group" },
-  medium = { "MAYBE", "Worth it if a group's going" },
-  low = { "IF INVITED", "Only if a group invites you" },
+  -- (the tag on the right is the fact, QR.DungeonTag; these are only the fallback sentences)
+  high = { "", "Quests there for you" },
+  medium = { "", "Something there for you" },
+  low = { "", "Little there for you now" },
 }
 local function RatingColor(level)
   if level == "high" then return "|cff7fd97f" end
@@ -469,8 +468,11 @@ function QR.ShowDungeonPicker(result, fromSession)
   QR.SkinFlat(ddlg, T.winBg, T.gold, 0.97)
   QR.SetIcon(ddlg.icon, "dungeon")
   local st = result.st or {}
-  ddlg.sub:SetText("Level " .. (st.level or "?") .. ": the dungeons in your range, best first. The route leads you to the one " ..
-    "you pick (its quests to pick up, then the entrance), and your questing route waits until you're back out.")
+  -- (your situation, said once: Sam, 5 Dec)
+  local ctx = QR.dungeonContext or {}
+  ddlg.sub:SetText("Level " .. (st.level or "?") .. ": the dungeons in your range, the most for you first." ..
+    ((ctx.hardHere and ctx.zone) and ("  Your quests in " .. ctx.zone .. " are mostly hard.") or "") ..
+    "  Pick one: the route leads you to its quests, then the entrance.")
 
   local y = -14 - 30 - 8 - math.max(12, ddlg.sub:GetStringHeight() or 24) - 10
   for i, d in ipairs(list) do
@@ -478,26 +480,39 @@ function QR.ShowDungeonPicker(result, fromSession)
     c:ClearAllPoints()
     c:SetPoint("TOPLEFT", 16, y)
     QR.SetIcon(c.icon, "dungeon")
-    local r = RATING[d.level]
+    -- Title, then its facts as tags (quests, levels, gear upgrades, Legacy); hover for the rest.
+    -- Any number of dungeons can be Recommended (Sam, 5 Dec).
     c.title:SetText(d.name .. "|cff9a9484  " .. d.minL .. "-" .. d.maxL .. "|r" ..
-      ((rec and d == rec) and "  |cff7fd97fRecommended|r" or "") ..
-      ((QR.SpelunkerNeed and QR.SpelunkerNeed(d.name)) and ("  |cffffd100Legacy: " .. QR.SpelunkerNeed(d.name) .. "|r") or ""))
-    local why = {}
-    for k, reason in ipairs(d.reasons or {}) do
-      if k > 3 then break end
-      why[#why + 1] = (reason:gsub("^%l", string.upper)) -- each reason starts its own sentence here
-    end
-    c.desc:SetText(r[2] .. "." .. (#why > 0 and ("  " .. table.concat(why, ". ") .. ".") or ""))
-    c.stats:SetText(RatingColor(d.level) .. r[1] .. "|r")
-    local border = (rec and d == rec) and T.gold or T.cardBorder
+      (d.recommended and "  |cff7fd97fRecommended|r" or ""))
+    c.desc:SetText("")
+    c.stats:SetText("")
+    local border = d.recommended and T.gold or T.cardBorder
     c:SetBackdropBorderColor(border[1], border[2], border[3], 1)
     for _, chip in ipairs(c.chips) do chip:Hide() end
     local target = d
-    c:SetScript("OnClick", function() QR.UISound("click"); ddlg:Hide(); QR.BeginDungeonRun(target) end)
-    local rightW = c.stats:GetStringWidth() or 0
-    c.desc:SetWidth(math.max(160, 484 - 50 - 12 - rightW - 16))
-    c.title:SetWidth(math.max(160, 484 - 50 - 12 - rightW - 16)) -- long titles (with tags) wrap instead of running off
-    local h = math.max(54, (c.title:GetStringHeight() or 14) + 3 + (c.desc:GetStringHeight() or 12) + 18)
+    local start = function() QR.UISound("click"); ddlg:Hide(); QR.BeginDungeonRun(target) end
+    c:SetScript("OnClick", start)
+    local tipLines = QR.DungeonTipLines and QR.DungeonTipLines(d) or { d.name }
+    c:SetScript("OnEnter", function(self)
+      self.hl:Show()
+      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+      for k, l in ipairs(tipLines) do
+        if k == 1 then GameTooltip:AddLine(l, 1, 0.82, 0)
+        elseif l == "" then GameTooltip:AddLine(" ")
+        elseif type(l) == "table" then GameTooltip:AddDoubleLine(l.left, l.right or "", 0.6, 0.6, 0.6, 1, 1, 1)
+        else GameTooltip:AddLine(l, 1, 1, 1, true) end
+      end
+      GameTooltip:AddLine(" ")
+      GameTooltip:AddLine("Click: start a Dungeon Run here", 0.6, 0.6, 0.6)
+      GameTooltip:Show()
+    end)
+    c:SetScript("OnLeave", function(self) self.hl:Hide(); GameTooltip:Hide() end)
+    c.title:SetWidth(484 - 50 - 16)
+    for _, b in ipairs(c.chipPool or {}) do b:Hide() end
+    local tags = QR.DungeonTags and QR.DungeonTags(d) or {}
+    for _, t in ipairs(tags) do t.onClick = start end
+    if QR.Chips then QR.Chips(c, tags, 50, 9 + (c.title:GetStringHeight() or 14) + 4) end
+    local h = math.max(46, 9 + (c.title:GetStringHeight() or 14) + 4 + 15 + 10)
     c:SetHeight(h)
     c:Show()
     y = y - h - 6
@@ -694,7 +709,9 @@ function QR.ShowYourChanges()
   end
   local hidden = 0
   for _, c in ipairs(list) do
-    if c.kind == "hide" then
+    if c.kind == "first" then
+      entries[#entries + 1] = { title = "First: " .. c.title, desc = "You chose to do it first. Click to stop.", undo = c.undo }
+    elseif c.kind == "hide" then
       hidden = hidden + 1
       entries[#entries + 1] = { title = "Hidden: " .. c.title, desc = "Off the route until you unhide it. Click to unhide.", undo = c.undo }
     else

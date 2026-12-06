@@ -28,12 +28,12 @@ rt.execute("""
   end
   local txt, card = chips()
   tl('route card buttons: ' .. tostring(txt))
-  for _, c in ipairs(card.chips) do if c.kind == 'chill' then c.onClick() end end
+  for _, c in ipairs(card.chips or {}) do if c.kind == 'chill' then c.onClick() end end
   tl('after Chill: style ' .. tostring(QR.Opt('routeStyle')) .. ', session button ' .. QR.SessionLabel() .. ', buttons ' .. tostring((chips())))
   QR.SetOpt('budget', 45)
   tl('45-minute session: ' .. QR.SessionLabel() .. ', buttons ' .. tostring((chips())))
   local _, card2 = chips()
-  for _, c in ipairs(card2.chips) do if c.kind == 'efficient' then c.onClick() end end
+  for _, c in ipairs(card2.chips or {}) do if c.kind == 'efficient' then c.onClick() end end
   tl('after Standard: budget ' .. tostring(QR.Opt('budget')) .. ', ' .. QR.SessionLabel())
   QR.SetOpt('routeStyle', 'explore')
   SlashCmdList.QUESTROUTE('full')

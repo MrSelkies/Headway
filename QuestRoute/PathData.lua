@@ -245,3 +245,4 @@ function QR.PathStations(level, race, faction)
   cache[key] = out
   return out
 end
+

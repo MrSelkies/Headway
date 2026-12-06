@@ -1,0 +1,12 @@
+worth training at 24: Ferocious Bite, Swipe 2, Thorns 3, Remove Curse, Rake, Regrowth 3, Revive 2 (3g 1s) (from the guides: true)
+skip: nil
+line: New at your trainer: Ferocious Bite, Rake, Remove Curse (+4 ranks, 3g 1s)  - click to add the trainer to your route  [stands out]
+route: no trainer stop
+after click: New at your trainer: Ferocious Bite, Rake, Remove Curse (+4 ranks, 3g 1s)  - on your route (click to take it off)  [stands out]
+route: stop 2 of 12: worth training: Ferocious Bite, Swipe 2 and 5 more (3g 1s)
+after training: no training line | no trainer stop
+dismissed, level 24: no training line
+dismissed, level 25: no training line
+dismissed, level 26: New at your trainer: Ferocious Bite, Rake, Remove Curse (+2 more, +7 ranks, 5g 21s)  - click to add the trainer to your route  [stands out]
+level 22, nothing key for feral: New at your trainer: Soothe Animal (+3 ranks, 1g 32s)  - click to add the trainer to your route
+with a recorded list: New at your trainer: Rake (43s)  - click to add the trainer to your route  [stands out]
