@@ -1,7 +1,7 @@
 # Changelog
 
 ## 5.0.0
-**Play, don't plan.** Headway now works the way you play: a small tracker that says what to do now, and a full window for when you're deciding something.
+Headway now works the way you play: a small tracker that says what to do now, and a full window for when you're deciding something.
 
 - **The tracker comes first.** Headway opens as the tracker: **Now** (who to talk to or what to finish, pinned), **Then**, and a few lines not to miss while you're there: quests to pick up nearby, a new flight path, an upgrade in your bags, spells to train when you're in town, bags nearly full, setting your hearth.
   - Click a quest's line to open it in your quest log; right-click it to do it first, skip it or hide it.
