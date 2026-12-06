@@ -1498,6 +1498,23 @@ function QR.BuildRoute(st)
   -- The plan's route never runs past something worth doing in another zone (a city turn-in, a quest
   -- giver just over the border): those close to the route go on it, where they cost least. The rest
   -- wait under What else; pick-ups there are dropped (they were only suggestions).
+  -- The quest you're doing first is on the route wherever it is: its stops in other zones come
+  -- onto it now, so its hand-in there is kept (it's kept only after its work: Sam, 5 Dec, Call of
+  -- Fire's hand-in in Durotar was dropped while questing in the Barrens).
+  local firstId = QR.FirstQuestId and QR.FirstQuestId()
+  if firstId then
+    local function HasFirst(x)
+      for _, it in ipairs(x.items or {}) do if it.q and it.q.id == firstId then return true end end
+    end
+    for _, x in ipairs(ordered) do if HasFirst(x) then x.isFirst = true end end
+    for i = #otherZones, 1, -1 do
+      if HasFirst(otherZones[i]) then
+        local x = tremove(otherZones, i)
+        x.isFirst = true
+        ordered[#ordered + 1] = x
+      end
+    end
+  end
   if #otherZones > 0 and QR.PlanPassBy then otherZones = QR.PlanPassBy(ordered, otherZones, start, homeCont, st.player) end
 
   -- Drop low-value stops that cost a long detour; list them separately.
@@ -1513,7 +1530,7 @@ function QR.BuildRoute(st)
       local d2 = nxt and Dist(s, nxt) or 0
       local d3 = (prev and nxt) and Dist(prev, nxt) or 0
       local detour = d1 + d2 - d3
-      if detour > QR.config.detourLimit and s.value < QR.config.detourMinValue then
+      if detour > QR.config.detourLimit and s.value < QR.config.detourMinValue and not s.isFirst then
         local ratio = detour / s.value
         if not worstRatio or ratio > worstRatio then worstI, worstRatio = i, ratio end
       end
@@ -1624,6 +1641,22 @@ function QR.ApplyFirst(ordered, others, start)
     end
   end
   if #mine == 0 then info.missing = true; return ordered, info end
+  -- The first quest's stops keep its own items and what's done there now; other quests' planned
+  -- hand-ins there ("once it's done") stay with the rest of the route, after their work.
+  for _, x in ipairs(mine) do
+    local keep, wait = {}, {}
+    for _, it in ipairs(x.items or {}) do
+      if it.q and it.q.projected and it.q.id ~= id then wait[#wait + 1] = it else keep[#keep + 1] = it end
+    end
+    if #wait > 0 then
+      local copy = {}
+      for k, v in pairs(x) do copy[k] = v end
+      copy.items, copy.kinds, copy.firstPhase, copy.isFirst = wait, { later = true }, nil, nil
+      for k, v in pairs(x.kinds or {}) do if k ~= "field" then copy.kinds[k] = v end end
+      x.items = keep
+      rest[#rest + 1] = copy
+    end
+  end
   -- by phase, and within one, the nearest next
   local path, cur = {}, start
   for ph = 1, 3 do
@@ -1644,6 +1677,12 @@ function QR.ApplyFirst(ordered, others, start)
   for i = #rest, 1, -1 do
     local s = rest[i]
     local quick = not s.kind and s.kinds and not s.kinds.field
+    -- (a planned hand-in, "once it's done", waits for its work: only the stop's other quests come)
+    local now = {}
+    if quick then
+      for _, it in ipairs(s.items or {}) do if not (it.q and it.q.projected) then now[#now + 1] = it end end
+      if #now == 0 then quick = false end
+    end
     if quick then
       local bestK, bestCost
       for k = 1, #path do
@@ -1654,10 +1693,25 @@ function QR.ApplyFirst(ordered, others, start)
           if cost and cost <= limit and (not bestCost or cost < bestCost) then bestK, bestCost = k, cost end
         end
       end
-      if bestK then tinsert(path, bestK, tremove(rest, i)) end
+      if bestK then
+        if #now == #(s.items or {}) then
+          tinsert(path, bestK, tremove(rest, i))
+        else
+          local copy = {}
+          for k, v in pairs(s) do copy[k] = v end
+          copy.items, copy.kinds = now, {}
+          for k, v in pairs(s.kinds or {}) do copy.kinds[k] = v end
+          copy.kinds.later = nil
+          local later = {}
+          for _, it in ipairs(s.items) do if it.q and it.q.projected then later[#later + 1] = it end end
+          s.items = later
+          tinsert(path, bestK, copy)
+        end
+      end
     end
   end
-  for _, s in ipairs(path) do s.firstPhase = nil end
+  for _, s in ipairs(path) do s.firstPhase, s.isFirst = nil, nil end
+  for _, s in ipairs(rest) do s.isFirst = nil end
   local tail = #rest > 1 and QR.CachedOrder(rest, path[#path]) or rest
   for _, s in ipairs(tail) do path[#path + 1] = s end
   return path, info

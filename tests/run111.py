@@ -17,6 +17,15 @@ print(rt.eval("""function()
     end
     out[#out + 1] = '-- ' .. label
     out[#out + 1] = table.concat(names, ' | ')
+    -- never a planned hand-in ahead of its quest's work
+    local seen, early = {}, 0
+    for _, s in ipairs(res.route.stops) do
+      for _, it in ipairs(s.items or {}) do
+        if it.q.projected and it.parent and not seen[it.parent] then early = early + 1 end
+        seen[it] = true
+      end
+    end
+    out[#out + 1] = '   hand-ins ahead of their work: ' .. early
     local rows = QR.RenderCompact(res.st, res.route, res.travel, res.verdict, res.dungeons)
     for i = 1, 2 do if rows[i] then out[#out + 1] = '   tracker: ' .. QR.StripColors(rows[i].text or '') end end
     return res
@@ -29,6 +38,25 @@ print(rt.eval("""function()
   end
   QR.SetFirst(pick.id, pick.title)
   order(pick.title .. ' first')
+  -- a quest in another zone first: its work and its hand-in both come onto the route
+  local other
+  for _, s in ipairs(res.route.otherZones or {}) do
+    for _, it in ipairs(s.items or {}) do if it.q.bucket == 'active' and it.q.id and not other then other = it.q end end
+  end
+  if other then
+    QR.SetFirst(other.id, other.title)
+    local r2 = order(other.title .. ' first (another zone)')
+    local work, hand = 0, 0
+    for _, s in ipairs(r2.route.stops) do
+      for _, it in ipairs(s.items or {}) do
+        if it.q.id == other.id then if it.q.bucket == 'turnin' then hand = hand + 1 else work = work + 1 end end
+      end
+    end
+    out[#out + 1] = '   on the route: work ' .. work .. ', hand-in ' .. hand
+    QR.SetFirst(pick.id, pick.title)
+  else
+    out[#out + 1] = '(no quest in another zone in this world)'
+  end
   -- handed in: its follow-up (easy) is first next, then one much harder asks
   local qg = LibQuestieDB.Quest.Get
   LibQuestieDB.Quest.Get = function(id, key)
