@@ -1327,9 +1327,28 @@ function QR.RenderCompact(st, r, tinfo, verdict, dungeons)
   -- 1. Now: the stop, then what you do there (each quest and its progress)
   local here = QR.ArrivalChecklist and QR.ArrivalChecklist()
   local s1 = r.stops[1]
+  local n0 = #rows
   if r.now and s1 then NowRows(rows, s1, r, st, verdict, st.bind, true)
   elseif here then HereRows(rows, here, s1)
   elseif s1 then StopRows(rows, s1, "1. ", true, verdict, st.bind) end
+  -- Right-click works here as in the full window (Sam, 5 Dec: the tracker is where you play): the
+  -- stop's line offers skipping the stop; a quest's line, skipping or hiding that quest.
+  local function StopMenuFor(s)
+    return function()
+      local pin = s.zx and s.uiMap and { uiMap = s.uiMap, zx = s.zx, zy = s.zy, label = s.label or QR.MapName(s.uiMap) } or nil
+      QR.StopMenu(s, pin)
+    end
+  end
+  if s1 then
+    for k = n0 + 1, #rows do
+      local row = rows[k]
+      row.ownerStop = row.ownerStop or s1
+      if not row.quest and not row.onRightClick then row.onRightClick = StopMenuFor(s1) end
+      if k == n0 + 1 and not row.tip and not row.quest then
+        row.tip = { "This stop", { "Right-click: skip it, pin it or show it on the map" } }
+      end
+    end
+  end
   -- (the step you're on is already said above: the rest of this stop's quests, with their progress)
   if s1 and r.now and not here and not s1.kind then
     local inStep = {}
@@ -1350,7 +1369,8 @@ function QR.RenderCompact(st, r, tinfo, verdict, dungeons)
         what = rem ~= "" and C(GREY, rem) or nil
       end
       rows[#rows + 1] = { kind = "note", icon = q.bucket == "turnin" and "turnin" or q.bucket == "pickup" and "pickup" or "objective",
-        quest = { id = q.id, title = q.title }, text = "   " .. (q.title or "?") .. (what and ("  " .. what) or "") }
+        quest = { id = q.id, title = q.title, level = q.level, notInLog = q.pickup }, ownerStop = s1,
+        text = "   " .. (q.title or "?") .. (what and ("  " .. what) or "") }
     end
   end
 
@@ -1359,7 +1379,8 @@ function QR.RenderCompact(st, r, tinfo, verdict, dungeons)
   if s2 and not rows.nowThen then
     local mode = s2.travel and s2.travel.mode or "walk"
     local how = (mode == "fly") and " (fly)" or (mode == "hearth" or mode == "hearth+fly") and " (hearth)" or ""
-    rows[#rows + 1] = { kind = "note", icon = "next", text = C(GREY, "Then: ") .. Where(QR.MapName(s2.uiMap), s2.zx, s2.zy) .. how }
+    rows[#rows + 1] = { kind = "note", icon = "next", text = C(GREY, "Then: ") .. Where(QR.MapName(s2.uiMap), s2.zx, s2.zy) .. how,
+      onRightClick = StopMenuFor(s2), tip = { "Then", { "Right-click: skip this stop, pin it or show it on the map" } } }
   end
   if #r.stops == 0 then rows[#rows + 1] = { text = "Nothing routable right now." } end
 

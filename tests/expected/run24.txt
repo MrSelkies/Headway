@@ -5,7 +5,7 @@ cutscene: tracker shown false
 after: tracker shown true
 mailbox open: tracker shown false
 mailbox closed: tracker shown true
-stop menu: Pin on map, Show on map, Link quest in chat, Skip this stop
+stop menu: Pin on map, Show on map, Link quest in chat, Skip this quest, Hide this quest, Skip this stop
 quest menu: Open in quest log, Show on map, Link in chat, Skip for now, Hide from route, Skip its whole stop
 linked: |cffffff00|Hquest:6:18|h[Rilli Greasygob]|h|r
 shift-click links: true

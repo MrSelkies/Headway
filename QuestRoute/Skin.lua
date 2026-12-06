@@ -292,7 +292,7 @@ local function NewRow(parent)
         GameTooltip:AddLine("Click: open in your quest log", 0.8, 0.8, 0.8)
       end
       GameTooltip:AddLine("Shift-click: link in chat", 0.8, 0.8, 0.8)
-      GameTooltip:AddLine("Right-click: more", 0.8, 0.8, 0.8)
+      GameTooltip:AddLine("Right-click: skip, hide, map or link", 0.8, 0.8, 0.8)
       GameTooltip:Show()
     end
   end)
@@ -792,6 +792,8 @@ function QR.LayoutRows(view, rows, width, opts)
       row.text:SetText(Strip(r.text))
       row.onClick, row.tip, row.item = r.onClick, r.tip, r.item
       row.onRightClick = r.onRightClick
+      -- a quest on a line (the tracker's): click opens it, right-click skips or hides it
+      row.quest, row.ownerStop = r.quest, r.ownerStop
       if r.secure then view.secureRows[r.secure] = row; row.secureInfo = r.secureInfo end
       Place(row, cx, cw, TextHeight(row.text, 11) + 5)
 
@@ -1056,9 +1058,20 @@ function QR.StopMenu(stop, pin)
       QR.LinkInChat(table.concat(links, " "))
     end }
   end
+  -- the stop's quests, one by one (the tracker shows a stop as one line: Sam, 5 Dec)
+  if #quests == 1 then
+    local q = quests[1]
+    items[#items + 1] = { label = "Skip this quest", desc = "Off the route until you log out.", fn = function() QR.SkipQuest(q.id, q.title) end }
+    items[#items + 1] = { label = "Hide this quest", desc = "Until you unhide it. It stays in your quest log.", fn = function() QR.HideQuest(q.id, q.title) end }
+  else
+    for i, q in ipairs(quests) do
+      if i > 4 then break end
+      items[#items + 1] = { label = "Skip: " .. (q.title or "?"), desc = "This quest only, until you log out.", fn = function() QR.SkipQuest(q.id, q.title) end }
+    end
+  end
   items[#items + 1] = { label = "Skip this stop", desc = "Until you log out. \"Your changes\" on the route undoes it.",
     fn = function() QR.SkipStop(stop) end }
-  QR.ContextMenu(items, 210)
+  QR.ContextMenu(items, 230)
 end
 
 -- What a right-click on a quest offers.
